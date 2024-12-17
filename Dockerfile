@@ -7,6 +7,8 @@ WORKDIR /app/instauto
 
 COPY . /app/instauto
 
-RUN yarn
+RUN npm ci
+
+RUN npx tsc --noCheck
 
 CMD ["node", "/app/instauto/example.js"]
