@@ -4,7 +4,7 @@ services:
       context: ./
       dockerfile: ./Dockerfile
     environment:
-      - INSTAGRAM_USERNAME=username
+      - INSTAGRAM_USERNAME=ugabugamale
       - INSTAGRAM_PASSWORD=password
       - MAX_FOLLOWS_PER_HOUR=15
       - MAX_FOLLOWS_PER_DAY=70
@@ -19,3 +19,5 @@ services:
           cpus: "0.1"
           memory: 256M
     profiles: ["instauto"]
+    volumes:
+      - ./screenshots:/app/instauto/screenshots

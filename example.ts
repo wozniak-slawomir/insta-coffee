@@ -1,5 +1,7 @@
 "use strict";
 
+import { InstagramBotOptions } from "./types";
+
 const puppeteer = require("puppeteer"); // eslint-disable-line import/no-extraneous-dependencies
 
 const Instauto = require(".");
@@ -15,11 +17,13 @@ const logger = Object.fromEntries(
   ])
 );
 
-const options = {
+const options: InstagramBotOptions = {
   cookiesPath: "./cookies.json",
 
   username: process.env.INSTAGRAM_USERNAME,
   password: process.env.INSTAGRAM_PASSWORD,
+
+  screenshotOnError: true,
 
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one hour:
   maxFollowsPerHour:

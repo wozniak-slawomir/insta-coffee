@@ -1,5 +1,7 @@
 "use strict";
 
+import { InstagramBotOptions } from "../types";
+
 const assert = require("assert");
 const fs = require("fs-extra");
 const { join } = require("path");
@@ -63,11 +65,11 @@ const Instauto = async (db, browser, options) => {
 
     dryRun = true,
 
-    screenshotOnError = false,
-    screenshotsPath = ".",
+    screenshotOnError = true,
+    screenshotsPath = "./screenshots",
 
     logger = console,
-  } = options;
+  }: InstagramBotOptions = options;
 
   let myUsername = myUsernameIn;
   const userDataCache = {};
@@ -99,7 +101,7 @@ const Instauto = async (db, browser, options) => {
   async function takeScreenshot() {
     if (!screenshotOnError) return;
     try {
-      const fileName = `${new Date().getTime()}.jpg`;
+      const fileName = `${new Date().getUTCDate()}.jpg`;
       logger.log("Taking screenshot", fileName);
       await page.screenshot({
         path: join(screenshotsPath, fileName),
@@ -1257,7 +1259,7 @@ const Instauto = async (db, browser, options) => {
     "Accept cookies dialog"
   );
   await tryPressButton(
-    await page.$x('//button[contains(text(), "Only allow essential cookies")]'),
+    await page.$x('//button[contains(text(), "Allow all cookies")]'),
     "Accept cookies dialog 2 button 1",
     10000
   );
@@ -1321,6 +1323,7 @@ const Instauto = async (db, browser, options) => {
           'WARNING: Login has not succeeded. This could be because of an incorrect username/password, or a "suspicious login attempt"-message. You need to manually complete the process, or if really logged in, click the Instagram logo in the top left to go to the Home page.'
         );
       warnedAboutLoginFail = true;
+      await takeScreenshot();
       await sleep(5000);
     }
 
