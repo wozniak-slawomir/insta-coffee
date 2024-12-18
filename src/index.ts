@@ -85,7 +85,7 @@ export const Instauto = async (
   async function takeScreenshot() {
     if (!screenshotOnError) return;
     try {
-      const fileName = `${new Date().getUTCDate()}.jpg`;
+      const fileName = `${new Date().toUTCString()}.jpg`;
       logger.log("Taking screenshot", fileName);
       await page.screenshot({
         path: join(screenshotsPath, fileName),
@@ -111,7 +111,7 @@ export const Instauto = async (
   async function trySaveCookies() {
     try {
       logger.log("Saving cookies");
-      const cookies = await page.cookies();
+      const cookies = await browser.cookies();
 
       await fs.writeFile(cookiesPath, JSON.stringify(cookies, null, 2));
     } catch (err) {
@@ -190,7 +190,9 @@ export const Instauto = async (
 
   // See https://github.com/mifi/SimpleInstaBot/issues/140#issuecomment-1149105387
   const gotoUrl = async (url) =>
-    page.goto(url, { waitUntil: ["load", "domcontentloaded", "networkidle0"] });
+    await page.goto(url, {
+      waitUntil: ["load", "domcontentloaded", "networkidle0"],
+    });
 
   async function gotoWithRetry(url) {
     const maxAttempts = 3;
@@ -229,7 +231,7 @@ export const Instauto = async (
     return page.url().replace(/\/$/, "") === url.replace(/\/$/, "");
   }
 
-  async function navigateToUser(username) {
+  async function navigateToUser(username: string) {
     if (isAlreadyOnUserPage(username)) return true;
 
     // logger.log('navigating from', page.url(), 'to', url);
@@ -258,8 +260,11 @@ export const Instauto = async (
     throw new Error(`Navigate to user failed with status ${status}`);
   }
 
-  async function navigateToUserWithCheck(username) {
-    if (!(await navigateToUser(username))) throw new Error("User not found");
+  async function navigateToUserWithCheck(username: string) {
+    if (!(await navigateToUser(username))) {
+      await takeScreenshot();
+      throw new Error("User not found");
+    }
   }
 
   async function navigateToUserAndGetData(username) {
@@ -1113,7 +1118,7 @@ export const Instauto = async (
 
   if (enableCookies) await tryLoadCookies();
 
-  const goHome = async () => gotoUrl(`${instagramBaseUrl}/?hl=en`);
+  const goHome = async () => await gotoUrl(`${instagramBaseUrl}/?hl=en`);
 
   // https://github.com/mifi/SimpleInstaBot/issues/28
   async function setLang(short, long, assumeLoggedIn = false) {
@@ -1129,7 +1134,10 @@ export const Instauto = async (
       } else {
         await goHome();
       }
+
       await sleep(3000);
+      await tryAcceptCookies();
+
       const elementHandle = await page.$(
         `select option::-p-text(${escapeXpathStr(long)})[value='${short}']`
       );
@@ -1172,10 +1180,19 @@ export const Instauto = async (
       await goHome();
       await sleep(1000);
 
-      await page.setCookie({
+      await browser.setCookie({
         name: "ig_lang",
-        value: short,
+        value: "en",
+        domain: "www.instagram.com",
         path: "/",
+        expires: -1,
+        size: 9,
+        httpOnly: false,
+        secure: true,
+        session: true,
+        priority: "Medium",
+        sameParty: false,
+        sourceScheme: "Secure",
       });
       await sleep(1000);
       await goHome();
@@ -1183,9 +1200,8 @@ export const Instauto = async (
     }
   }
 
-  const setEnglishLang = async (assumeLoggedIn) =>
-    setLang("en", "English", assumeLoggedIn);
-  // const setEnglishLang = async (assumeLoggedIn) => setLang('de', 'Deutsch', assumeLoggedIn);
+  const setEnglishLang = async (assumeLoggedIn: boolean) =>
+    await setLang("en", "English", assumeLoggedIn);
 
   async function tryPressButton(
     elementHandle: ElementHandle | null,
@@ -1207,9 +1223,29 @@ export const Instauto = async (
     }
   }
 
+  async function tryAcceptCookies(): Promise<void> {
+    await takeScreenshot();
+    await tryPressButton(
+      await page.$(`button::-p-text(${escapeXpathStr("Accept")})`),
+      "Accept cookies dialog"
+    );
+    await tryPressButton(
+      await page.$(`::-p-text(${escapeXpathStr("Allow all cookies")})`),
+      "Accept cookies dialog 2 button 1",
+      10000
+    );
+    await tryPressButton(
+      await page.$(
+        `::-p-text(${escapeXpathStr("Allow essential and optional cookies")})`
+      ),
+      "Accept cookies dialog 2 button 2",
+      10000
+    );
+  }
+
   async function tryClickLogin() {
-    async function tryClickButton(xpath) {
-      const btn = (await page.$(xpath))[0];
+    async function tryClickButton(xpath: string) {
+      const btn = await page.$(xpath);
       if (!btn) return false;
       await btn.click();
       return true;
@@ -1228,25 +1264,6 @@ export const Instauto = async (
   }
 
   await setEnglishLang(false);
-
-  await tryPressButton(
-    await page.$(`button::-p-text(${escapeXpathStr("Accept")})`),
-    "Accept cookies dialog"
-  );
-  await tryPressButton(
-    await page.$(`button::-p-text(${escapeXpathStr("Allow all cookies")})`),
-    "Accept cookies dialog 2 button 1",
-    10000
-  );
-  await tryPressButton(
-    await page.$(
-      `button::-p-text(${escapeXpathStr(
-        "Allow essential and optional cookies"
-      )})`
-    ),
-    "Accept cookies dialog 2 button 2",
-    10000
-  );
 
   if (!(await isLoggedIn())) {
     if (!myUsername || !password) {
@@ -1276,6 +1293,7 @@ export const Instauto = async (
 
     for (;;) {
       const didClickLogin = await tryClickLogin();
+      await takeScreenshot();
       if (didClickLogin) break;
       logger.warn(
         "Login button not found. Maybe you can help me click it? And also report an issue on github with a screenshot of what you're seeing :)"

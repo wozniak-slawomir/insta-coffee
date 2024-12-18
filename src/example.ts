@@ -5,16 +5,16 @@ import { Instauto } from "./index.ts";
 import { db } from "./db.ts";
 
 // Optional: Custom logger with timestamps
-const log = (fn, ...args) => console[fn](new Date().toISOString(), ...args);
+const log = (fn: keyof Console, ...args: any) =>
+  console[fn](new Date().toISOString(), ...args);
 const logger = Object.fromEntries(
-  ["log", "info", "debug", "error", "trace", "warn"].map((fn) => [
-    fn,
-    (...args) => log(fn, ...args),
-  ])
+  ["log", "info", "debug", "error", "trace", "warn"].map(
+    (fn: keyof Console) => [fn, (...args) => log(fn, ...args)]
+  )
 );
 
 const options: InstagramBotOptions = {
-  cookiesPath: "./cookies.json",
+  cookiesPath: "./data/cookies.json",
 
   username: Deno.env.get("INSTAGRAM_USERNAME"),
   password: Deno.env.get("INSTAGRAM_PASSWORD"),
@@ -112,11 +112,11 @@ try {
   // Create a database where state will be loaded/saved to
   const instautoDb = await db({
     // Will store a list of all users that have been followed before, to prevent future re-following.
-    followedDbPath: "./followed.json",
+    followedDbPath: "./data/followed.json",
     // Will store all unfollowed users here
-    unfollowedDbPath: "./unfollowed.json",
+    unfollowedDbPath: "./data/unfollowed.json",
     // Will store all likes here
-    likedPhotosDbPath: "./liked-photos.json",
+    likedPhotosDbPath: "./data/liked-photos.json",
   });
 
   const instauto = await Instauto(instautoDb, browser, options);
