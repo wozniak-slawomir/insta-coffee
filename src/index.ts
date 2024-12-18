@@ -1,35 +1,22 @@
-import { Browser } from "puppeteer";
+import { Browser, Page } from "puppeteer";
 import { InstagramBotOptions } from "./types.ts";
 import { assert } from "@std/assert";
 import fs from "fs-extra";
 import { join } from "@std/path";
 import UserAgent from "user-agents";
-
-// NOTE duplicated inside puppeteer page
-function shuffleArray(arrayIn) {
-  const array = [...arrayIn];
-  for (let i = array.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [array[i], array[j]] = [array[j], array[i]]; // eslint-disable-line no-param-reassign
-  }
-  return array;
-}
-
-// https://stackoverflow.com/questions/14822153/escape-single-quote-in-xpath-with-nokogiri
-// example str: "That's mine", he said.
-function escapeXpathStr(str) {
-  const parts = str.split("'").map((token) => `'${token}'`);
-  if (parts.length === 1) return `${parts[0]}`;
-  const str2 = parts.join(', "\'", ');
-  return `concat(${str2})`;
-}
+import { ElementHandle } from "puppeteer";
+import { escapeXpathStr, shuffleArray } from "./utils.ts";
 
 const botWorkShiftHours = 16;
 
 const dayMs = 24 * 60 * 60 * 1000;
 const hourMs = 60 * 60 * 1000;
 
-export const Instauto = async (db, browser: Browser, options) => {
+export const Instauto = async (
+  db,
+  browser: Browser,
+  options: InstagramBotOptions
+) => {
   const {
     instagramBaseUrl = "https://www.instagram.com",
     cookiesPath,
@@ -66,7 +53,7 @@ export const Instauto = async (db, browser: Browser, options) => {
     screenshotsPath = "./screenshots",
 
     logger = console,
-  }: InstagramBotOptions = options;
+  } = options;
 
   let myUsername = myUsernameIn;
   const userDataCache = {};
@@ -93,7 +80,7 @@ export const Instauto = async (db, browser: Browser, options) => {
     getLikedPhotosLastTimeUnit(time).length;
 
   // State
-  let page;
+  let page: Page;
 
   async function takeScreenshot() {
     if (!screenshotOnError) return;
@@ -261,13 +248,11 @@ export const Instauto = async (db, browser: Browser, options) => {
       // https://github.com/mifi/SimpleInstaBot/issues/48
       // example: https://www.instagram.com/victorialarson__/
       // so we check if the page has the user's name on it
-      const elementHandles = await page.$x(
-        `//body//main//*[contains(text(),${escapeXpathStr(username)})]`
+      const elementHandle = await page.$(
+        `body main ::-p-text(${escapeXpathStr(username)})`
       );
-      const foundUsernameOnPage = elementHandles.length > 0;
-      if (!foundUsernameOnPage)
-        logger.warn(`Cannot find text "${username}" on page`);
-      return foundUsernameOnPage;
+      if (!elementHandle) logger.warn(`Cannot find text "${username}" on page`);
+      return !!elementHandle;
     }
 
     throw new Error(`Navigate to user failed with status ${status}`);
@@ -400,9 +385,9 @@ export const Instauto = async (db, browser: Browser, options) => {
   }
 
   async function isActionBlocked() {
-    if ((await page.$x('//*[contains(text(), "Action Blocked")]')).length > 0)
+    if (await page.$(`*::-p-text(${escapeXpathStr("Action Blocked")})`))
       return true;
-    if ((await page.$x('//*[contains(text(), "Try Again Later")]')).length > 0)
+    if (await page.$(`*::-p-text(${escapeXpathStr("Try Again Later")})`))
       return true;
     return false;
   }
@@ -426,16 +411,10 @@ export const Instauto = async (db, browser: Browser, options) => {
     // <button class="..."><div class="...">Follow</div></button>
     // https://sqa.stackexchange.com/questions/36918/xpath-text-buy-now-is-working-but-not-containstext-buy-now
     // https://github.com/mifi/SimpleInstaBot/issues/106
-    let elementHandles = await page.$x(
-      `//header//button[contains(.,'${text}')]`
+    const elementHandles = await page.$(
+      `header button::-p-text(${escapeXpathStr(text)})`
     );
-    if (elementHandles.length > 0) return elementHandles[0];
-
-    // old button:
-    elementHandles = await page.$x(`//header//button[text()='${text}']`);
-    if (elementHandles.length > 0) return elementHandles[0];
-
-    return undefined;
+    return elementHandles ?? undefined;
   }
 
   async function findFollowButton() {
@@ -455,38 +434,34 @@ export const Instauto = async (db, browser: Browser, options) => {
     button = await findButtonWithText("Requested");
     if (button) return button;
 
-    let elementHandles = await page.$x(
-      "//header//button[*//span[@aria-label='Following']]"
+    let elementHandles = await page.$(
+      "header button span[aria-label='Following']"
     );
-    if (elementHandles.length > 0) return elementHandles[0];
+    if (elementHandles) return elementHandles;
 
-    elementHandles = await page.$x(
-      "//header//button[*//span[@aria-label='Requested']]"
-    );
-    if (elementHandles.length > 0) return elementHandles[0];
+    elementHandles = await page.$("header button span[aria-label='Requested']");
+    if (elementHandles) return elementHandles;
 
-    elementHandles = await page.$x(
-      "//header//button[*//*[name()='svg'][@aria-label='Following']]"
-    );
-    if (elementHandles.length > 0) return elementHandles[0];
+    elementHandles = await page.$("header button svg[aria-label='Following']");
+    if (elementHandles) return elementHandles;
 
-    elementHandles = await page.$x(
-      "//header//button[*//*[name()='svg'][@aria-label='Requested']]"
-    );
-    if (elementHandles.length > 0) return elementHandles[0];
+    elementHandles = await page.$("header button svg[aria-label='Requested']");
+    if (elementHandles) return elementHandles;
 
     return undefined;
   }
 
   async function findUnfollowConfirmButton() {
-    let elementHandles = await page.$x("//button[text()='Unfollow']");
-    if (elementHandles.length > 0) return elementHandles[0];
+    let elementHandles = await page.$(
+      `button::-p-text(${escapeXpathStr("Unfollow")})`
+    );
+    if (elementHandles) return elementHandles;
 
     // https://github.com/mifi/SimpleInstaBot/issues/191
-    elementHandles = await page.$x(
-      "//*[@role='button'][contains(.,'Unfollow')]"
+    elementHandles = await page.$(
+      `button[role="button"]::-p-text(${escapeXpathStr("Unfollow")})`
     );
-    return elementHandles[0];
+    return elementHandles;
   }
 
   async function followUser(username) {
@@ -573,8 +548,7 @@ export const Instauto = async (db, browser: Browser, options) => {
     return res;
   }
 
-  const isLoggedIn = async () =>
-    (await page.$x('//*[@aria-label="Home"]')).length === 1;
+  const isLoggedIn = async () => await page.$('[aria-label="Home"]');
 
   async function* graphqlQueryUsers({
     queryHash,
@@ -664,16 +638,6 @@ export const Instauto = async (db, browser: Browser, options) => {
     const allImages = Array.from(document.getElementsByTagName("a")).filter(
       (el) => /instagram.com\/p\//.test(el.href)
     );
-
-    // eslint-disable-next-line no-shadow
-    function shuffleArray(arrayIn) {
-      const array = [...arrayIn];
-      for (let i = array.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [array[i], array[j]] = [array[j], array[i]]; // eslint-disable-line no-param-reassign
-      }
-      return array;
-    }
 
     const imagesShuffled = shuffleArray(allImages);
 
@@ -1166,27 +1130,25 @@ export const Instauto = async (db, browser: Browser, options) => {
         await goHome();
       }
       await sleep(3000);
-      const elementHandles = await page.$x(
-        `//select[//option[@value='${short}' and text()='${long}']]`
+      const elementHandle = await page.$(
+        `select option::-p-text(${escapeXpathStr(long)})[value='${short}']`
       );
-      if (elementHandles.length < 1)
+      if (!elementHandle) {
         throw new Error("Language selector not found");
+      }
       logger.log("Found language selector");
 
       // https://stackoverflow.com/questions/45864516/how-to-select-an-option-from-dropdown-select
       const alreadyEnglish = await page.evaluate(
         (selectElem, short2) => {
-          const optionElem = selectElem.querySelector(
-            `option[value='${short2}']`
-          );
-          if (optionElem.selected) return true; // already selected?
-          optionElem.selected = true;
+          if (selectElem.selected) return true; // already selected?
+          selectElem.selected = true;
           // eslint-disable-next-line no-undef
           const event = new Event("change", { bubbles: true });
           selectElem.dispatchEvent(event);
           return false;
         },
-        elementHandles[0],
+        elementHandle,
         short
       );
 
@@ -1206,6 +1168,7 @@ export const Instauto = async (db, browser: Browser, options) => {
     } catch (err) {
       logger.error("Failed to set language, trying fallback (cookie)", err);
       // This doesn't seem to always work, hence why it's just a fallback now
+      await takeScreenshot();
       await goHome();
       await sleep(1000);
 
@@ -1224,30 +1187,42 @@ export const Instauto = async (db, browser: Browser, options) => {
     setLang("en", "English", assumeLoggedIn);
   // const setEnglishLang = async (assumeLoggedIn) => setLang('de', 'Deutsch', assumeLoggedIn);
 
-  async function tryPressButton(elementHandles, name, sleepMs = 3000) {
+  async function tryPressButton(
+    elementHandle: ElementHandle | null,
+    name: string,
+    sleepMs = 3000
+  ) {
     try {
-      if (elementHandles.length === 1) {
-        logger.log(`Pressing button: ${name}`);
-        elementHandles[0].click();
-        await sleep(sleepMs);
+      if (!elementHandle) {
+        logger.warn(`Button not found: ${name}`);
+        return;
       }
+      logger.log(`Pressing button: ${name}`);
+      await elementHandle.click();
+      await sleep(sleepMs);
     } catch (err) {
+      console.log(err);
+      takeScreenshot();
       logger.warn(`Failed to press button: ${name}`);
     }
   }
 
   async function tryClickLogin() {
     async function tryClickButton(xpath) {
-      const btn = (await page.$x(xpath))[0];
+      const btn = (await page.$(xpath))[0];
       if (!btn) return false;
       await btn.click();
       return true;
     }
 
-    if (await tryClickButton("//button[.//text() = 'Log In']")) return true;
-    if (await tryClickButton("//button[.//text() = 'Log in']")) return true;
-    if (await tryClickButton("//div[.//text() = 'Log in']")) return true;
-    if (await tryClickButton("//div[.//text() = 'Log in']")) return true;
+    if (await tryClickButton(`button::-p-text(${escapeXpathStr("Log In")})`))
+      return true;
+    if (await tryClickButton(`button::-p-text(${escapeXpathStr("Log in")})`))
+      return true;
+    if (await tryClickButton(`div::-p-text(${escapeXpathStr("Log in")})`))
+      return true;
+    if (await tryClickButton(`div::-p-text(${escapeXpathStr("Log in")})`))
+      return true;
     // https://github.com/mifi/instauto/pull/110 https://github.com/mifi/instauto/issues/109
     return false;
   }
@@ -1255,17 +1230,19 @@ export const Instauto = async (db, browser: Browser, options) => {
   await setEnglishLang(false);
 
   await tryPressButton(
-    await page.$x('//button[contains(text(), "Accept")]'),
+    await page.$(`button::-p-text(${escapeXpathStr("Accept")})`),
     "Accept cookies dialog"
   );
   await tryPressButton(
-    await page.$x('//button[contains(text(), "Allow all cookies")]'),
+    await page.$(`button::-p-text(${escapeXpathStr("Allow all cookies")})`),
     "Accept cookies dialog 2 button 1",
     10000
   );
   await tryPressButton(
-    await page.$x(
-      '//button[contains(text(), "Allow essential and optional cookies")]'
+    await page.$(
+      `button::-p-text(${escapeXpathStr(
+        "Allow essential and optional cookies"
+      )})`
     ),
     "Accept cookies dialog 2 button 2",
     10000
@@ -1288,7 +1265,7 @@ export const Instauto = async (db, browser: Browser, options) => {
 
     // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
     await tryPressButton(
-      await page.$x('//button[contains(text(), "Log In")]'),
+      await page.$(`button::-p-text(${escapeXpathStr("Log In")})`),
       "Login form button"
     );
 
@@ -1333,18 +1310,18 @@ export const Instauto = async (db, browser: Browser, options) => {
 
     // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
     await tryPressButton(
-      await page.$x('//button[contains(text(), "Save Info")]'),
+      await page.$(`button::-p-text(${escapeXpathStr("Save Info")})`),
       "Login info dialog: Save Info"
     );
     // May sometimes be "Save info" too? https://github.com/mifi/instauto/pull/70
     await tryPressButton(
-      await page.$x('//button[contains(text(), "Save info")]'),
+      await page.$(`button::-p-text(${escapeXpathStr("Save info")})`),
       "Login info dialog: Save info"
     );
   }
 
   await tryPressButton(
-    await page.$x('//button[contains(text(), "Not Now")]'),
+    await page.$(`button::-p-text(${escapeXpathStr("Not Now")})`),
     "Turn on Notifications dialog"
   );
 
@@ -1387,8 +1364,8 @@ export const Instauto = async (db, browser: Browser, options) => {
       logger.info("Checking if user", username, "follows us");
       const { id: userId } = await navigateToUserAndGetData(username);
 
-      const elementHandles = await page.$x(
-        "//a[contains(.,' following')][contains(@href,'/following')]"
+      const elementHandles = await page.$(
+        `a::-p-text(${escapeXpathStr("following")})[href*='/following']`
       );
       if (elementHandles.length === 0)
         throw new Error("Following button not found");
