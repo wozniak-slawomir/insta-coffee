@@ -1,6 +1,6 @@
 import { InstagramBotOptions } from "./types.ts";
 import puppeteer from "puppeteer";
-
+import "@std/dotenv/load";
 import { Instauto } from "./index.ts";
 import { db } from "./db.ts";
 
@@ -16,37 +16,37 @@ const logger = Object.fromEntries(
 const options: InstagramBotOptions = {
   cookiesPath: "./cookies.json",
 
-  username: Deno.env.INSTAGRAM_USERNAME,
-  password: Deno.env.INSTAGRAM_PASSWORD,
+  username: Deno.env.get("INSTAGRAM_USERNAME"),
+  password: Deno.env.get("INSTAGRAM_PASSWORD"),
 
   screenshotOnError: true,
 
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one hour:
   maxFollowsPerHour:
-    Deno.env.MAX_FOLLOWS_PER_HOUR != null
-      ? parseInt(Deno.env.MAX_FOLLOWS_PER_HOUR, 10)
+    Deno.env.get("MAX_FOLLOWS_PER_HOUR") != null
+      ? parseInt(Deno.env.get("MAX_FOLLOWS_PER_HOUR"), 10)
       : 20,
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one day:
   maxFollowsPerDay:
-    Deno.env.MAX_FOLLOWS_PER_DAY != null
-      ? parseInt(Deno.env.MAX_FOLLOWS_PER_DAY, 10)
+    Deno.env.get("MAX_FOLLOWS_PER_DAY") != null
+      ? parseInt(Deno.env.get("MAX_FOLLOWS_PER_DAY"), 10)
       : 150,
   // (NOTE setting the above parameters too high will cause temp ban/throttle)
 
   maxLikesPerDay:
-    Deno.env.MAX_LIKES_PER_DAY != null
-      ? parseInt(Deno.env.MAX_LIKES_PER_DAY, 10)
+    Deno.env.get("MAX_LIKES_PER_DAY") != null
+      ? parseInt(Deno.env.get("MAX_LIKES_PER_DAY"), 10)
       : 30,
 
   // Don't follow users that have a followers / following ratio less than this:
   followUserRatioMin:
-    Deno.env.FOLLOW_USER_RATIO_MIN != null
-      ? parseFloat(Deno.env.FOLLOW_USER_RATIO_MIN)
+    Deno.env.get("FOLLOW_USER_RATIO_MIN") != null
+      ? parseFloat(Deno.env.get("FOLLOW_USER_RATIO_MIN"))
       : 0.2,
   // Don't follow users that have a followers / following ratio higher than this:
   followUserRatioMax:
-    Deno.env.FOLLOW_USER_RATIO_MAX != null
-      ? parseFloat(Deno.env.FOLLOW_USER_RATIO_MAX)
+    Deno.env.get("FOLLOW_USER_RATIO_MAX") != null
+      ? parseFloat(Deno.env.get("FOLLOW_USER_RATIO_MAX"))
       : 4.0,
   // Don't follow users who have more followers than this:
   followUserMaxFollowers: null,
@@ -139,7 +139,7 @@ try {
 
   // List of usernames that we should follow the followers of, can be celebrities etc.
   const usersToFollowFollowersOf =
-    Deno.env.USERS_TO_FOLLOW != null ? Deno.env.USERS_TO_FOLLOW.split(",") : [];
+    Deno.env.get("USERS_TO_FOLLOW")?.split(",") ?? [];
 
   // Now go through each of these and follow a certain amount of their followers
   await instauto.followUsersFollowers({
