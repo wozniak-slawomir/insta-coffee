@@ -12,12 +12,10 @@ services:
       - FOLLOW_USER_RATIO_MIN=${FOLLOW_USER_RATIO_MIN}
       - FOLLOW_USER_RATIO_MAX=${FOLLOW_USER_RATIO_MAX}
       - USERS_TO_FOLLOW=${USERS_TO_FOLLOW}
-    entrypoint: ["node", "/app/instauto/example.js"]
     deploy:
       resources:
         limits:
           cpus: "0.1"
           memory: 256M
-    profiles: ["instauto"]
     volumes:
       - ./screenshots:/app/instauto/screenshots

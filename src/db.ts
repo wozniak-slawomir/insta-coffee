@@ -1,9 +1,7 @@
-"use strict";
+import fs from "fs-extra";
+import lodash from "lodash";
 
-const fs = require("fs-extra");
-const keyBy = require("lodash/keyBy");
-
-module.exports = async ({
+export const db = async ({
   followedDbPath,
   unfollowedDbPath,
   likedPhotosDbPath,
@@ -32,7 +30,7 @@ module.exports = async ({
 
   async function tryLoadDb() {
     try {
-      prevFollowedUsers = keyBy(
+      prevFollowedUsers = lodash.keyBy(
         JSON.parse(await fs.readFile(followedDbPath)),
         "username"
       );
@@ -40,7 +38,7 @@ module.exports = async ({
       logger.warn("No followed database found");
     }
     try {
-      prevUnfollowedUsers = keyBy(
+      prevUnfollowedUsers = lodash.keyBy(
         JSON.parse(await fs.readFile(unfollowedDbPath)),
         "username"
       );

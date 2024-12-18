@@ -1,0 +1,14 @@
+{
+  "imports": {
+    "@eslint/core": "jsr:@eslint/core@^0.9.1",
+    "@std/assert": "jsr:@std/assert@^1.0.9",
+    "@std/path": "jsr:@std/path@^1.0.8",
+    "@types/puppeteer": "npm:@types/puppeteer@^5.4.7",
+    "lodash": "npm:lodash@^4.17.21",
+    "puppeteer": "npm:puppeteer@^23.10.4",
+    "fs-extra": "npm:fs-extra@^5.0.0",
+    "user-agents": "npm:user-agents@^1.1.392",
+    "@types/lodash": "npm:@types/lodash@^4.17.13"
+  },
+  "nodeModulesDir": "auto"
+}

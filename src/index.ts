@@ -1,12 +1,9 @@
-"use strict";
-
-import { InstagramBotOptions } from "../types";
-
-const assert = require("assert");
-const fs = require("fs-extra");
-const { join } = require("path");
-const UserAgent = require("user-agents");
-const JSONDB = require("./db");
+import { Browser } from "puppeteer";
+import { InstagramBotOptions } from "./types.ts";
+import { assert } from "@std/assert";
+import fs from "fs-extra";
+import { join } from "@std/path";
+import UserAgent from "user-agents";
 
 // NOTE duplicated inside puppeteer page
 function shuffleArray(arrayIn) {
@@ -32,7 +29,7 @@ const botWorkShiftHours = 16;
 const dayMs = 24 * 60 * 60 * 1000;
 const hourMs = 60 * 60 * 1000;
 
-const Instauto = async (db, browser, options) => {
+export const Instauto = async (db, browser: Browser, options) => {
   const {
     instagramBaseUrl = "https://www.instagram.com",
     cookiesPath,
@@ -1248,7 +1245,10 @@ const Instauto = async (db, browser, options) => {
     }
 
     if (await tryClickButton("//button[.//text() = 'Log In']")) return true;
-    if (await tryClickButton("//button[.//text() = 'Log in']")) return true; // https://github.com/mifi/instauto/pull/110 https://github.com/mifi/instauto/issues/109
+    if (await tryClickButton("//button[.//text() = 'Log in']")) return true;
+    if (await tryClickButton("//div[.//text() = 'Log in']")) return true;
+    if (await tryClickButton("//div[.//text() = 'Log in']")) return true;
+    // https://github.com/mifi/instauto/pull/110 https://github.com/mifi/instauto/issues/109
     return false;
   }
 
@@ -1521,7 +1521,3 @@ const Instauto = async (db, browser, options) => {
     navigateToUserAndGetData,
   };
 };
-
-Instauto.JSONDB = JSONDB;
-
-module.exports = Instauto;
