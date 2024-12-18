@@ -189,7 +189,7 @@ export const Instauto = async (
   }
 
   // See https://github.com/mifi/SimpleInstaBot/issues/140#issuecomment-1149105387
-  const gotoUrl = async (url) =>
+  const gotoUrl = async (url: string) =>
     await page.goto(url, {
       waitUntil: ["load", "domcontentloaded", "networkidle0"],
     });
@@ -251,7 +251,7 @@ export const Instauto = async (
       // example: https://www.instagram.com/victorialarson__/
       // so we check if the page has the user's name on it
       const elementHandle = await page.$(
-        `body main ::-p-text(${escapeXpathStr(username)})`
+        `span::-p-text(${escapeXpathStr(username)})`
       );
       if (!elementHandle) logger.warn(`Cannot find text "${username}" on page`);
       return !!elementHandle;
@@ -267,7 +267,7 @@ export const Instauto = async (
     }
   }
 
-  async function navigateToUserAndGetData(username) {
+  async function navigateToUserAndGetData(username: string) {
     const cachedUserData = userDataCache[username];
 
     if (isAlreadyOnUserPage(username)) {
@@ -1130,7 +1130,7 @@ export const Instauto = async (
       // when logged in, we need to go to account in order to be able to check/set language
       // (need to see the footer)
       if (assumeLoggedIn) {
-        await gotoUrl(`${instagramBaseUrl}/accounts/edit/`);
+        await gotoUrl(`${instagramBaseUrl}/language/preferences`);
       } else {
         await goHome();
       }
@@ -1472,7 +1472,7 @@ export const Instauto = async (
       getFollowers: false,
     });
 
-    function condition(username) {
+    function condition(username: string) {
       return (
         getPrevFollowedUser(username) &&
         !excludeUsers.includes(username) &&
@@ -1482,7 +1482,11 @@ export const Instauto = async (
       );
     }
 
-    return safelyUnfollowUserList(followingUsersGenerator, limit, condition);
+    return await safelyUnfollowUserList(
+      followingUsersGenerator,
+      limit,
+      condition
+    );
   }
 
   async function listManuallyFollowedUsers() {
