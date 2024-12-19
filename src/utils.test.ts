@@ -1,5 +1,6 @@
-import { assertEquals } from "jsr:@std/assert";
-import { escapeXpathStr, shuffleArray } from "./utils.ts";
+import { assertEquals, assertThrows } from "jsr:@std/assert";
+import { assertSpyCalls, spy } from "@std/testing/mock";
+import { escapeXpathStr, logger, shuffleArray, validateEnv } from "./utils.ts";
 
 Deno.test("escapeXpathStr should escape single quotes in XPath string", () => {
   const input = "That's mine";
@@ -42,3 +43,54 @@ Deno.test("shuffleArray should handle single element arrays", () => {
   assertEquals(result.length, 1);
   assertEquals(result[0], 1);
 });
+
+Deno.test(
+  "validateEnv should throw an error for missing required ENV keys",
+  () => {
+    const env = new Map<string, string>();
+    env.set("INSTAGRAM_USERNAME", "testuser");
+    // Missing INSTAGRAM_PASSWORD and USERS_TO_FOLLOW
+
+    assertThrows(
+      () => validateEnv(env as unknown as Deno.Env),
+      Error,
+      "Missing required ENV key: INSTAGRAM_PASSWORD. Did you fill the .env file?"
+    );
+
+    env.set("INSTAGRAM_PASSWORD", "testpassword");
+    assertThrows(
+      () => validateEnv(env as unknown as Deno.Env),
+      Error,
+      "Missing required ENV key: USERS_TO_FOLLOW. Did you fill the .env file?"
+    );
+  }
+);
+
+Deno.test(
+  "validateEnv should not throw an error if all required ENV keys are present",
+  () => {
+    const env = new Map<string, string>();
+    env.set("INSTAGRAM_USERNAME", "testuser");
+    env.set("INSTAGRAM_PASSWORD", "testpassword");
+    env.set("USERS_TO_FOLLOW", JSON.stringify(["user1", "user2"]));
+
+    validateEnv(env as unknown as Deno.Env);
+  }
+);
+
+Deno.test(
+  "validateEnv should log a warning for missing optional ENV keys",
+  () => {
+    const env = new Map<string, string>();
+    env.set("INSTAGRAM_USERNAME", "testuser");
+    env.set("INSTAGRAM_PASSWORD", "testpassword");
+    env.set("USERS_TO_FOLLOW", JSON.stringify(["user1", "user2"]));
+
+    const warnSpy = spy(logger, "warn");
+
+    validateEnv(env as unknown as Deno.Env);
+
+    assertSpyCalls(warnSpy, 5); // 5 optional keys missing
+    warnSpy.restore();
+  }
+);

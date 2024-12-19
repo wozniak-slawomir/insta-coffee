@@ -3,15 +3,9 @@ import puppeteer from "puppeteer";
 import "@std/dotenv/load";
 import { Instauto } from "./index.ts";
 import { db } from "./db.ts";
+import { validateEnv, logger } from "./utils.ts";
 
-// Optional: Custom logger with timestamps
-const log = (fn: keyof Console, ...args: any) =>
-  console[fn](new Date().toISOString(), ...args);
-const logger = Object.fromEntries(
-  ["log", "info", "debug", "error", "trace", "warn"].map(
-    (fn: keyof Console) => [fn, (...args) => log(fn, ...args)]
-  )
-);
+validateEnv(Deno.env);
 
 const options: InstagramBotOptions = {
   cookiesPath: "./data/cookies.json",

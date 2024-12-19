@@ -1,4 +1,18 @@
 // https://stackoverflow.com/questions/14822153/escape-single-quote-in-xpath-with-nokogiri
+
+import { EnvSchema } from "./types.ts";
+
+// Optional: Custom logger with timestamps
+const log = (fn: keyof Console, ...args: any[]) =>
+  // @ts-ignore TODO
+  console[fn](new Date().toISOString(), ...args);
+export const logger = Object.fromEntries(
+  ["log", "info", "debug", "error", "trace", "warn"].map(
+    // @ts-ignore TODO
+    (fn: keyof Console) => [fn, (...args: any[]) => log(fn, ...args)]
+  )
+);
+
 // example str: "That's mine", he said.
 export const escapeXpathStr = (str: string) => {
   const parts = str.split("'").map((token) => `'${token}'`);
@@ -16,3 +30,15 @@ export function shuffleArray<T>(arrayIn: T[]) {
   }
   return array;
 }
+
+export const validateEnv = (env: Deno.Env) => {
+  Object.entries(EnvSchema).forEach(([key, value]) => {
+    if (value.required && !env.get(key)) {
+      throw new Error(
+        `Missing required ENV key: ${key}. Did you fill the .env file?`
+      );
+    } else if (!env.get(key)) {
+      logger.warn(`Missing optional ENV key: ${key}`);
+    }
+  });
+};

@@ -35,3 +35,50 @@ export interface InstagramBotOptions {
 
   logger?: Console;
 }
+
+export const EnvSchema = {
+  INSTAGRAM_USERNAME: {
+    type: String,
+    required: true,
+  },
+  INSTAGRAM_PASSWORD: {
+    type: String,
+    required: true,
+  },
+  MAX_FOLLOWS_PER_HOUR: {
+    type: Number,
+    required: false,
+  },
+  MAX_FOLLOWS_PER_DAY: {
+    type: Number,
+    required: false,
+  },
+  MAX_LIKES_PER_DAY: {
+    type: Number,
+    required: false,
+  },
+  FOLLOW_USER_RATIO_MIN: {
+    type: Number,
+    required: false,
+  },
+  FOLLOW_USER_RATIO_MAX: {
+    type: Number,
+    required: false,
+  },
+  USERS_TO_FOLLOW: {
+    type: Array,
+    required: true,
+  },
+} as const;
+
+export type EnvSchemaKey = keyof typeof EnvSchema;
+export type EnvValues = {
+  INSTAGRAM_USERNAME: string;
+  INSTAGRAM_PASSWORD: string;
+  USERS_TO_FOLLOW: string[];
+  MAX_FOLLOWS_PER_HOUR?: number;
+  MAX_FOLLOWS_PER_DAY?: number;
+  MAX_LIKES_PER_DAY?: number;
+  FOLLOW_USER_RATIO_MIN?: number;
+  FOLLOW_USER_RATIO_MAX?: number;
+};
