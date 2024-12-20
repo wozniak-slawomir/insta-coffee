@@ -7,7 +7,7 @@ WORKDIR /app/instauto
 
 COPY . /app/instauto
 
-RUN deno run -A npm:puppeteer@23.10.4 browsers install chrome
+RUN deno run -A npm:puppeteer@23.10.4 --allow-scripts browsers install chrome
 
 RUN deno install --allow-scripts --entrypoint ./src/example.ts
 
