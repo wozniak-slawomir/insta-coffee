@@ -3,13 +3,11 @@ import puppeteer from "puppeteer";
 import "@std/dotenv/load";
 import { Instauto } from "./index.ts";
 import { db } from "./db.ts";
-import { validateEnv, logger } from "./utils.ts";
+import { validateEnv, logger, sleep } from "./utils.ts";
 
 validateEnv(Deno.env);
 
 const options: InstagramBotOptions = {
-  cookiesPath: "./data/cookies.json",
-
   username: Deno.env.get("INSTAGRAM_USERNAME"),
   password: Deno.env.get("INSTAGRAM_PASSWORD"),
 
@@ -123,7 +121,7 @@ try {
     limit: options.maxFollowsPerDay * (2 / 3),
   });
 
-  if (unfollowedCount > 0) await instauto.sleep(10 * 60 * 1000);
+  if (unfollowedCount > 0) await sleep(10 * 60 * 1000);
 
   // List of usernames that we should follow the followers of, can be celebrities etc.
   const usersToFollowFollowersOf =
@@ -138,11 +136,11 @@ try {
     likeImagesMax: 3,
   });
 
-  await instauto.sleep(10 * 60 * 1000);
+  await sleep(10 * 60 * 1000);
 
   console.log("Done running");
 
-  await instauto.sleep(30000);
+  await sleep(30000);
 } catch (err) {
   console.error(err);
 } finally {

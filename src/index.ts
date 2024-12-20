@@ -1,12 +1,18 @@
 import { Browser } from "puppeteer";
 import { InstagramBotOptions } from "./types.ts";
 import { assert } from "@std/assert";
-import fs from "fs-extra";
 import UserAgent from "user-agents";
 import { ElementHandle } from "puppeteer";
-import { escapeXpathStr, logger, shuffleArray, sleep } from "./utils.ts";
+import {
+  escapeXpathStr,
+  logger,
+  shuffleArray,
+  sleep,
+  sleepFixed,
+} from "./utils.ts";
 import { PageService } from "./services/pageService.ts";
 import { INSTAGRAM_URL } from "./const.ts";
+import { CookieService } from "./services/cookieService.ts";
 
 const botWorkShiftHours = 16;
 
@@ -19,8 +25,6 @@ export const Instauto = async (
   options: InstagramBotOptions
 ) => {
   const {
-    cookiesPath,
-
     username: myUsernameIn,
     password,
     enableCookies = true,
@@ -51,7 +55,6 @@ export const Instauto = async (
   let myUsername = myUsernameIn;
   const userDataCache = {};
 
-  assert(cookiesPath);
   assert(db);
 
   assert(
@@ -75,37 +78,7 @@ export const Instauto = async (
   // State
   const page = await browser.newPage();
   const pageService = new PageService(page);
-
-  async function tryLoadCookies() {
-    try {
-      const cookies = JSON.parse(await fs.readFile(cookiesPath));
-      for (const cookie of cookies) {
-        if (cookie.name !== "ig_lang") await page.setCookie(cookie);
-      }
-    } catch (err) {
-      logger.error("No cookies found");
-    }
-  }
-
-  async function trySaveCookies() {
-    try {
-      logger.log("Saving cookies");
-      const cookies = await browser.cookies();
-
-      await fs.writeFile(cookiesPath, JSON.stringify(cookies, null, 2));
-    } catch (err) {
-      logger.error("Failed to save cookies");
-    }
-  }
-
-  async function tryDeleteCookies() {
-    try {
-      logger.log("Deleting cookies");
-      await fs.unlink(cookiesPath);
-    } catch (err) {
-      logger.error("No cookies to delete");
-    }
-  }
+  const cookieService = new CookieService(browser);
 
   async function onImageLiked({ username, href }) {
     await addLikedPhoto({ username, href, time: new Date().getTime() });
@@ -337,7 +310,7 @@ export const Instauto = async (
     if (await isActionBlocked()) {
       const hours = 3;
       logger.error(`Action Blocked, waiting ${hours} hours...`);
-      await tryDeleteCookies();
+      await cookieService.tryDeleteCookies();
       await sleep(hours * 60 * 60 * 1000);
       throw new Error("Aborted operation due to action blocked");
     }
@@ -1048,7 +1021,7 @@ export const Instauto = async (
   }
   if (userAgent) await page.setUserAgent(userAgent);
 
-  if (enableCookies) await tryLoadCookies();
+  if (enableCookies) await cookieService.tryLoadCookies();
 
   // https://github.com/mifi/SimpleInstaBot/issues/28
   async function setLang(short, long, assumeLoggedIn = false) {
@@ -1153,6 +1126,8 @@ export const Instauto = async (
     }
   }
 
+  // Tries to accept cookies by clicking through a few possible dialogs
+  // TODO: Move to cookieService
   async function tryAcceptCookies(): Promise<void> {
     await pageService.takeScreenshot();
     await tryPressButton(
@@ -1197,7 +1172,7 @@ export const Instauto = async (
 
   if (!(await isLoggedIn())) {
     if (!myUsername || !password) {
-      await tryDeleteCookies();
+      await cookieService.tryDeleteCookies();
       throw new Error(
         "No longer logged in. Deleting cookies and aborting. Need to provide username/password"
       );
@@ -1273,7 +1248,7 @@ export const Instauto = async (
     "Turn on Notifications dialog"
   );
 
-  await trySaveCookies();
+  await cookieService.trySaveCookies();
 
   logger.log(
     `Have followed/unfollowed ${getNumFollowedUsersThisTimeUnit(

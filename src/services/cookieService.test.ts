@@ -1,0 +1,160 @@
+import {
+  assertSpyCall,
+  assertSpyCalls,
+  restore,
+  spy,
+  stub,
+} from "@std/testing/mock";
+import { CookieService } from "./cookieService.ts";
+import { logger } from "../utils.ts";
+import { Browser } from "puppeteer";
+import fs from "fs-extra";
+import { COOKIES_PATH } from "../const.ts";
+
+Deno.test(
+  "Tryloadcookies should load cookies and save them in browser",
+  async () => {
+    restore();
+    const cookies = [
+      { name: "cookie1", value: "value1" },
+      { name: "cookie2", value: "value2" },
+    ];
+    const browser = {
+      setCookie: () => {},
+      cookies: () => cookies,
+    } as unknown as Browser;
+
+    const cookieService = new CookieService(browser);
+    const setCookieSpy = spy(browser, "setCookie");
+    const errorSpy = spy(logger, "error");
+
+    stub(fs, "readFile", () => JSON.stringify(cookies, null, 2));
+
+    await cookieService.tryLoadCookies();
+
+    assertSpyCall(setCookieSpy, 0, {
+      args: [cookies[0]],
+    });
+    assertSpyCall(setCookieSpy, 1, {
+      args: [cookies[1]],
+    });
+    assertSpyCalls(errorSpy, 0);
+
+    setCookieSpy.restore();
+    errorSpy.restore();
+  }
+);
+
+Deno.test(
+  "Tryloadcookies should log an error if no cookies found",
+  async () => {
+    restore();
+    const browser = {
+      setCookie: () => {},
+    } as unknown as Browser;
+
+    const cookieService = new CookieService(browser);
+    const errorSpy = spy(logger, "error");
+
+    stub(fs, "readFile", () => {
+      throw new Error("No cookies found");
+    });
+
+    await cookieService.tryLoadCookies();
+
+    assertSpyCalls(errorSpy, 1);
+
+    errorSpy.restore();
+  }
+);
+
+Deno.test("trySaveCookies should save cookies into filesystem", async () => {
+  restore();
+  const browser = {
+    cookies: () => [
+      { name: "cookie1", value: "value1" },
+      { name: "cookie2", value: "value2" },
+    ],
+  } as unknown as Browser;
+
+  const cookieService = new CookieService(browser);
+  const errorSpy = spy(logger, "error");
+  const stringifiedCookies = JSON.stringify(browser.cookies(), null, 2);
+
+  const fsSaveStub = stub(fs, "writeFile", () => stringifiedCookies);
+
+  await cookieService.trySaveCookies();
+
+  assertSpyCall(fsSaveStub, 0, {
+    args: [COOKIES_PATH, stringifiedCookies],
+  });
+  assertSpyCalls(errorSpy, 0);
+
+  errorSpy.restore();
+});
+
+Deno.test(
+  "trySaveCookies should log an error if saving cookies fails",
+  async () => {
+    restore();
+    const browser = {
+      cookies: () => {
+        throw new Error("Failed to save cookies");
+      },
+    } as unknown as Browser;
+
+    const cookieService = new CookieService(browser);
+    const errorSpy = spy(logger, "error");
+
+    await cookieService.trySaveCookies();
+
+    assertSpyCalls(errorSpy, 1);
+
+    errorSpy.restore();
+  }
+);
+
+Deno.test("tryDeleteCookies should delete cookies", async () => {
+  restore();
+  const browser = {} as unknown as Browser;
+
+  const cookieService = new CookieService(browser);
+  const logStub = spy(logger, "log");
+
+  const unlinkStub = stub(fs, "unlink");
+
+  await cookieService.tryDeleteCookies();
+
+  assertSpyCalls(logStub, 1);
+  assertSpyCall(unlinkStub, 0, {
+    args: [COOKIES_PATH],
+  });
+
+  logStub.restore();
+});
+
+Deno.test(
+  "tryDeleteCookies should log an error if no cookies to delete",
+  async () => {
+    restore();
+    const browser = {} as unknown as Browser;
+
+    const cookieService = new CookieService(browser);
+    const errorSpy = spy(logger, "error");
+
+    const unlinkStub = stub(fs, "unlink", () => {
+      throw new Error("Error");
+    });
+
+    await cookieService.tryDeleteCookies();
+
+    assertSpyCall(errorSpy, 0, {
+      args: ["No cookies to delete"],
+    });
+    assertSpyCall(unlinkStub, 0, {
+      args: [COOKIES_PATH],
+    });
+
+    errorSpy.restore();
+  }
+);

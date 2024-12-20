@@ -1,6 +1,4 @@
 export interface InstagramBotOptions {
-  cookiesPath?: string;
-
   username: string;
   password: string;
   enableCookies?: boolean;
