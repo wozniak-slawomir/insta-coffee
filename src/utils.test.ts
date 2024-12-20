@@ -1,6 +1,13 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert";
 import { assertSpyCalls, spy } from "@std/testing/mock";
-import { escapeXpathStr, logger, shuffleArray, validateEnv } from "./utils.ts";
+import {
+  escapeXpathStr,
+  logger,
+  shuffleArray,
+  validateEnv,
+  sleepFixed,
+  sleep,
+} from "./utils.ts";
 
 Deno.test("escapeXpathStr should escape single quotes in XPath string", () => {
   const input = "That's mine";
@@ -90,7 +97,37 @@ Deno.test(
 
     validateEnv(env as unknown as Deno.Env);
 
-    assertSpyCalls(warnSpy, 5); // 5 optional keys missing
+    assertSpyCalls(warnSpy, 6); // 5 optional keys missing
     warnSpy.restore();
+  }
+);
+
+Deno.test("sleepFixed should resolve after the specified time", async () => {
+  const start = Date.now();
+  await sleepFixed(100);
+  const end = Date.now();
+  assertEquals(end - start >= 100, true);
+});
+
+Deno.test(
+  "sleep should resolve after the specified time with deviation",
+  async () => {
+    const start = Date.now();
+    await sleep(100, 0.5);
+    const end = Date.now();
+    assertEquals(end - start >= 100, true);
+    assertEquals(end - start <= 150, true);
+  }
+);
+
+Deno.test(
+  "sleep should resolve after a maximum of 3000ms in DRY_RUN mode",
+  async () => {
+    Deno.env.set("DRY_RUN", "true");
+    const start = Date.now();
+    await sleep(10000);
+    const end = Date.now();
+    assertEquals(end - start <= 3100, true); // TODO: it might be a false check. Too random.
+    Deno.env.delete("DRY_RUN");
   }
 );

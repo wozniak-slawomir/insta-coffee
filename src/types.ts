@@ -26,8 +26,6 @@ export interface InstagramBotOptions {
   dontUnfollowUntilTimeElapsed?: number;
 
   excludeUsers?: string[];
-
-  dryRun?: boolean;
 }
 
 export const EnvSchema = {
@@ -63,6 +61,10 @@ export const EnvSchema = {
     type: Array,
     required: true,
   },
+  DRY_RUN: {
+    type: Boolean,
+    required: false,
+  },
 } as const;
 
 export type EnvSchemaKey = keyof typeof EnvSchema;
@@ -75,4 +77,5 @@ export type EnvValues = {
   MAX_LIKES_PER_DAY?: number;
   FOLLOW_USER_RATIO_MIN?: number;
   FOLLOW_USER_RATIO_MAX?: number;
+  DRY_RUN?: boolean;
 };

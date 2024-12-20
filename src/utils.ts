@@ -42,3 +42,16 @@ export const validateEnv = (env: Deno.Env) => {
     }
   });
 };
+
+export const sleepFixed = (ms: number) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+export const sleep = (ms: number, deviation = 1) => {
+  let msWithDev = (Math.random() * deviation + 1) * ms;
+
+  if (Deno.env.get("DRY_RUN")) msWithDev = Math.min(3000, msWithDev); // for dryRun, no need to wait so long
+
+  logger.log("Waiting", (msWithDev / 1000).toFixed(2), "sec");
+
+  return sleepFixed(msWithDev);
+};

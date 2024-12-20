@@ -3,7 +3,7 @@ import { PageService } from "./pageService.ts";
 import { logger } from "./utils.ts";
 import { Page } from "puppeteer";
 import { INSTAGRAM_URL } from "./const.ts";
-import { assert, assertEquals } from "@std/assert";
+import { assert, assertEquals, assertRejects } from "@std/assert";
 
 Deno.test("Should take a screenshot", async () => {
   const page = {
@@ -75,3 +75,48 @@ Deno.test("PageService should navigate to Instagram home", async () => {
 
   goToSpy.restore();
 });
+
+Deno.test("gotoWithRetry should navigate to a URL with retries", async () => {
+  const page = {
+    goto: () => ({
+      status: () => 560,
+    }),
+  } as unknown as Page;
+  Deno.env.set("DRY_RUN", "true");
+
+  const pageService = new PageService(page);
+  const goToSpy = spy(page, "goto");
+
+  const url = "https://example.com";
+  await assertRejects(
+    async () => await pageService.gotoWithRetry(url, 2),
+    Error,
+    "Navigate to user failed after 2 attempts, last status: 560"
+  );
+
+  assertSpyCalls(goToSpy, 2);
+
+  goToSpy.restore();
+});
+
+Deno.test(
+  "gotoWithRetry should succeed if status is not 560 or 429",
+  async () => {
+    const page = {
+      goto: () => ({
+        status: () => 200,
+      }),
+    } as unknown as Page;
+
+    const pageService = new PageService(page);
+    const goToSpy = spy(page, "goto");
+
+    const url = "https://example.com";
+    const status = await pageService.gotoWithRetry(url);
+
+    assertEquals(status, 200);
+    assertSpyCalls(goToSpy, 1);
+
+    goToSpy.restore();
+  }
+);

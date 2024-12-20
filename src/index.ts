@@ -4,7 +4,7 @@ import { assert } from "@std/assert";
 import fs from "fs-extra";
 import UserAgent from "user-agents";
 import { ElementHandle } from "puppeteer";
-import { escapeXpathStr, logger, shuffleArray } from "./utils.ts";
+import { escapeXpathStr, logger, shuffleArray, sleep } from "./utils.ts";
 import { PageService } from "./pageService.ts";
 import { INSTAGRAM_URL } from "./const.ts";
 
@@ -46,8 +46,6 @@ export const Instauto = async (
     dontUnfollowUntilTimeElapsed = 3 * 24 * 60 * 60 * 1000,
 
     excludeUsers = [],
-
-    dryRun = true,
   } = options;
 
   let myUsername = myUsernameIn;
@@ -109,15 +107,6 @@ export const Instauto = async (
     }
   }
 
-  const sleepFixed = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-  const sleep = (ms, deviation = 1) => {
-    let msWithDev = (Math.random() * deviation + 1) * ms;
-    if (dryRun) msWithDev = Math.min(3000, msWithDev); // for dryRun, no need to wait so long
-    logger.log("Waiting", (msWithDev / 1000).toFixed(2), "sec");
-    return sleepFixed(msWithDev);
-  };
-
   async function onImageLiked({ username, href }) {
     await addLikedPhoto({ username, href, time: new Date().getTime() });
   }
@@ -169,34 +158,6 @@ export const Instauto = async (
     );
   }
 
-  async function gotoWithRetry(url) {
-    const maxAttempts = 3;
-    for (let attempt = 0; ; attempt += 1) {
-      logger.log(`Goto ${url}`);
-      const response = await pageService.gotoUrl(url);
-      const status = response.status();
-      logger.log("Page loaded");
-      await sleep(2000);
-
-      // https://www.reddit.com/r/Instagram/comments/kwrt0s/error_560/
-      // https://github.com/mifi/instauto/issues/60
-      if (![560, 429].includes(status)) return status;
-
-      if (attempt > maxAttempts) {
-        throw new Error(
-          `Navigate to user failed after ${maxAttempts} attempts, last status: ${status}`
-        );
-      }
-
-      logger.info(`Got ${status} - Retrying request later...`);
-      if (status === 429)
-        logger.warn(
-          "429 Too Many Requests could mean that Instagram suspects you're using a bot. You could try to use the Instagram Mobile app from the same IP for a few days first"
-        );
-      await sleep((attempt + 1) * 30 * 60 * 1000);
-    }
-  }
-
   const getUserPageUrl = (username) =>
     `${INSTAGRAM_URL}/${encodeURIComponent(username)}`;
 
@@ -213,7 +174,7 @@ export const Instauto = async (
     logger.log(`Navigating to user ${username}`);
 
     const url = getUserPageUrl(username);
-    const status = await gotoWithRetry(url);
+    const status = await pageService.gotoWithRetry(url);
     if (status === 404) {
       logger.warn("User page returned 404");
       return false;
@@ -460,7 +421,7 @@ export const Instauto = async (
 
     logger.log(`Following user ${username}`);
 
-    if (!dryRun) {
+    if (!Deno.env.get("DRY_RUN")) {
       await elementHandle.click();
       await sleep(5000);
 
@@ -504,7 +465,7 @@ export const Instauto = async (
       }
     }
 
-    if (!dryRun) {
+    if (!Deno.env.get("DRY_RUN")) {
       if (elementHandle) {
         await elementHandle.click();
         await sleep(1000);
@@ -610,7 +571,6 @@ export const Instauto = async (
 
   /* eslint-disable no-undef */
   async function likeCurrentUserImagesPageCode({
-    dryRun: dryRunIn,
     likeImagesMin,
     likeImagesMax,
     shouldLikeMedia: shouldLikeMediaIn,
@@ -718,7 +678,7 @@ export const Instauto = async (
         window.instautoOnImageLiked(image.href);
       }
 
-      if (!dryRunIn) {
+      if (!Deno.env.get("DRY_RUN")) {
         likeImage();
       }
 
@@ -773,7 +733,6 @@ export const Instauto = async (
     }
 
     await page.evaluate(likeCurrentUserImagesPageCode, {
-      dryRun,
       likeImagesMin,
       likeImagesMax,
       shouldLikeMedia,
