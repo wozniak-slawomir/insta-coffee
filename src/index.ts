@@ -1032,7 +1032,7 @@ export const Instauto = async (
       }
 
       await sleep(3000);
-      await tryAcceptCookies();
+      await pageService.tryAcceptCookies();
 
       const elementHandle = await page.$(
         `select option::-p-text(${escapeXpathStr(long)})[value='${short}']`
