@@ -1,7 +1,7 @@
-import { assertSpyCalls, spy } from "@std/testing/mock";
+import { assertSpyCall, assertSpyCalls, spy } from "@std/testing/mock";
 import { PageService } from "../services/pageService.ts";
 import { logger } from "../utils.ts";
-import { Page } from "puppeteer";
+import { ElementHandle, Page } from "puppeteer";
 import { INSTAGRAM_URL } from "../const.ts";
 import { assert, assertEquals, assertRejects } from "@std/assert";
 
@@ -118,5 +118,74 @@ Deno.test(
     assertSpyCalls(goToSpy, 1);
 
     goToSpy.restore();
+  }
+);
+
+Deno.test("tryPressButton should press the button if it exists", async () => {
+  const element = {
+    click: () => {},
+  } as unknown as ElementHandle;
+  const page = {
+    $: () => element,
+  } as unknown as Page;
+
+  const pageService = new PageService(page);
+  const warnSpy = spy(logger, "warn");
+  const clickSpy = spy(element, "click");
+
+  await pageService.tryPressButton(await page.$(""), "Test Button", 0);
+
+  assertSpyCalls(warnSpy, 0);
+  assertSpyCalls(clickSpy, 1);
+
+  warnSpy.restore();
+  clickSpy.restore();
+});
+
+Deno.test(
+  "tryPressButton should log a warning if the button does not exist",
+  async () => {
+    const page = {
+      $: () => null,
+    } as unknown as Page;
+
+    const pageService = new PageService(page);
+    const warnSpy = spy(logger, "warn");
+
+    await pageService.tryPressButton(await page.$(""), "Test Button");
+
+    assertSpyCall(warnSpy, 0, {
+      args: ["Button not found: Test Button"],
+    });
+
+    warnSpy.restore();
+  }
+);
+
+Deno.test(
+  "tryPressButton should log a warning if clicking the button fails",
+  async () => {
+    const element = {
+      click: () => {
+        throw new Error("Click failed");
+      },
+    } as unknown as ElementHandle;
+    const page = {
+      $: () => element,
+    } as unknown as Page;
+
+    const pageService = new PageService(page);
+    const warnSpy = spy(logger, "warn");
+    const clickSpy = spy(element, "click");
+
+    await pageService.tryPressButton(await page.$(""), "Test Button");
+
+    assertSpyCall(warnSpy, 1, {
+      args: ["Failed to press button: Test Button"],
+    });
+    assertSpyCalls(clickSpy, 1);
+
+    warnSpy.restore();
+    clickSpy.restore();
   }
 );

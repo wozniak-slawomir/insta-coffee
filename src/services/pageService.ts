@@ -1,5 +1,5 @@
-import { Page } from "puppeteer";
-import { logger, sleep } from "../utils.ts";
+import { ElementHandle, Page } from "puppeteer";
+import { escapeXpathStr, logger, sleep } from "../utils.ts";
 import { join } from "@std/path/join";
 import { INSTAGRAM_URL, SCREENSHOTS_PATH } from "../const.ts";
 
@@ -26,6 +26,10 @@ export class PageService {
     } catch (err) {
       logger.error("Failed to take a screenshot", err);
     }
+  }
+
+  async isLoggedIn() {
+    return !!(await this.#page.$('[aria-label="Home"]'));
   }
 
   // See https://github.com/mifi/SimpleInstaBot/issues/140#issuecomment-1149105387
@@ -66,6 +70,46 @@ export class PageService {
           "429 Too Many Requests could mean that Instagram suspects you're using a bot. You could try to use the Instagram Mobile app from the same IP for a few days first"
         );
       await sleep((attempt + 1) * 30 * 60 * 1000);
+    }
+  }
+
+  // Tries to accept cookies by clicking through a few possible dialogs
+  async tryAcceptCookies(): Promise<void> {
+    await this.tryPressButton(
+      await this.#page.$(`button::-p-text(${escapeXpathStr("Accept")})`),
+      "Accept cookies dialog"
+    );
+    await this.tryPressButton(
+      await this.#page.$(`::-p-text(${escapeXpathStr("Allow all cookies")})`),
+      "Accept cookies dialog 2 button 1",
+      10000
+    );
+    await this.tryPressButton(
+      await this.#page.$(
+        `::-p-text(${escapeXpathStr("Allow essential and optional cookies")})`
+      ),
+      "Accept cookies dialog 2 button 2",
+      10000
+    );
+  }
+
+  async tryPressButton(
+    elementHandle: ElementHandle | null,
+    name: string,
+    sleepMs = 3000
+  ) {
+    try {
+      if (!elementHandle) {
+        logger.warn(`Button not found: ${name}`);
+        return;
+      }
+      logger.log(`Pressing button: ${name}`);
+      await elementHandle.click();
+      await sleep(sleepMs);
+    } catch (err) {
+      logger.warn(err);
+      await this.takeScreenshot();
+      logger.warn(`Failed to press button: ${name}`);
     }
   }
 }

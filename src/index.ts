@@ -2,7 +2,6 @@ import { Browser } from "puppeteer";
 import { InstagramBotOptions } from "./types.ts";
 import { assert } from "@std/assert";
 import UserAgent from "user-agents";
-import { ElementHandle } from "puppeteer";
 import {
   escapeXpathStr,
   logger,
@@ -461,8 +460,6 @@ export const Instauto = async (
 
     return res;
   }
-
-  const isLoggedIn = async () => await page.$('[aria-label="Home"]');
 
   async function* graphqlQueryUsers({
     queryHash,
@@ -1008,10 +1005,6 @@ export const Instauto = async (
     }
   }
 
-  function getPage() {
-    return page;
-  }
-
   // https://github.com/mifi/SimpleInstaBot/issues/118#issuecomment-1067883091
   await page.setExtraHTTPHeaders({ "Accept-Language": "en" });
 
@@ -1106,48 +1099,6 @@ export const Instauto = async (
   const setEnglishLang = async (assumeLoggedIn: boolean) =>
     await setLang("en", "English", assumeLoggedIn);
 
-  async function tryPressButton(
-    elementHandle: ElementHandle | null,
-    name: string,
-    sleepMs = 3000
-  ) {
-    try {
-      if (!elementHandle) {
-        logger.warn(`Button not found: ${name}`);
-        return;
-      }
-      logger.log(`Pressing button: ${name}`);
-      await elementHandle.click();
-      await sleep(sleepMs);
-    } catch (err) {
-      console.log(err);
-      await pageService.takeScreenshot();
-      logger.warn(`Failed to press button: ${name}`);
-    }
-  }
-
-  // Tries to accept cookies by clicking through a few possible dialogs
-  // TODO: Move to cookieService
-  async function tryAcceptCookies(): Promise<void> {
-    await pageService.takeScreenshot();
-    await tryPressButton(
-      await page.$(`button::-p-text(${escapeXpathStr("Accept")})`),
-      "Accept cookies dialog"
-    );
-    await tryPressButton(
-      await page.$(`::-p-text(${escapeXpathStr("Allow all cookies")})`),
-      "Accept cookies dialog 2 button 1",
-      10000
-    );
-    await tryPressButton(
-      await page.$(
-        `::-p-text(${escapeXpathStr("Allow essential and optional cookies")})`
-      ),
-      "Accept cookies dialog 2 button 2",
-      10000
-    );
-  }
-
   async function tryClickLogin() {
     async function tryClickButton(xpath: string) {
       const btn = await page.$(xpath);
@@ -1170,7 +1121,7 @@ export const Instauto = async (
 
   await setEnglishLang(false);
 
-  if (!(await isLoggedIn())) {
+  if (!(await pageService.isLoggedIn())) {
     if (!myUsername || !password) {
       await cookieService.tryDeleteCookies();
       throw new Error(
@@ -1186,7 +1137,7 @@ export const Instauto = async (
     }
 
     // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
-    await tryPressButton(
+    await pageService.tryPressButton(
       await page.$(`button::-p-text(${escapeXpathStr("Log In")})`),
       "Login form button"
     );
@@ -1210,14 +1161,14 @@ export const Instauto = async (
 
     // Sometimes login button gets stuck with a spinner
     // https://github.com/mifi/SimpleInstaBot/issues/25
-    if (!(await isLoggedIn())) {
+    if (!(await pageService.isLoggedIn())) {
       logger.log("Still not logged in, trying to reload loading page");
       await page.reload();
       await sleep(5000);
     }
 
     let warnedAboutLoginFail = false;
-    while (!(await isLoggedIn())) {
+    while (!(await pageService.isLoggedIn())) {
       if (!warnedAboutLoginFail)
         logger.warn(
           'WARNING: Login has not succeeded. This could be because of an incorrect username/password, or a "suspicious login attempt"-message. You need to manually complete the process, or if really logged in, click the Instagram logo in the top left to go to the Home page.'
@@ -1232,18 +1183,18 @@ export const Instauto = async (
     await setEnglishLang(true);
 
     // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
-    await tryPressButton(
+    await pageService.tryPressButton(
       await page.$(`button::-p-text(${escapeXpathStr("Save Info")})`),
       "Login info dialog: Save Info"
     );
     // May sometimes be "Save info" too? https://github.com/mifi/instauto/pull/70
-    await tryPressButton(
+    await pageService.tryPressButton(
       await page.$(`button::-p-text(${escapeXpathStr("Save info")})`),
       "Login info dialog: Save info"
     );
   }
 
-  await tryPressButton(
+  await pageService.tryPressButton(
     await page.$(`button::-p-text(${escapeXpathStr("Not Now")})`),
     "Turn on Notifications dialog"
   );
