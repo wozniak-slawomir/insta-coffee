@@ -6,6 +6,7 @@ import UserAgent from "user-agents";
 import { ElementHandle } from "puppeteer";
 import { escapeXpathStr, logger, shuffleArray } from "./utils.ts";
 import { PageService } from "./pageService.ts";
+import { INSTAGRAM_URL } from "./const.ts";
 
 const botWorkShiftHours = 16;
 
@@ -18,7 +19,6 @@ export const Instauto = async (
   options: InstagramBotOptions
 ) => {
   const {
-    instagramBaseUrl = "https://www.instagram.com",
     cookiesPath,
 
     username: myUsernameIn,
@@ -75,7 +75,7 @@ export const Instauto = async (
     getLikedPhotosLastTimeUnit(time).length;
 
   // State
-  let page = await browser.newPage();
+  const page = await browser.newPage();
   const pageService = new PageService(page);
 
   async function tryLoadCookies() {
@@ -169,17 +169,11 @@ export const Instauto = async (
     );
   }
 
-  // See https://github.com/mifi/SimpleInstaBot/issues/140#issuecomment-1149105387
-  const gotoUrl = async (url: string) =>
-    await page.goto(url, {
-      waitUntil: ["load", "domcontentloaded", "networkidle0"],
-    });
-
   async function gotoWithRetry(url) {
     const maxAttempts = 3;
     for (let attempt = 0; ; attempt += 1) {
       logger.log(`Goto ${url}`);
-      const response = await gotoUrl(url);
+      const response = await pageService.gotoUrl(url);
       const status = response.status();
       logger.log("Page loaded");
       await sleep(2000);
@@ -204,7 +198,7 @@ export const Instauto = async (
   }
 
   const getUserPageUrl = (username) =>
-    `${instagramBaseUrl}/${encodeURIComponent(username)}`;
+    `${INSTAGRAM_URL}/${encodeURIComponent(username)}`;
 
   function isAlreadyOnUserPage(username) {
     const url = getUserPageUrl(username);
@@ -541,7 +535,7 @@ export const Instauto = async (
     getResponseProp,
     graphqlVariables: graphqlVariablesIn,
   }) {
-    const graphqlUrl = `${instagramBaseUrl}/graphql/query/?query_hash=${queryHash}`;
+    const graphqlUrl = `${INSTAGRAM_URL}/graphql/query/?query_hash=${queryHash}`;
 
     const graphqlVariables = {
       first: 50,
@@ -1097,8 +1091,6 @@ export const Instauto = async (
 
   if (enableCookies) await tryLoadCookies();
 
-  const goHome = async () => await gotoUrl(`${instagramBaseUrl}/?hl=en`);
-
   // https://github.com/mifi/SimpleInstaBot/issues/28
   async function setLang(short, long, assumeLoggedIn = false) {
     logger.log(`Setting language to ${long} (${short})`);
@@ -1109,9 +1101,9 @@ export const Instauto = async (
       // when logged in, we need to go to account in order to be able to check/set language
       // (need to see the footer)
       if (assumeLoggedIn) {
-        await gotoUrl(`${instagramBaseUrl}/language/preferences`);
+        await pageService.gotoUrl(`${INSTAGRAM_URL}/language/preferences`);
       } else {
-        await goHome();
+        await pageService.goHome();
       }
 
       await sleep(3000);
@@ -1142,7 +1134,7 @@ export const Instauto = async (
       if (alreadyEnglish) {
         logger.log("Already English language");
         if (!assumeLoggedIn) {
-          await goHome(); // because we were on the settings page
+          await pageService.goHome(); // because we were on the settings page
           await sleep(1000);
         }
         return;
@@ -1150,13 +1142,13 @@ export const Instauto = async (
 
       logger.log("Selected language");
       await sleep(3000);
-      await goHome();
+      await pageService.goHome();
       await sleep(1000);
     } catch (err) {
       logger.error("Failed to set language, trying fallback (cookie)", err);
       // This doesn't seem to always work, hence why it's just a fallback now
       await pageService.takeScreenshot();
-      await goHome();
+      await pageService.goHome();
       await sleep(1000);
 
       await browser.setCookie({
@@ -1174,7 +1166,7 @@ export const Instauto = async (
         sourceScheme: "Secure",
       });
       await sleep(1000);
-      await goHome();
+      await pageService.goHome();
       await sleep(3000);
     }
   }

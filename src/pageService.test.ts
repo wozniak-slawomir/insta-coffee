@@ -2,8 +2,10 @@ import { assertSpyCalls, spy } from "@std/testing/mock";
 import { PageService } from "./pageService.ts";
 import { logger } from "./utils.ts";
 import { Page } from "puppeteer";
+import { INSTAGRAM_URL } from "./const.ts";
+import { assert, assertEquals } from "@std/assert";
 
-Deno.test("PageService should take a screenshot", async () => {
+Deno.test("Should take a screenshot", async () => {
   const page = {
     screenshot: () => {},
   } as unknown as Page;
@@ -20,19 +22,56 @@ Deno.test("PageService should take a screenshot", async () => {
   logSpy.restore();
 });
 
-Deno.test("PageService should log an error if screenshot fails", async () => {
+Deno.test(
+  "Take screenshot should log an error if screenshot fails",
+  async () => {
+    const page = {
+      screenshot: () => {
+        throw new Error("Screenshot failed");
+      },
+    } as unknown as Page;
+
+    const pageService = new PageService(page);
+    const errorSpy = spy(logger, "error");
+
+    await pageService.takeScreenshot();
+
+    assertSpyCalls(errorSpy, 1);
+    assert(errorSpy.calls[0].args[0], "Failed to take a screenshot");
+
+    errorSpy.restore();
+  }
+);
+
+Deno.test("goto should navigate to a URL", async () => {
   const page = {
-    screenshot: () => {
-      throw new Error("Screenshot failed");
-    },
+    goto: () => {},
   } as unknown as Page;
 
   const pageService = new PageService(page);
-  const errorSpy = spy(logger, "error");
+  const goToSpy = spy(page, "goto");
 
-  await pageService.takeScreenshot();
+  const url = "https://example.com";
+  await pageService.gotoUrl(url);
 
-  assertSpyCalls(errorSpy, 1);
+  assertSpyCalls(goToSpy, 1);
+  assertEquals(goToSpy.calls[0].args[0], url);
 
-  errorSpy.restore();
+  goToSpy.restore();
+});
+
+Deno.test("PageService should navigate to Instagram home", async () => {
+  const page = {
+    goto: () => {},
+  } as unknown as Page;
+
+  const pageService = new PageService(page);
+  const goToSpy = spy(page, "goto");
+
+  await pageService.goHome();
+
+  assertSpyCalls(goToSpy, 1);
+  assertEquals(goToSpy.calls[0].args[0], `${INSTAGRAM_URL}/?hl=en`);
+
+  goToSpy.restore();
 });

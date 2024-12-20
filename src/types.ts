@@ -1,5 +1,4 @@
 export interface InstagramBotOptions {
-  instagramBaseUrl?: string;
   cookiesPath?: string;
 
   username: string;
