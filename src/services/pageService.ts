@@ -15,6 +15,7 @@ export class PageService {
   }
 
   async takeScreenshot() {
+    if (!Deno.env.get("TAKE_SCREENSHOTS")) return;
     try {
       const fileName = `${new Date().toUTCString()}.jpg`;
       logger.log("Taking screenshot", fileName);

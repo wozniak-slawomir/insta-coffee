@@ -5,7 +5,30 @@ import { ElementHandle, Page } from "puppeteer";
 import { INSTAGRAM_URL } from "../const.ts";
 import { assert, assertEquals, assertRejects } from "@std/assert";
 
+Deno.test(
+  "Should not take a screenshot if TAKE_SCREENSHOTS is not set",
+  async () => {
+    Deno.env.delete("TAKE_SCREENSHOTS");
+
+    const page = {
+      screenshot: () => {},
+    } as unknown as Page;
+
+    const pageService = new PageService(page);
+    const logSpy = spy(logger, "log");
+    const pageSpy = spy(page, "screenshot");
+
+    await pageService.takeScreenshot();
+
+    assertSpyCalls(pageSpy, 0);
+    assertSpyCalls(logSpy, 0);
+
+    logSpy.restore();
+  }
+);
+
 Deno.test("Should take a screenshot", async () => {
+  Deno.env.set("TAKE_SCREENSHOTS", "true");
   const page = {
     screenshot: () => {},
   } as unknown as Page;
@@ -25,6 +48,7 @@ Deno.test("Should take a screenshot", async () => {
 Deno.test(
   "Take screenshot should log an error if screenshot fails",
   async () => {
+    Deno.env.set("TAKE_SCREENSHOTS", "true");
     const page = {
       screenshot: () => {
         throw new Error("Screenshot failed");
