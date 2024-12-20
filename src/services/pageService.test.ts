@@ -1,8 +1,8 @@
 import { assertSpyCalls, spy } from "@std/testing/mock";
-import { PageService } from "./pageService.ts";
-import { logger } from "./utils.ts";
+import { PageService } from "../services/pageService.ts";
+import { logger } from "../utils.ts";
 import { Page } from "puppeteer";
-import { INSTAGRAM_URL } from "./const.ts";
+import { INSTAGRAM_URL } from "../const.ts";
 import { assert, assertEquals, assertRejects } from "@std/assert";
 
 Deno.test("Should take a screenshot", async () => {

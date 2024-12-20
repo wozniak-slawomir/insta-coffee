@@ -1,7 +1,7 @@
 import { Page } from "puppeteer";
-import { logger, sleep } from "./utils.ts";
+import { logger, sleep } from "../utils.ts";
 import { join } from "@std/path/join";
-import { INSTAGRAM_URL, SCREENSHOTS_PATH } from "./const.ts";
+import { INSTAGRAM_URL, SCREENSHOTS_PATH } from "../const.ts";
 
 export class PageService {
   #page: Page;

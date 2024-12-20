@@ -5,7 +5,7 @@ import fs from "fs-extra";
 import UserAgent from "user-agents";
 import { ElementHandle } from "puppeteer";
 import { escapeXpathStr, logger, shuffleArray, sleep } from "./utils.ts";
-import { PageService } from "./pageService.ts";
+import { PageService } from "./services/pageService.ts";
 import { INSTAGRAM_URL } from "./const.ts";
 
 const botWorkShiftHours = 16;
@@ -1438,13 +1438,11 @@ export const Instauto = async (
     followUser,
     unfollowUser,
     likeUserImages,
-    sleep,
     listManuallyFollowedUsers,
     getFollowersOrFollowing,
     getUsersWhoLikedContent,
     safelyUnfollowUserList,
     safelyFollowUserList,
-    getPage,
     followUsersFollowers: processUsersFollowers,
     doesUserFollowMe,
     navigateToUserAndGetData,
