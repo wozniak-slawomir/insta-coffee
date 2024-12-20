@@ -29,11 +29,6 @@ export interface InstagramBotOptions {
   excludeUsers?: string[];
 
   dryRun?: boolean;
-
-  screenshotOnError?: boolean;
-  screenshotsPath?: string;
-
-  logger?: Console;
 }
 
 export const EnvSchema = {

@@ -1,11 +1,11 @@
-import { Browser, Page } from "puppeteer";
+import { Browser } from "puppeteer";
 import { InstagramBotOptions } from "./types.ts";
 import { assert } from "@std/assert";
 import fs from "fs-extra";
-import { join } from "@std/path";
 import UserAgent from "user-agents";
 import { ElementHandle } from "puppeteer";
-import { escapeXpathStr, shuffleArray } from "./utils.ts";
+import { escapeXpathStr, logger, shuffleArray } from "./utils.ts";
+import { PageService } from "./pageService.ts";
 
 const botWorkShiftHours = 16;
 
@@ -48,11 +48,6 @@ export const Instauto = async (
     excludeUsers = [],
 
     dryRun = true,
-
-    screenshotOnError = true,
-    screenshotsPath = "./screenshots",
-
-    logger = console,
   } = options;
 
   let myUsername = myUsernameIn;
@@ -80,22 +75,8 @@ export const Instauto = async (
     getLikedPhotosLastTimeUnit(time).length;
 
   // State
-  let page: Page;
-
-  async function takeScreenshot() {
-    if (!screenshotOnError) return;
-    try {
-      const fileName = `${new Date().toUTCString()}.jpg`;
-      logger.log("Taking screenshot", fileName);
-      await page.screenshot({
-        path: join(screenshotsPath, fileName),
-        type: "jpeg",
-        quality: 30,
-      });
-    } catch (err) {
-      logger.error("Failed to take screenshot", err);
-    }
-  }
+  let page = await browser.newPage();
+  const pageService = new PageService(page);
 
   async function tryLoadCookies() {
     try {
@@ -262,7 +243,7 @@ export const Instauto = async (
 
   async function navigateToUserWithCheck(username: string) {
     if (!(await navigateToUser(username))) {
-      await takeScreenshot();
+      await pageService.takeScreenshot();
       throw new Error("User not found");
     }
   }
@@ -958,7 +939,7 @@ export const Instauto = async (
           }
         } catch (err) {
           logger.error(`Failed to process follower ${follower}`, err);
-          await takeScreenshot();
+          await pageService.takeScreenshot();
           await sleep(20000);
         }
       }
@@ -1010,7 +991,7 @@ export const Instauto = async (
           username,
           err
         );
-        await takeScreenshot();
+        await pageService.takeScreenshot();
         await sleep(60 * 1000);
       }
     }
@@ -1095,7 +1076,7 @@ export const Instauto = async (
         await followUserRespectingRestrictions({ username, skipPrivate });
       } catch (err) {
         logger.error(`Failed to follow user ${username}, continuing`, err);
-        await takeScreenshot();
+        await pageService.takeScreenshot();
         await sleep(20000);
       }
     }
@@ -1104,8 +1085,6 @@ export const Instauto = async (
   function getPage() {
     return page;
   }
-
-  page = await browser.newPage();
 
   // https://github.com/mifi/SimpleInstaBot/issues/118#issuecomment-1067883091
   await page.setExtraHTTPHeaders({ "Accept-Language": "en" });
@@ -1176,7 +1155,7 @@ export const Instauto = async (
     } catch (err) {
       logger.error("Failed to set language, trying fallback (cookie)", err);
       // This doesn't seem to always work, hence why it's just a fallback now
-      await takeScreenshot();
+      await pageService.takeScreenshot();
       await goHome();
       await sleep(1000);
 
@@ -1218,13 +1197,13 @@ export const Instauto = async (
       await sleep(sleepMs);
     } catch (err) {
       console.log(err);
-      takeScreenshot();
+      await pageService.takeScreenshot();
       logger.warn(`Failed to press button: ${name}`);
     }
   }
 
   async function tryAcceptCookies(): Promise<void> {
-    await takeScreenshot();
+    await pageService.takeScreenshot();
     await tryPressButton(
       await page.$(`button::-p-text(${escapeXpathStr("Accept")})`),
       "Accept cookies dialog"
@@ -1293,7 +1272,7 @@ export const Instauto = async (
 
     for (;;) {
       const didClickLogin = await tryClickLogin();
-      await takeScreenshot();
+      await pageService.takeScreenshot();
       if (didClickLogin) break;
       logger.warn(
         "Login button not found. Maybe you can help me click it? And also report an issue on github with a screenshot of what you're seeing :)"
@@ -1318,7 +1297,7 @@ export const Instauto = async (
           'WARNING: Login has not succeeded. This could be because of an incorrect username/password, or a "suspicious login attempt"-message. You need to manually complete the process, or if really logged in, click the Instagram logo in the top left to go to the Home page.'
         );
       warnedAboutLoginFail = true;
-      await takeScreenshot();
+      await pageService.takeScreenshot();
       await sleep(5000);
     }
 

@@ -13,8 +13,6 @@ const options: InstagramBotOptions = {
   username: Deno.env.get("INSTAGRAM_USERNAME"),
   password: Deno.env.get("INSTAGRAM_PASSWORD"),
 
-  screenshotOnError: true,
-
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one hour:
   maxFollowsPerHour:
     Deno.env.get("MAX_FOLLOWS_PER_HOUR") != null
