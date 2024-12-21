@@ -10,8 +10,8 @@ An Instagram automation/bot library (API) written in Typescript/Deno using Googl
 2. Clone the repository:
 
 ```bash
-git clone https://github.com/mifi/instauto.git
-cd instauto
+git clone https://github.com/wozniak-slawomir/instagram-bot.git
+cd instagram-bot
 ```
 
 3. Install the required dependencies:
