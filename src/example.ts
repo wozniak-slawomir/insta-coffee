@@ -1,8 +1,6 @@
 import { InstagramBotOptions } from "./types.ts";
-import puppeteer from "puppeteer";
 import "@std/dotenv/load";
 import { Instauto } from "./index.ts";
-import { db } from "./db.ts";
 import { validateEnv, logger, sleep } from "./utils.ts";
 
 validateEnv(Deno.env);
@@ -12,32 +10,27 @@ const options: InstagramBotOptions = {
   password: Deno.env.get("INSTAGRAM_PASSWORD"),
 
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one hour:
-  maxFollowsPerHour:
-    Deno.env.get("MAX_FOLLOWS_PER_HOUR") != null
-      ? parseInt(Deno.env.get("MAX_FOLLOWS_PER_HOUR"), 10)
-      : 20,
+  maxFollowsPerHour: Deno.env.get("MAX_FOLLOWS_PER_HOUR")
+    ? parseInt(Deno.env.get("MAX_FOLLOWS_PER_HOUR"), 10)
+    : 20,
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one day:
-  maxFollowsPerDay:
-    Deno.env.get("MAX_FOLLOWS_PER_DAY") != null
-      ? parseInt(Deno.env.get("MAX_FOLLOWS_PER_DAY"), 10)
-      : 150,
+  maxFollowsPerDay: Deno.env.get("MAX_FOLLOWS_PER_DAY")
+    ? parseInt(Deno.env.get("MAX_FOLLOWS_PER_DAY"), 10)
+    : 150,
   // (NOTE setting the above parameters too high will cause temp ban/throttle)
 
-  maxLikesPerDay:
-    Deno.env.get("MAX_LIKES_PER_DAY") != null
-      ? parseInt(Deno.env.get("MAX_LIKES_PER_DAY"), 10)
-      : 30,
+  maxLikesPerDay: Deno.env.get("MAX_LIKES_PER_DAY")
+    ? parseInt(Deno.env.get("MAX_LIKES_PER_DAY"), 10)
+    : 30,
 
   // Don't follow users that have a followers / following ratio less than this:
-  followUserRatioMin:
-    Deno.env.get("FOLLOW_USER_RATIO_MIN") != null
-      ? parseFloat(Deno.env.get("FOLLOW_USER_RATIO_MIN"))
-      : 0.2,
+  followUserRatioMin: Deno.env.get("FOLLOW_USER_RATIO_MIN")
+    ? parseFloat(Deno.env.get("FOLLOW_USER_RATIO_MIN"))
+    : 0.2,
   // Don't follow users that have a followers / following ratio higher than this:
-  followUserRatioMax:
-    Deno.env.get("FOLLOW_USER_RATIO_MAX") != null
-      ? parseFloat(Deno.env.get("FOLLOW_USER_RATIO_MAX"))
-      : 4.0,
+  followUserRatioMax: Deno.env.get("FOLLOW_USER_RATIO_MAX")
+    ? parseFloat(Deno.env.get("FOLLOW_USER_RATIO_MAX"))
+    : 4.0,
   // Don't follow users who have more followers than this:
   followUserMaxFollowers: null,
   // Don't follow users who have more people following them than this:
@@ -78,34 +71,8 @@ const options: InstagramBotOptions = {
   logger,
 };
 
-let browser: puppeteer.Browser;
-
 try {
-  browser = await puppeteer.launch({
-    // set headless: false first if you need to debug and see how it works
-    headless: true,
-
-    args: [
-      // Needed for docker
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-
-      // If you need to proxy: (see also https://www.chromium.org/developers/design-documents/network-settings)
-      // '--proxy-server=127.0.0.1:9876',
-    ],
-  });
-
-  // Create a database where state will be loaded/saved to
-  const instautoDb = await db({
-    // Will store a list of all users that have been followed before, to prevent future re-following.
-    followedDbPath: "./data/followed.json",
-    // Will store all unfollowed users here
-    unfollowedDbPath: "./data/unfollowed.json",
-    // Will store all likes here
-    likedPhotosDbPath: "./data/liked-photos.json",
-  });
-
-  const instauto = await Instauto(instautoDb, browser, options);
+  const instauto = await Instauto(options);
 
   // This can be used to unfollow people:
   // Will unfollow auto-followed AND manually followed accounts who are not following us back, after some time has passed
@@ -143,7 +110,4 @@ try {
   await sleep(30000);
 } catch (err) {
   console.error(err);
-} finally {
-  console.log("Closing browser");
-  if (browser) await browser.close();
 }

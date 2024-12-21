@@ -129,3 +129,20 @@ export const db = async ({
     getTotalLikedPhotos,
   };
 };
+
+// Create a database where state will be loaded/saved to
+export class Database {
+  db: Awaited<ReturnType<typeof db>> | null = null;
+
+  async init() {
+    this.db = await db({
+      // Will store a list of all users that have been followed before, to prevent future re-following.
+      followedDbPath: "./data/followed.json",
+      // Will store all unfollowed users here
+      unfollowedDbPath: "./data/unfollowed.json",
+      // Will store all likes here
+      likedPhotosDbPath: "./data/liked-photos.json",
+    });
+    return this.db;
+  }
+}

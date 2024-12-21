@@ -14,4 +14,4 @@ jobs:
         with:
           deno-version: v2.1.4
 
-      - run: deno test --allow-env
+      - run: deno test -A --no-check

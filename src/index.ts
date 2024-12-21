@@ -1,4 +1,3 @@
-import { Browser } from "puppeteer";
 import { InstagramBotOptions } from "./types.ts";
 import { assert } from "@std/assert";
 import UserAgent from "user-agents";
@@ -12,17 +11,15 @@ import {
 import { PageService } from "./services/pageService.ts";
 import { INSTAGRAM_URL } from "./const.ts";
 import { CookieService } from "./services/cookieService.ts";
+import { Database } from "./services/db.ts";
+import { Browser } from "./services/browser.ts";
 
 const botWorkShiftHours = 16;
 
 const dayMs = 24 * 60 * 60 * 1000;
 const hourMs = 60 * 60 * 1000;
 
-export const Instauto = async (
-  db,
-  browser: Browser,
-  options: InstagramBotOptions
-) => {
+export const Instauto = async (options: InstagramBotOptions) => {
   const {
     username: myUsernameIn,
     password,
@@ -53,9 +50,10 @@ export const Instauto = async (
 
   let myUsername = myUsernameIn;
   const userDataCache = {};
+  const db = await new Database().init();
+  const browser = await new Browser().init();
 
   assert(db);
-
   assert(
     maxFollowsPerHour * botWorkShiftHours >= maxFollowsPerDay,
     "Max follows per hour too low compared to max follows per day"
