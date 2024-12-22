@@ -1010,26 +1010,6 @@ export const Instauto = async (options: InstagramBotOptions) => {
   const setEnglishLang = async (assumeLoggedIn: boolean) =>
     await setLang("en", "English", assumeLoggedIn);
 
-  async function tryClickLogin() {
-    async function tryClickButton(xpath: string) {
-      const btn = await page.$(xpath);
-      if (!btn) return false;
-      await btn.click();
-      return true;
-    }
-
-    if (await tryClickButton(`button::-p-text(${escapeXpathStr("Log In")})`))
-      return true;
-    if (await tryClickButton(`button::-p-text(${escapeXpathStr("Log in")})`))
-      return true;
-    if (await tryClickButton(`div::-p-text(${escapeXpathStr("Log in")})`))
-      return true;
-    if (await tryClickButton(`div::-p-text(${escapeXpathStr("Log in")})`))
-      return true;
-    // https://github.com/mifi/instauto/pull/110 https://github.com/mifi/instauto/issues/109
-    return false;
-  }
-
   await setEnglishLang(false);
 
   if (!(await pageService.isLoggedIn())) {
@@ -1059,7 +1039,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
     await sleep(1000);
 
     for (;;) {
-      const didClickLogin = await tryClickLogin();
+      const didClickLogin = await pageService.tryClickLogin();
       await pageService.takeScreenshot();
       if (didClickLogin) break;
       logger.warn(
