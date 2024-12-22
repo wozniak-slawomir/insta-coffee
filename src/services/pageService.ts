@@ -153,4 +153,57 @@ export class PageService {
       logger.warn(`Failed to press button: ${name}`);
     }
   }
+
+  async findFollowButton() {
+    let button = await this.findButtonWithText("Follow");
+    if (button) return button;
+
+    button = await this.findButtonWithText("Follow Back");
+    if (button) return button;
+
+    return undefined;
+  }
+
+  async findUnfollowButton() {
+    let button = await this.findButtonWithText("Following");
+    if (button) return button;
+
+    button = await this.findButtonWithText("Requested");
+    if (button) return button;
+
+    let elementHandles = await this.#page.$(
+      "header button span[aria-label='Following']"
+    );
+    if (elementHandles) return elementHandles;
+
+    elementHandles = await this.#page.$(
+      "header button span[aria-label='Requested']"
+    );
+    if (elementHandles) return elementHandles;
+
+    elementHandles = await this.#page.$(
+      "header button svg[aria-label='Following']"
+    );
+    if (elementHandles) return elementHandles;
+
+    elementHandles = await this.#page.$(
+      "header button svg[aria-label='Requested']"
+    );
+    if (elementHandles) return elementHandles;
+
+    return undefined;
+  }
+
+  async findUnfollowConfirmButton() {
+    let elementHandles = await this.#page.$(
+      `button::-p-text(${escapeXpathStr("Unfollow")})`
+    );
+    if (elementHandles) return elementHandles;
+
+    // https://github.com/mifi/SimpleInstaBot/issues/191
+    elementHandles = await this.#page.$(
+      `button[role="button"]::-p-text(${escapeXpathStr("Unfollow")})`
+    );
+    return elementHandles;
+  }
 }

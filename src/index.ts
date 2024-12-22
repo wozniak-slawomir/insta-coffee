@@ -288,59 +288,12 @@ export const Instauto = async (options: InstagramBotOptions) => {
     }
   }
 
-  async function findFollowButton() {
-    let button = await pageService.findButtonWithText("Follow");
-    if (button) return button;
-
-    button = await pageService.findButtonWithText("Follow Back");
-    if (button) return button;
-
-    return undefined;
-  }
-
-  async function findUnfollowButton() {
-    let button = await pageService.findButtonWithText("Following");
-    if (button) return button;
-
-    button = await pageService.findButtonWithText("Requested");
-    if (button) return button;
-
-    let elementHandles = await page.$(
-      "header button span[aria-label='Following']"
-    );
-    if (elementHandles) return elementHandles;
-
-    elementHandles = await page.$("header button span[aria-label='Requested']");
-    if (elementHandles) return elementHandles;
-
-    elementHandles = await page.$("header button svg[aria-label='Following']");
-    if (elementHandles) return elementHandles;
-
-    elementHandles = await page.$("header button svg[aria-label='Requested']");
-    if (elementHandles) return elementHandles;
-
-    return undefined;
-  }
-
-  async function findUnfollowConfirmButton() {
-    let elementHandles = await page.$(
-      `button::-p-text(${escapeXpathStr("Unfollow")})`
-    );
-    if (elementHandles) return elementHandles;
-
-    // https://github.com/mifi/SimpleInstaBot/issues/191
-    elementHandles = await page.$(
-      `button[role="button"]::-p-text(${escapeXpathStr("Unfollow")})`
-    );
-    return elementHandles;
-  }
-
   async function followUser(username) {
     await navigateToUserAndGetData(username);
-    const elementHandle = await findFollowButton();
+    const elementHandle = await pageService.findFollowButton();
 
     if (!elementHandle) {
-      if (await findUnfollowButton()) {
+      if (await pageService.findUnfollowButton()) {
         logger.log("We are already following this user");
         await sleep(5000);
         return;
@@ -357,7 +310,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
       await checkActionBlocked();
 
-      const elementHandle2 = await findUnfollowButton();
+      const elementHandle2 = await pageService.findUnfollowButton();
 
       // Don't want to retry this user over and over in case there is an issue https://github.com/mifi/instauto/issues/33#issuecomment-723217177
       const entry = { username, time: new Date().getTime() };
@@ -383,9 +336,9 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
     const res = { username, time: new Date().getTime() };
 
-    const elementHandle = await findUnfollowButton();
+    const elementHandle = await pageService.findUnfollowButton();
     if (!elementHandle) {
-      const elementHandle2 = await findFollowButton();
+      const elementHandle2 = await pageService.findFollowButton();
       if (elementHandle2) {
         logger.log("User has been unfollowed already");
         res.noActionTaken = true;
@@ -399,14 +352,14 @@ export const Instauto = async (options: InstagramBotOptions) => {
       if (elementHandle) {
         await elementHandle.click();
         await sleep(1000);
-        const confirmHandle = await findUnfollowConfirmButton();
+        const confirmHandle = await pageService.findUnfollowConfirmButton();
         if (confirmHandle) await confirmHandle.click();
 
         await sleep(5000);
 
         await checkActionBlocked();
 
-        const elementHandle2 = await findFollowButton();
+        const elementHandle2 = await pageService.findFollowButton();
         if (!elementHandle2)
           throw new Error("Unfollow button did not change state");
       }
