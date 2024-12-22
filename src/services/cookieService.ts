@@ -2,17 +2,21 @@ import { Browser } from "puppeteer";
 import { logger } from "../utils.ts";
 import fs from "fs-extra";
 import { COOKIES_PATH } from "../const.ts";
+import { join } from "@std/path/join";
 
 export class CookieService {
   #browser: Browser;
+  username: string;
 
-  constructor(browser: Browser) {
+  constructor({ browser, username }: { browser: Browser; username: string }) {
     this.#browser = browser;
+    this.username = username;
   }
 
   async tryLoadCookies() {
     try {
-      const cookies = JSON.parse(await fs.readFile(COOKIES_PATH));
+      const cookiesPath = join(COOKIES_PATH, this.username, "cookies.json");
+      const cookies = JSON.parse(await fs.readFile(cookiesPath));
       for (const cookie of cookies) {
         if (cookie.name !== "ig_lang") await this.#browser.setCookie(cookie);
       }
@@ -25,8 +29,9 @@ export class CookieService {
     try {
       logger.log("Saving cookies");
       const cookies = await this.#browser.cookies();
+      const cookiesPath = join(COOKIES_PATH, this.username, "cookies.json");
 
-      await fs.writeFile(COOKIES_PATH, JSON.stringify(cookies, null, 2));
+      await fs.writeFile(cookiesPath, JSON.stringify(cookies, null, 2));
     } catch (err) {
       logger.error("Failed to save cookies");
     }
@@ -35,7 +40,8 @@ export class CookieService {
   async tryDeleteCookies() {
     try {
       logger.log("Deleting cookies");
-      await fs.unlink(COOKIES_PATH);
+      const cookiesPath = join(COOKIES_PATH, this.username, "cookies.json");
+      await fs.unlink(cookiesPath);
     } catch (err) {
       logger.error("No cookies to delete");
     }

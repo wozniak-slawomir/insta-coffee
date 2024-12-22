@@ -5,9 +5,11 @@ import { INSTAGRAM_URL, SCREENSHOTS_PATH } from "../const.ts";
 
 export class PageService {
   #page: Page;
+  username: string;
 
-  constructor(page: Page) {
+  constructor({ page, username }: { page: Page; username: string }) {
     this.#page = page;
+    this.username = username;
   }
 
   get page() {
@@ -20,7 +22,7 @@ export class PageService {
       const fileName = `${new Date().toUTCString()}.jpg`;
       logger.log("Taking screenshot", fileName);
       await this.#page.screenshot({
-        path: join(SCREENSHOTS_PATH, fileName),
+        path: join(SCREENSHOTS_PATH, this.username, fileName),
         type: "jpeg",
         quality: 30,
       });

@@ -74,8 +74,8 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
   // State
   const page = await browser.newPage();
-  const pageService = new PageService(page);
-  const cookieService = new CookieService(browser);
+  const pageService = new PageService({ page, username: myUsername });
+  const cookieService = new CookieService({ browser, username: myUsername });
 
   async function onImageLiked({ username, href }) {
     await addLikedPhoto({ username, href, time: new Date().getTime() });
