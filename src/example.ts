@@ -2,6 +2,7 @@ import { InstagramBotOptions } from "./types.ts";
 import "@std/dotenv/load";
 import { Instauto } from "./index.ts";
 import { validateEnv, logger, sleep } from "./utils.ts";
+import schedule from "node-schedule";
 
 validateEnv(Deno.env);
 
@@ -71,7 +72,8 @@ const options: InstagramBotOptions = {
   logger,
 };
 
-try {
+const app = async () => {
+  logger.log("Starting bot for: ", options.username);
   const instauto = await Instauto(options);
 
   // This can be used to unfollow people:
@@ -103,11 +105,19 @@ try {
     likeImagesMax: 3,
   });
 
-  await sleep(10 * 60 * 1000);
+  await sleep(60 * 1000);
 
-  console.log("Done running");
+  logger.log("Done running for: ", options.username);
+};
 
-  await sleep(30000);
+try {
+  logger.log("Setting up cron");
+  const rule = new schedule.RecurrenceRule();
+  rule.hour = 8;
+
+  schedule.scheduleJob(rule, app);
+
+  await app();
 } catch (err) {
   console.error(err);
 }

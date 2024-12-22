@@ -13,11 +13,13 @@
     "jsr:@std/path@^1.0.8": "1.0.8",
     "jsr:@std/testing@^1.0.7": "1.0.7",
     "npm:@types/lodash@^4.17.13": "4.17.13",
+    "npm:@types/node-schedule@^2.1.7": "2.1.7",
     "npm:@types/node@*": "22.5.4",
     "npm:@types/puppeteer@^5.4.7": "5.4.7",
     "npm:fs-extra@5": "5.0.0",
     "npm:json-schema@0.4": "0.4.0",
     "npm:lodash@^4.17.21": "4.17.21",
+    "npm:node-schedule@^2.1.1": "2.1.1",
     "npm:puppeteer@23.11.1": "23.11.1_devtools-protocol@0.0.1367902",
     "npm:puppeteer@^23.11.1": "23.11.1_devtools-protocol@0.0.1367902",
     "npm:user-agents@^1.1.392": "1.1.392"
@@ -104,6 +106,12 @@
     },
     "@types/lodash@4.17.13": {
       "integrity": "sha512-lfx+dftrEZcdBPczf9d0Qv0x+j/rfNCMuC6OcfXmO8gkfeNAY88PgKUbvG56whcN23gc27yenwF6oJZXGFpYxg=="
+    },
+    "@types/node-schedule@2.1.7": {
+      "integrity": "sha512-G7Z3R9H7r3TowoH6D2pkzUHPhcJrDF4Jz1JOQ80AX0K2DWTHoN9VC94XzFAPNMdbW9TBzMZ3LjpFi7RYdbxtXA==",
+      "dependencies": [
+        "@types/node"
+      ]
     },
     "@types/node@22.5.4": {
       "integrity": "sha512-FDuKUJQm/ju9fT/SeX/6+gBzoPzlVCzfzmGkwKvRHQVxi4BntVbyIwf6a4Xn62mrvndLiml6z/UBXIdEVjQLXg==",
@@ -224,6 +232,12 @@
         "import-fresh",
         "js-yaml",
         "parse-json"
+      ]
+    },
+    "cron-parser@4.9.0": {
+      "integrity": "sha512-p0SaNjrHOnQeR8/VnfGbmg9te2kfyYSQ7Sc/j/6DtPL3JQvKxmjO9TSjNFpujqV3vEYYBvNNvXSxzyksBWAx1Q==",
+      "dependencies": [
+        "luxon"
       ]
     },
     "data-uri-to-buffer@6.0.2": {
@@ -401,8 +415,14 @@
     "lodash@4.17.21": {
       "integrity": "sha512-v2kDEe57lecTulaDIuNTPy3Ry4gLGJ6Z1O3vE1krgXZNrsQ+LFTGHVxVjcXPs17LhbZVGedAJv8XZ1tvj5FvSg=="
     },
+    "long-timeout@0.1.1": {
+      "integrity": "sha512-BFRuQUqc7x2NWxfJBCyUrN8iYUYznzL9JROmRz1gZ6KlOIgmoD+njPVbb+VNn2nGMKggMsK79iUNErillsrx7w=="
+    },
     "lru-cache@7.18.3": {
       "integrity": "sha512-jumlc0BIUrS3qJGgIkWZsyfAM7NCWiBcCDhnd+3NNM5KbBmLTgHVfWBcg6W+rLUsIpzpERPsvwUP7CckAQSOoA=="
+    },
+    "luxon@3.5.0": {
+      "integrity": "sha512-rh+Zjr6DNfUYR3bPwJEnuwDdqMbxZW7LOQfUN4B54+Cl+0o5zaU9RJ6bcidfDtC1cWCZXQ+nvX8bf6bAji37QQ=="
     },
     "mitt@3.0.1": {
       "integrity": "sha512-vKivATfr97l2/QBCYAkXYDbrIWPM2IIKEl7YPhjCvKlG3kE2gm+uBo6nEXK3M5/Ffh/FLpKExzOQ3JJoJGFKBw=="
@@ -412,6 +432,14 @@
     },
     "netmask@2.0.2": {
       "integrity": "sha512-dBpDMdxv9Irdq66304OLfEmQ9tbNRFnFTuZiLo+bD+r332bBmMJ8GBLXklIXXgxd3+v9+KUnZaUR5PJMa75Gsg=="
+    },
+    "node-schedule@2.1.1": {
+      "integrity": "sha512-OXdegQq03OmXEjt2hZP33W2YPs/E5BcFQks46+G2gAxs4gHOIVD1u7EqlYLYSKsaIpyKCK9Gbk0ta1/gjRSMRQ==",
+      "dependencies": [
+        "cron-parser",
+        "long-timeout",
+        "sorted-array-functions"
+      ]
     },
     "once@1.4.0": {
       "integrity": "sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==",
@@ -537,6 +565,9 @@
         "ip-address",
         "smart-buffer"
       ]
+    },
+    "sorted-array-functions@1.3.0": {
+      "integrity": "sha512-2sqgzeFlid6N4Z2fUQ1cvFmTOLRi/sEDzSQ0OKYchqgoPmQBVyM3959qYx3fpS6Esef80KjmpgPeEr028dP3OA=="
     },
     "source-map@0.6.1": {
       "integrity": "sha512-UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g=="
@@ -708,9 +739,11 @@
       "jsr:@std/path@^1.0.8",
       "jsr:@std/testing@^1.0.7",
       "npm:@types/lodash@^4.17.13",
+      "npm:@types/node-schedule@^2.1.7",
       "npm:@types/puppeteer@^5.4.7",
       "npm:fs-extra@5",
       "npm:lodash@^4.17.21",
+      "npm:node-schedule@^2.1.1",
       "npm:puppeteer@^23.11.1",
       "npm:user-agents@^1.1.392"
     ]
