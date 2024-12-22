@@ -1,6 +1,7 @@
 import fs from "fs-extra";
 import { join } from "@std/path/join";
 import lodash from "lodash";
+import { APP_BASE_PATH } from "../const.ts";
 
 export const db = async ({
   followedDbPath,
@@ -14,17 +15,19 @@ export const db = async ({
   let prevLikedPhotos = [];
 
   async function trySaveDb() {
+    logger.log("saving database: path", followedDbPath);
     try {
-      await fs.writeFile(
+      await fs.outputFile(
         followedDbPath,
         JSON.stringify(Object.values(prevFollowedUsers))
       );
-      await fs.writeFile(
+      await fs.outputFile(
         unfollowedDbPath,
         JSON.stringify(Object.values(prevUnfollowedUsers))
       );
-      await fs.writeFile(likedPhotosDbPath, JSON.stringify(prevLikedPhotos));
+      await fs.outputFile(likedPhotosDbPath, JSON.stringify(prevLikedPhotos));
     } catch (err) {
+      logger.error(err);
       logger.error("Failed to save database");
     }
   }
@@ -141,13 +144,14 @@ export class Database {
   }
 
   async init() {
+    const basePath = join(APP_BASE_PATH, "data", this.username);
     this.db = await db({
       // Will store a list of all users that have been followed before, to prevent future re-following.
-      followedDbPath: join("./data", this.username, "/followed.json"),
+      followedDbPath: join(basePath, "/followed.json"),
       // Will store all unfollowed users here
-      unfollowedDbPath: join("./data", this.username, "/unfollowed.json"),
+      unfollowedDbPath: join(basePath, "/unfollowed.json"),
       // Will store all likes here
-      likedPhotosDbPath: join("./data", this.username, "/liked-photos.json"),
+      likedPhotosDbPath: join(basePath, "/liked-photos.json"),
     });
     return this.db;
   }

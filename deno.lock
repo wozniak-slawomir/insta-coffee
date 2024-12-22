@@ -12,6 +12,7 @@
     "jsr:@std/internal@^1.0.5": "1.0.5",
     "jsr:@std/path@^1.0.8": "1.0.8",
     "jsr:@std/testing@^1.0.7": "1.0.7",
+    "npm:@types/fs-extra@^11.0.4": "11.0.4",
     "npm:@types/lodash@^4.17.13": "4.17.13",
     "npm:@types/node-schedule@^2.1.7": "2.1.7",
     "npm:@types/node@*": "22.5.4",
@@ -103,6 +104,19 @@
     },
     "@tootallnate/quickjs-emscripten@0.23.0": {
       "integrity": "sha512-C5Mc6rdnsaJDjO3UpGW/CQTHtCKaYlScZTly4JIu97Jxo/odCiH0ITnDXSJPTOrEKk/ycSZ0AOgTmkDtkOsvIA=="
+    },
+    "@types/fs-extra@11.0.4": {
+      "integrity": "sha512-yTbItCNreRooED33qjunPthRcSjERP1r4MqCZc7wv0u2sUkzTFp45tgUfS5+r7FrZPdmCCNflLhVSP/o+SemsQ==",
+      "dependencies": [
+        "@types/jsonfile",
+        "@types/node"
+      ]
+    },
+    "@types/jsonfile@6.1.4": {
+      "integrity": "sha512-D5qGUYwjvnNNextdU59/+fI+spnwtTFmyQP0h+PfIOSkNfpU6AOICUOkm4i0OnSk+NyjdPJrxCDro0sJsWlRpQ==",
+      "dependencies": [
+        "@types/node"
+      ]
     },
     "@types/lodash@4.17.13": {
       "integrity": "sha512-lfx+dftrEZcdBPczf9d0Qv0x+j/rfNCMuC6OcfXmO8gkfeNAY88PgKUbvG56whcN23gc27yenwF6oJZXGFpYxg=="
@@ -738,6 +752,7 @@
       "jsr:@std/dotenv@~0.225.3",
       "jsr:@std/path@^1.0.8",
       "jsr:@std/testing@^1.0.7",
+      "npm:@types/fs-extra@^11.0.4",
       "npm:@types/lodash@^4.17.13",
       "npm:@types/node-schedule@^2.1.7",
       "npm:@types/puppeteer@^5.4.7",

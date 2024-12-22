@@ -9,7 +9,7 @@ import { CookieService } from "./cookieService.ts";
 import { logger } from "../utils.ts";
 import { Browser } from "puppeteer";
 import fs from "fs-extra";
-import { COOKIES_PATH } from "../const.ts";
+import { APP_BASE_PATH } from "../const.ts";
 import { join } from "@std/path/join";
 
 Deno.test(
@@ -36,7 +36,7 @@ Deno.test(
     await cookieService.tryLoadCookies();
 
     assertSpyCall(readFileStub, 0, {
-      args: [join(COOKIES_PATH, "username", "/cookies.json")],
+      args: [join(APP_BASE_PATH, "data", "username", "/cookies.json")],
     });
     assertSpyCall(setCookieSpy, 0, {
       args: [cookies[0]],
@@ -87,12 +87,15 @@ Deno.test("trySaveCookies should save cookies into filesystem", async () => {
   const errorSpy = spy(logger, "error");
   const stringifiedCookies = JSON.stringify(browser.cookies(), null, 2);
 
-  const fsSaveStub = stub(fs, "writeFile", () => stringifiedCookies);
+  const fsSaveStub = stub(fs, "outputFile", () => stringifiedCookies);
 
   await cookieService.trySaveCookies();
 
   assertSpyCall(fsSaveStub, 0, {
-    args: [join(COOKIES_PATH, "username", "/cookies.json"), stringifiedCookies],
+    args: [
+      join(APP_BASE_PATH, "data", "username", "/cookies.json"),
+      stringifiedCookies,
+    ],
   });
   assertSpyCalls(errorSpy, 0);
 
@@ -133,7 +136,7 @@ Deno.test("tryDeleteCookies should delete cookies", async () => {
 
   assertSpyCalls(logStub, 1);
   assertSpyCall(unlinkStub, 0, {
-    args: [join(COOKIES_PATH, "username", "/cookies.json")],
+    args: [join(APP_BASE_PATH, "data", "username", "/cookies.json")],
   });
 
   logStub.restore();
@@ -158,7 +161,7 @@ Deno.test(
       args: ["No cookies to delete"],
     });
     assertSpyCall(unlinkStub, 0, {
-      args: [join(COOKIES_PATH, "username", "/cookies.json")],
+      args: [join(APP_BASE_PATH, "data", "username", "/cookies.json")],
     });
 
     errorSpy.restore();

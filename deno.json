@@ -5,6 +5,7 @@
     "@std/dotenv": "jsr:@std/dotenv@^0.225.3",
     "@std/path": "jsr:@std/path@^1.0.8",
     "@std/testing": "jsr:@std/testing@^1.0.7",
+    "@types/fs-extra": "npm:@types/fs-extra@^11.0.4",
     "@types/node-schedule": "npm:@types/node-schedule@^2.1.7",
     "@types/puppeteer": "npm:@types/puppeteer@^5.4.7",
     "lodash": "npm:lodash@^4.17.21",
