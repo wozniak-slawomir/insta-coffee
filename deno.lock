@@ -5,6 +5,7 @@
     "jsr:@std/assert@*": "1.0.9",
     "jsr:@std/assert@^1.0.10": "1.0.10",
     "jsr:@std/assert@^1.0.9": "1.0.10",
+    "jsr:@std/async@^1.0.9": "1.0.9",
     "jsr:@std/data-structures@^1.0.5": "1.0.5",
     "jsr:@std/dotenv@~0.225.3": "0.225.3",
     "jsr:@std/fs@^1.0.7": "1.0.7",
@@ -17,7 +18,8 @@
     "npm:fs-extra@5": "5.0.0",
     "npm:json-schema@0.4": "0.4.0",
     "npm:lodash@^4.17.21": "4.17.21",
-    "npm:puppeteer@^23.10.4": "23.10.4_devtools-protocol@0.0.1367902",
+    "npm:puppeteer@23.11.1": "23.11.1_devtools-protocol@0.0.1367902",
+    "npm:puppeteer@^23.11.1": "23.11.1_devtools-protocol@0.0.1367902",
     "npm:user-agents@^1.1.392": "1.1.392"
   },
   "jsr": {
@@ -38,6 +40,9 @@
       "dependencies": [
         "jsr:@std/internal"
       ]
+    },
+    "@std/async@1.0.9": {
+      "integrity": "c6472fd0623b3f3daae023cdf7ca5535e1b721dfbf376562c0c12b3fb4867f91"
     },
     "@std/data-structures@1.0.5": {
       "integrity": "86dd5c2d6365a6ad56e9103b3a877c5d5ade238c68ae463acfe0eb0e56d40783"
@@ -61,6 +66,7 @@
       "integrity": "aa5f0507352449064b09eff70ac1b6da3f765ee66bcc20dad9e5e433776580d5",
       "dependencies": [
         "jsr:@std/assert@^1.0.10",
+        "jsr:@std/async",
         "jsr:@std/data-structures",
         "jsr:@std/fs",
         "jsr:@std/internal",
@@ -186,12 +192,11 @@
     "callsites@3.1.0": {
       "integrity": "sha512-P8BjAsXvZS+VIDUI11hHCQEv74YT67YUi5JJFNWIqL235sBmjX4+qx9Muvls5ivyNENctx46xQLQ3aTuE7ssaQ=="
     },
-    "chromium-bidi@0.8.0_devtools-protocol@0.0.1367902": {
-      "integrity": "sha512-uJydbGdTw0DEUjhoogGveneJVWX/9YuqkWePzMmkBYwtdAqo5d3J/ovNKFr+/2hWXYmYCr6it8mSSTIj6SS6Ug==",
+    "chromium-bidi@0.11.0_devtools-protocol@0.0.1367902": {
+      "integrity": "sha512-6CJWHkNRoyZyjV9Rwv2lYONZf1Xm0IuDyNq97nwSsxxP3wf5Bwy15K5rOvVKMtJ127jJBmxFUanSAOjgFRxgrA==",
       "dependencies": [
         "devtools-protocol",
         "mitt",
-        "urlpattern-polyfill",
         "zod"
       ]
     },
@@ -481,8 +486,8 @@
         "once"
       ]
     },
-    "puppeteer-core@23.10.4_devtools-protocol@0.0.1367902": {
-      "integrity": "sha512-pQAY7+IFAndWDkDodsQGguW1/ifV5OMlGXJDspwtK49Asb7poJZ/V5rXJxVSpq57bWrJasjQBZ1X27z1oWVq4Q==",
+    "puppeteer-core@23.11.1_devtools-protocol@0.0.1367902": {
+      "integrity": "sha512-3HZ2/7hdDKZvZQ7dhhITOUg4/wOrDRjyK2ZBllRB0ZCOi9u0cwq1ACHDjBB+nX+7+kltHjQvBRdeY7+W0T+7Gg==",
       "dependencies": [
         "@puppeteer/browsers",
         "chromium-bidi",
@@ -492,8 +497,8 @@
         "ws"
       ]
     },
-    "puppeteer@23.10.4_devtools-protocol@0.0.1367902": {
-      "integrity": "sha512-i0sYIAIjdO9MoRfFqbkoWFnQYZVmNp8msbztTgG46KbOdoYAv4f56MFzdFwtC0lyZHtkP+yl0H7tP0dNg3RQYA==",
+    "puppeteer@23.11.1_devtools-protocol@0.0.1367902": {
+      "integrity": "sha512-53uIX3KR5en8l7Vd8n5DUv90Ae9QDQsyIthaUFVzwV6yU750RjqRznEtNMBT20VthqAdemnJN+hxVdmMHKt7Zw==",
       "dependencies": [
         "@puppeteer/browsers",
         "chromium-bidi",
@@ -607,9 +612,6 @@
     "universalify@0.1.2": {
       "integrity": "sha512-rBJeI5CXAlmy1pV+617WB9J63U6XcazHHF2f2dbJix4XzpUF0RS3Zbj0FGIOCAva5P/d/GBOYaACQ1w+0azUkg=="
     },
-    "urlpattern-polyfill@10.0.0": {
-      "integrity": "sha512-H/A06tKD7sS1O1X2SshBVeA5FLycRpjqiBeqGKmBwBDBy28EnRjORxTNe269KSSr5un5qyWi1iL61wLxpd+ZOg=="
-    },
     "user-agents@1.1.392": {
       "integrity": "sha512-GlAb7bA9eSiuAEJReN5+d5e9s6m5eOeCackr+UtD2j2tvNWKeL7TjVgVj+HKUMEofYeY3RCE5O13B6Q4LjtkWw==",
       "dependencies": [
@@ -709,7 +711,7 @@
       "npm:@types/puppeteer@^5.4.7",
       "npm:fs-extra@5",
       "npm:lodash@^4.17.21",
-      "npm:puppeteer@^23.10.4",
+      "npm:puppeteer@^23.11.1",
       "npm:user-agents@^1.1.392"
     ]
   }

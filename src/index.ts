@@ -3,6 +3,7 @@ import { assert } from "@std/assert";
 import UserAgent from "user-agents";
 import {
   escapeXpathStr,
+  getUserPageUrl,
   logger,
   shuffleArray,
   sleep,
@@ -50,7 +51,8 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
   let myUsername = myUsernameIn;
   const userDataCache = {};
-  const db = await new Database().init();
+  const dbInstance = new Database(myUsernameIn);
+  const db = await dbInstance.init();
   const browser = await new Browser().init();
 
   assert(db);
@@ -63,14 +65,10 @@ export const Instauto = async (options: InstagramBotOptions) => {
     addPrevFollowedUser,
     getPrevFollowedUser,
     addPrevUnfollowedUser,
-    getLikedPhotosLastTimeUnit,
     getPrevUnfollowedUsers,
     getPrevFollowedUsers,
     addLikedPhoto,
   } = db;
-
-  const getNumLikesThisTimeUnit = (time) =>
-    getLikedPhotosLastTimeUnit(time).length;
 
   // State
   const page = await browser.newPage();
@@ -107,7 +105,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
   }
 
   async function checkReachedLikedUserDayLimit() {
-    if (getNumLikesThisTimeUnit(dayMs) >= maxLikesPerDay) {
+    if (dbInstance.getNumLikesThisTimeUnit(dayMs) >= maxLikesPerDay) {
       logger.log("Have reached daily like rate limit, pausing 10 min");
       await sleep(10 * 60 * 1000);
     }
@@ -128,17 +126,8 @@ export const Instauto = async (options: InstagramBotOptions) => {
     );
   }
 
-  const getUserPageUrl = (username) =>
-    `${INSTAGRAM_URL}/${encodeURIComponent(username)}`;
-
-  function isAlreadyOnUserPage(username) {
-    const url = getUserPageUrl(username);
-    // optimization: already on URL? (ignore trailing slash)
-    return page.url().replace(/\/$/, "") === url.replace(/\/$/, "");
-  }
-
   async function navigateToUser(username: string) {
-    if (isAlreadyOnUserPage(username)) return true;
+    if (pageService.isAlreadyOnUserPage(username)) return true;
 
     // logger.log('navigating from', page.url(), 'to', url);
     logger.log(`Navigating to user ${username}`);
@@ -176,7 +165,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
   async function navigateToUserAndGetData(username: string) {
     const cachedUserData = userDataCache[username];
 
-    if (isAlreadyOnUserPage(username)) {
+    if (pageService.isAlreadyOnUserPage(username)) {
       // assume we have data
       return cachedUserData;
     }
@@ -289,22 +278,8 @@ export const Instauto = async (options: InstagramBotOptions) => {
     return undefined;
   }
 
-  async function getPageJson() {
-    return JSON.parse(
-      await (await (await page.$("pre")).getProperty("textContent")).jsonValue()
-    );
-  }
-
-  async function isActionBlocked() {
-    if (await page.$(`*::-p-text(${escapeXpathStr("Action Blocked")})`))
-      return true;
-    if (await page.$(`*::-p-text(${escapeXpathStr("Try Again Later")})`))
-      return true;
-    return false;
-  }
-
   async function checkActionBlocked() {
-    if (await isActionBlocked()) {
+    if (await pageService.isActionBlocked()) {
       const hours = 3;
       logger.error(`Action Blocked, waiting ${hours} hours...`);
       await cookieService.tryDeleteCookies();
@@ -313,36 +288,21 @@ export const Instauto = async (options: InstagramBotOptions) => {
     }
   }
 
-  // How to test xpaths in the browser:
-  // document.evaluate("your xpath", document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null ).singleNodeValue
-  async function findButtonWithText(text) {
-    // todo escape text?
-
-    // button seems to look like this now:
-    // <button class="..."><div class="...">Follow</div></button>
-    // https://sqa.stackexchange.com/questions/36918/xpath-text-buy-now-is-working-but-not-containstext-buy-now
-    // https://github.com/mifi/SimpleInstaBot/issues/106
-    const elementHandles = await page.$(
-      `header button::-p-text(${escapeXpathStr(text)})`
-    );
-    return elementHandles ?? undefined;
-  }
-
   async function findFollowButton() {
-    let button = await findButtonWithText("Follow");
+    let button = await pageService.findButtonWithText("Follow");
     if (button) return button;
 
-    button = await findButtonWithText("Follow Back");
+    button = await pageService.findButtonWithText("Follow Back");
     if (button) return button;
 
     return undefined;
   }
 
   async function findUnfollowButton() {
-    let button = await findButtonWithText("Following");
+    let button = await pageService.findButtonWithText("Following");
     if (button) return button;
 
-    button = await findButtonWithText("Requested");
+    button = await pageService.findButtonWithText("Requested");
     if (button) return button;
 
     let elementHandles = await page.$(
@@ -480,7 +440,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       const url = `${graphqlUrl}&variables=${JSON.stringify(graphqlVariables)}`;
       // logger.log(url);
       await page.goto(url);
-      const json = await getPageJson();
+      const json = await pageService.getPageJson();
 
       const subProp = getResponseProp(json);
       const pageInfo = subProp.page_info;
@@ -1210,7 +1170,9 @@ export const Instauto = async (options: InstagramBotOptions) => {
     )} in the last 24 hours`
   );
   logger.log(
-    `Have liked ${getNumLikesThisTimeUnit(dayMs)} images in the last 24 hours`
+    `Have liked ${dbInstance.getNumLikesThisTimeUnit(
+      dayMs
+    )} images in the last 24 hours`
   );
 
   try {

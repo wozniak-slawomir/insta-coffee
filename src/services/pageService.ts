@@ -1,5 +1,5 @@
 import { ElementHandle, Page } from "puppeteer";
-import { escapeXpathStr, logger, sleep } from "../utils.ts";
+import { escapeXpathStr, getUserPageUrl, logger, sleep } from "../utils.ts";
 import { join } from "@std/path/join";
 import { INSTAGRAM_URL, SCREENSHOTS_PATH } from "../const.ts";
 
@@ -35,6 +35,35 @@ export class PageService {
     return !!(await this.#page.$('[aria-label="Home"]'));
   }
 
+  // How to test xpaths in the browser:
+  // document.evaluate("your xpath", document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null ).singleNodeValue
+  async findButtonWithText(text: string) {
+    // todo escape text?
+
+    // button seems to look like this now:
+    // <button class="..."><div class="...">Follow</div></button>
+    // https://sqa.stackexchange.com/questions/36918/xpath-text-buy-now-is-working-but-not-containstext-buy-now
+    // https://github.com/mifi/SimpleInstaBot/issues/106
+    const elementHandles = await this.#page.$(
+      `header button::-p-text(${escapeXpathStr(text)})`
+    );
+    return elementHandles ?? undefined;
+  }
+
+  async isActionBlocked() {
+    if (await this.#page.$(`*::-p-text(${escapeXpathStr("Action Blocked")})`))
+      return true;
+    if (await this.#page.$(`*::-p-text(${escapeXpathStr("Try Again Later")})`))
+      return true;
+    return false;
+  }
+
+  isAlreadyOnUserPage(username: string) {
+    const url = getUserPageUrl(username);
+    // optimization: already on URL? (ignore trailing slash)
+    return this.#page.url().replace(/\/$/, "") === url.replace(/\/$/, "");
+  }
+
   // See https://github.com/mifi/SimpleInstaBot/issues/140#issuecomment-1149105387
   async gotoUrl(url: string) {
     return await this.#page.goto(url, {
@@ -44,6 +73,15 @@ export class PageService {
 
   async goHome() {
     return await this.gotoUrl(`${INSTAGRAM_URL}/?hl=en`);
+  }
+
+  async getPageJson() {
+    const pre = await this.#page.$("pre");
+    if (!pre) {
+      logger.error("No pre element found");
+      throw new Error("No pre element found");
+    }
+    return JSON.parse(await (await pre.getProperty("textContent")).jsonValue());
   }
 
   async gotoWithRetry(url: string, maxAttempts = 3) {

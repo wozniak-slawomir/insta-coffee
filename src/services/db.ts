@@ -1,4 +1,5 @@
 import fs from "fs-extra";
+import { join } from "@std/path/join";
 import lodash from "lodash";
 
 export const db = async ({
@@ -60,7 +61,7 @@ export const db = async ({
     return getPrevLikedPhotos().length; // TODO performance
   }
 
-  function getLikedPhotosLastTimeUnit(timeUnit) {
+  function getLikedPhotosLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
     return getPrevLikedPhotos().filter((u) => now - u.time < timeUnit);
   }
@@ -133,16 +134,34 @@ export const db = async ({
 // Create a database where state will be loaded/saved to
 export class Database {
   db: Awaited<ReturnType<typeof db>> | null = null;
+  username: string;
+
+  constructor(username: string) {
+    this.username = username;
+  }
 
   async init() {
     this.db = await db({
       // Will store a list of all users that have been followed before, to prevent future re-following.
-      followedDbPath: "./data/followed.json",
+      followedDbPath: join("./data", this.username, "/followed.json"),
       // Will store all unfollowed users here
-      unfollowedDbPath: "./data/unfollowed.json",
+      unfollowedDbPath: join("./data", this.username, "/unfollowed.json"),
       // Will store all likes here
-      likedPhotosDbPath: "./data/liked-photos.json",
+      likedPhotosDbPath: join("./data", this.username, "/liked-photos.json"),
     });
     return this.db;
+  }
+
+  initCheck() {
+    if (!this.db) {
+      throw new Error("Database not initialized");
+    }
+  }
+
+  getNumLikesThisTimeUnit(time: number) {
+    this.initCheck();
+
+    // @ts-ignore TODO find a way to type check this
+    return this.db.getLikedPhotosLastTimeUnit(time).length;
   }
 }

@@ -1,5 +1,6 @@
 // https://stackoverflow.com/questions/14822153/escape-single-quote-in-xpath-with-nokogiri
 
+import { INSTAGRAM_URL } from "./const.ts";
 import { EnvSchema } from "./types.ts";
 
 // Optional: Custom logger with timestamps
@@ -55,3 +56,6 @@ export const sleep = (ms: number, deviation = 1) => {
 
   return sleepFixed(msWithDev);
 };
+
+export const getUserPageUrl = (username: string) =>
+  `${INSTAGRAM_URL}/${encodeURIComponent(username)}`;
