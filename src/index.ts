@@ -738,44 +738,43 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
     const { id: userId } = await navigateToUserAndGetData(username);
 
-    for await (const followersBatch of getFollowersOrFollowingGenerator({
+    const followersBatch = await getFollowersOrFollowingGenerator({
       userId,
       getFollowers: true,
-    })) {
-      logger.log("User followers batch", followersBatch);
+    }).next();
+    logger.log("User followers batch", followersBatch.value);
 
-      for (const follower of followersBatch) {
-        await throttle();
+    for (const follower of followersBatch.value) {
+      await throttle();
 
-        try {
-          if (enableFollow && numFollowedForThisUser >= maxFollowsPerUser) {
-            logger.log("Have reached followed limit for this user, stopping");
-            return;
-          }
-
-          let didActuallyFollow = false;
-          if (enableFollow)
-            didActuallyFollow = await followUserRespectingRestrictions({
-              username: follower,
-              skipPrivate,
-            });
-          if (didActuallyFollow) numFollowedForThisUser += 1;
-
-          const didFailToFollow = enableFollow && !didActuallyFollow;
-
-          if (enableLikeImages && !didFailToFollow) {
-            // Note: throws error if user isPrivate
-            await likeUserImages({
-              username: follower,
-              likeImagesMin,
-              likeImagesMax,
-            });
-          }
-        } catch (err) {
-          logger.error(`Failed to process follower ${follower}`, err);
-          await pageService.takeScreenshot();
-          await sleep(20000);
+      try {
+        if (enableFollow && numFollowedForThisUser >= maxFollowsPerUser) {
+          logger.log("Have reached followed limit for this user, stopping");
+          return;
         }
+
+        let didActuallyFollow = false;
+        if (enableFollow)
+          didActuallyFollow = await followUserRespectingRestrictions({
+            username: follower,
+            skipPrivate,
+          });
+        if (didActuallyFollow) numFollowedForThisUser += 1;
+
+        const didFailToFollow = enableFollow && !didActuallyFollow;
+
+        if (enableLikeImages && !didFailToFollow) {
+          // Note: throws error if user isPrivate
+          await likeUserImages({
+            username: follower,
+            likeImagesMin,
+            likeImagesMax,
+          });
+        }
+      } catch (err) {
+        logger.error(`Failed to process follower ${follower}`, err);
+        await pageService.takeScreenshot();
+        await sleep(20000);
       }
     }
   }
