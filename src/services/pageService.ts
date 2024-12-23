@@ -226,4 +226,40 @@ export class PageService {
     // https://github.com/mifi/instauto/pull/110 https://github.com/mifi/instauto/issues/109
     return false;
   }
+
+  async navigateToUser(username: string) {
+    if (this.isAlreadyOnUserPage(username)) return true;
+
+    // logger.log('navigating from', page.url(), 'to', url);
+    logger.log(`Navigating to user ${username}`);
+
+    const url = getUserPageUrl(username);
+    const status = await this.gotoWithRetry(url);
+    if (status === 404) {
+      logger.warn("User page returned 404");
+      return false;
+    }
+
+    if (status === 200) {
+      // logger.log('Page returned 200 ☑️');
+      // some pages return 200 but nothing there (I think deleted accounts)
+      // https://github.com/mifi/SimpleInstaBot/issues/48
+      // example: https://www.instagram.com/victorialarson__/
+      // so we check if the page has the user's name on it
+      const elementHandle = await this.#page.$(
+        `span::-p-text(${escapeXpathStr(username)})`
+      );
+      if (!elementHandle) logger.warn(`Cannot find text "${username}" on page`);
+      return !!elementHandle;
+    }
+
+    throw new Error(`Navigate to user failed with status ${status}`);
+  }
+
+  async navigateToUserWithCheck(username: string) {
+    if (!(await this.navigateToUser(username))) {
+      await this.takeScreenshot();
+      throw new Error("User not found");
+    }
+  }
 }

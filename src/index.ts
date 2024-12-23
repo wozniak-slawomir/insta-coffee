@@ -126,42 +126,6 @@ export const Instauto = async (options: InstagramBotOptions) => {
     );
   }
 
-  async function navigateToUser(username: string) {
-    if (pageService.isAlreadyOnUserPage(username)) return true;
-
-    // logger.log('navigating from', page.url(), 'to', url);
-    logger.log(`Navigating to user ${username}`);
-
-    const url = getUserPageUrl(username);
-    const status = await pageService.gotoWithRetry(url);
-    if (status === 404) {
-      logger.warn("User page returned 404");
-      return false;
-    }
-
-    if (status === 200) {
-      // logger.log('Page returned 200 ☑️');
-      // some pages return 200 but nothing there (I think deleted accounts)
-      // https://github.com/mifi/SimpleInstaBot/issues/48
-      // example: https://www.instagram.com/victorialarson__/
-      // so we check if the page has the user's name on it
-      const elementHandle = await page.$(
-        `span::-p-text(${escapeXpathStr(username)})`
-      );
-      if (!elementHandle) logger.warn(`Cannot find text "${username}" on page`);
-      return !!elementHandle;
-    }
-
-    throw new Error(`Navigate to user failed with status ${status}`);
-  }
-
-  async function navigateToUserWithCheck(username: string) {
-    if (!(await navigateToUser(username))) {
-      await pageService.takeScreenshot();
-      throw new Error("User not found");
-    }
-  }
-
   async function navigateToUserAndGetData(username: string) {
     const cachedUserData = userDataCache[username];
 
@@ -172,7 +136,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
     if (cachedUserData != null) {
       // if we already have userData, just navigate
-      await navigateToUserWithCheck(username);
+      await pageService.navigateToUserWithCheck(username);
       return cachedUserData;
     }
 
@@ -246,7 +210,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
             },
             { timeout: 30000 }
           ),
-          navigateToUserWithCheck(username),
+          pageService.navigateToUserWithCheck(username),
           // page.waitForNavigation({ waitUntil: 'networkidle0' }),
         ]);
 
@@ -259,7 +223,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
     logger.log("Trying to get user data from HTML");
 
-    await navigateToUserWithCheck(username);
+    await pageService.navigateToUserWithCheck(username);
     let userData = await getUserDataFromPage();
     if (userData) {
       userDataCache[username] = userData;
@@ -849,7 +813,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       for (const username of list) {
         if (await condition(username)) {
           try {
-            const userFound = await navigateToUser(username);
+            const userFound = await pageService.navigateToUser(username);
 
             if (!userFound) {
               // to avoid repeatedly unfollowing failed users, flag them as already unfollowed

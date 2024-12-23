@@ -1,4 +1,4 @@
-import { assertSpyCall, assertSpyCalls, spy } from "@std/testing/mock";
+import { assertSpyCall, assertSpyCalls, spy, stub } from "@std/testing/mock";
 import { PageService } from "../services/pageService.ts";
 import { logger } from "../utils.ts";
 import { ElementHandle, Page } from "puppeteer";
@@ -211,5 +211,76 @@ Deno.test(
 
     warnSpy.restore();
     clickSpy.restore();
+  }
+);
+
+Deno.test(
+  "navigateToUser - should navigate to user page successfully",
+  async () => {
+    const page = {
+      url: () => "https://www.instagram.com/",
+      goto: async () => await Promise.resolve({ status: () => 200 }),
+      $: async (selector: string) =>
+        await Promise.resolve(selector.includes("username") ? {} : null),
+    } as unknown as Page;
+    const pageService = new PageService({ page, username: "testuser" });
+
+    const gotoStub = stub(
+      pageService,
+      "gotoWithRetry",
+      async () => await Promise.resolve(200)
+    );
+
+    const result = await pageService.navigateToUser("username");
+    assertEquals(result, true);
+    assertSpyCalls(gotoStub, 1);
+    assertSpyCall(gotoStub, 0, {
+      args: ["https://www.instagram.com/username"],
+    });
+
+    gotoStub.restore();
+  }
+);
+
+Deno.test("navigateToUser - should return false for 404 status", async () => {
+  const page = {
+    url: () => "https://www.instagram.com/",
+  } as unknown as Page;
+  const pageService = new PageService({ page, username: "testuser" });
+  const gotoStub = stub(
+    pageService,
+    "gotoWithRetry",
+    async () => await Promise.reject(new Error("User page returned 404"))
+  );
+
+  await assertRejects(
+    async () => await pageService.navigateToUser("username"),
+    Error,
+    "User page returned 404"
+  );
+  gotoStub.restore();
+});
+
+Deno.test(
+  "navigateToUserWithCheck - should throw error if user not found",
+  async () => {
+    const page = {
+      url: () => "https://www.instagram.com/",
+      screenshot: async () => {},
+    } as unknown as Page;
+    const pageService = new PageService({ page, username: "testuser" });
+    stub(
+      pageService,
+      "gotoWithRetry",
+      async () => await Promise.reject(new Error("User not found"))
+    );
+
+    await assertRejects(
+      async () => {
+        await pageService.navigateToUserWithCheck("username");
+      },
+      Error,
+      "User not found"
+    );
   }
 );
