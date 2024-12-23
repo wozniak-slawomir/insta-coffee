@@ -284,6 +284,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
       if (!elementHandle2) {
         logger.log("Button did not change state - Sleeping 1 min");
+        await pageService.takeScreenshot();
         await sleep(60000);
         throw new Error("Button did not change state");
       }
@@ -344,7 +345,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
     const graphqlUrl = `${INSTAGRAM_URL}/graphql/query/?query_hash=${queryHash}`;
 
     const graphqlVariables = {
-      first: 50,
+      first: Deno.env.get("FOLLOWERS_BATCH_AMOUNT") ?? 20,
       ...graphqlVariablesIn,
     };
 
@@ -1213,7 +1214,6 @@ export const Instauto = async (options: InstagramBotOptions) => {
   }
 
   return {
-    followUserFollowers: processUserFollowers,
     unfollowNonMutualFollowers,
     unfollowAllUnknown,
     unfollowOldFollowed,

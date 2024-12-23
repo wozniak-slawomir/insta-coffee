@@ -63,6 +63,10 @@ export const EnvSchema = {
     type: Boolean,
     required: false,
   },
+  FOLLOWERS_BATCH_AMOUNT: {
+    type: Number,
+    required: false,
+  },
 } as const;
 
 export type EnvSchemaKey = keyof typeof EnvSchema;
@@ -76,4 +80,5 @@ export type EnvValues = {
   FOLLOW_USER_RATIO_MIN?: number;
   FOLLOW_USER_RATIO_MAX?: number;
   DRY_RUN?: boolean;
+  FOLLOWERS_BATCH_AMOUNT?: number;
 };
