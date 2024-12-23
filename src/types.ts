@@ -6,17 +6,17 @@ export interface InstagramBotOptions {
   randomizeUserAgent?: boolean;
   userAgent?: string;
 
-  maxFollowsPerHour?: number;
-  maxFollowsPerDay?: number;
+  maxFollowsPerHour: number;
+  maxFollowsPerDay: number;
 
   maxLikesPerDay?: number;
 
-  followUserRatioMin?: number;
-  followUserRatioMax?: number;
-  followUserMaxFollowers?: number | null;
-  followUserMaxFollowing?: number | null;
-  followUserMinFollowers?: number | null;
-  followUserMinFollowing?: number | null;
+  followUserRatioMin: number;
+  followUserRatioMax: number;
+  followUserMaxFollowers: number | null;
+  followUserMaxFollowing: number | null;
+  followUserMinFollowers: number | null;
+  followUserMinFollowing: number | null;
 
   shouldFollowUser?: ((username: string) => boolean) | null;
   shouldLikeMedia?: ((mediaId: string) => boolean) | null;

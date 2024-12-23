@@ -3,35 +3,36 @@ import "@std/dotenv/load";
 import { Instauto } from "./index.ts";
 import { validateEnv, logger, sleep } from "./utils.ts";
 import schedule from "node-schedule";
+import { OPTIONS_DEFAULTS } from "./const.ts";
 
 validateEnv(Deno.env);
 
 const options: InstagramBotOptions = {
-  username: Deno.env.get("INSTAGRAM_USERNAME"),
-  password: Deno.env.get("INSTAGRAM_PASSWORD"),
+  username: Deno.env.get("INSTAGRAM_USERNAME") as string, // Note validateEnv func above.
+  password: Deno.env.get("INSTAGRAM_PASSWORD") as string,
 
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one hour:
-  maxFollowsPerHour: Deno.env.get("MAX_FOLLOWS_PER_HOUR")
-    ? parseInt(Deno.env.get("MAX_FOLLOWS_PER_HOUR"), 10)
-    : 20,
+  maxFollowsPerHour:
+    parseInt(Deno.env.get("MAX_FOLLOWS_PER_HOUR") ?? "", 10) ||
+    OPTIONS_DEFAULTS.maxFollowsPerHour,
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one day:
-  maxFollowsPerDay: Deno.env.get("MAX_FOLLOWS_PER_DAY")
-    ? parseInt(Deno.env.get("MAX_FOLLOWS_PER_DAY"), 10)
-    : 150,
+  maxFollowsPerDay:
+    parseInt(Deno.env.get("MAX_FOLLOWS_PER_DAY") ?? "", 10) ||
+    OPTIONS_DEFAULTS.maxFollowsPerDay,
   // (NOTE setting the above parameters too high will cause temp ban/throttle)
 
-  maxLikesPerDay: Deno.env.get("MAX_LIKES_PER_DAY")
-    ? parseInt(Deno.env.get("MAX_LIKES_PER_DAY"), 10)
-    : 30,
+  maxLikesPerDay:
+    parseInt(Deno.env.get("MAX_LIKES_PER_DAY") ?? "", 10) ||
+    OPTIONS_DEFAULTS.maxLikesPerDay,
 
   // Don't follow users that have a followers / following ratio less than this:
-  followUserRatioMin: Deno.env.get("FOLLOW_USER_RATIO_MIN")
-    ? parseFloat(Deno.env.get("FOLLOW_USER_RATIO_MIN"))
-    : 0.2,
+  followUserRatioMin:
+    parseFloat(Deno.env.get("FOLLOW_USER_RATIO_MIN") ?? "") ||
+    OPTIONS_DEFAULTS.followUserRatioMin,
   // Don't follow users that have a followers / following ratio higher than this:
-  followUserRatioMax: Deno.env.get("FOLLOW_USER_RATIO_MAX")
-    ? parseFloat(Deno.env.get("FOLLOW_USER_RATIO_MAX"))
-    : 4.0,
+  followUserRatioMax:
+    parseFloat(Deno.env.get("FOLLOW_USER_RATIO_MAX") ?? "") ||
+    OPTIONS_DEFAULTS.followUserRatioMax,
   // Don't follow users who have more followers than this:
   followUserMaxFollowers: null,
   // Don't follow users who have more people following them than this:
@@ -69,11 +70,10 @@ const options: InstagramBotOptions = {
 
   // Usernames that we should not touch, e.g. your friends and actual followings
   excludeUsers: [],
-  logger,
 };
 
 const app = async () => {
-  logger.log("Starting bot for: ", options.username);
+  logger.log("Starting bot for:", options.username);
   const instauto = await Instauto(options);
 
   // This can be used to unfollow people:
