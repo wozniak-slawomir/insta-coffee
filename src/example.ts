@@ -62,12 +62,6 @@ const options: InstagramBotOptions = {
   // Custom logic filter for liking media
   shouldLikeMedia: null,
 
-  // NOTE: The dontUnfollowUntilTimeElapsed option is ONLY for the unfollowNonMutualFollowers function
-  // This specifies the time during which the bot should not touch users that it has previously followed (in milliseconds)
-  // After this time has passed, it will be able to unfollow them again.
-  // TODO should remove this option from here
-  dontUnfollowUntilTimeElapsed: 3 * 24 * 60 * 60 * 1000,
-
   // Usernames that we should not touch, e.g. your friends and actual followings
   excludeUsers: [],
 };
