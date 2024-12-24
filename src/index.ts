@@ -242,16 +242,6 @@ export const Instauto = async (options: InstagramBotOptions) => {
     return undefined;
   }
 
-  async function checkActionBlocked() {
-    if (await pageService.isActionBlocked()) {
-      const hours = 3;
-      logger.error(`Action Blocked, waiting ${hours} hours...`);
-      await cookieService.tryDeleteCookies();
-      await sleep(hours * 60 * 60 * 1000);
-      throw new Error("Aborted operation due to action blocked");
-    }
-  }
-
   async function followUser(username) {
     await navigateToUserAndGetData(username);
     const elementHandle = await pageService.findFollowButton();
@@ -272,7 +262,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       await elementHandle.click();
       await sleep(5000);
 
-      await checkActionBlocked();
+      await pageService.checkActionBlocked();
 
       const elementHandle2 = await pageService.findUnfollowButton();
 
@@ -322,7 +312,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
         await sleep(5000);
 
-        await checkActionBlocked();
+        await pageService.checkActionBlocked();
 
         const elementHandle2 = await pageService.findFollowButton();
         if (!elementHandle2)
@@ -722,7 +712,6 @@ export const Instauto = async (options: InstagramBotOptions) => {
         if (enableFollow)
           didActuallyFollow = await followUserRespectingRestrictions({
             username: follower,
-            skipPrivate,
           });
         if (didActuallyFollow) numFollowedForThisUser += 1;
 

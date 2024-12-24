@@ -17,6 +17,12 @@ export class PageService {
     return this.#page;
   }
 
+  async checkActionBlocked() {
+    if (await this.isActionBlocked()) {
+      throw new Error("Aborted session due to action blocked");
+    }
+  }
+
   async takeScreenshot() {
     if (!Deno.env.get("TAKE_SCREENSHOTS")) return;
     try {
