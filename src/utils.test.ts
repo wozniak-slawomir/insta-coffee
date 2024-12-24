@@ -97,7 +97,7 @@ Deno.test(
 
     validateEnv(env as unknown as Deno.Env);
 
-    assertSpyCalls(warnSpy, 6); // 5 optional keys missing
+    assertSpyCalls(warnSpy, 7); // 7 optional keys missing
     warnSpy.restore();
   }
 );

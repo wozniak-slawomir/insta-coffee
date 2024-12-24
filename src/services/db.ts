@@ -1,171 +1,221 @@
-import fs from "fs-extra";
 import { join } from "@std/path/join";
-import lodash from "lodash";
 import { APP_BASE_PATH } from "../const.ts";
+import sqlite3 from "npm:sqlite3";
+import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
+import { logger } from "../utils.ts";
 
-export const db = async ({
-  followedDbPath,
-  unfollowedDbPath,
-  likedPhotosDbPath,
-
-  logger = console,
-}) => {
-  let prevFollowedUsers = {};
-  let prevUnfollowedUsers = {};
-  let prevLikedPhotos = [];
-
-  async function trySaveDb() {
-    logger.log("saving database: path", followedDbPath);
-    try {
-      await fs.outputFile(
-        followedDbPath,
-        JSON.stringify(Object.values(prevFollowedUsers))
-      );
-      await fs.outputFile(
-        unfollowedDbPath,
-        JSON.stringify(Object.values(prevUnfollowedUsers))
-      );
-      await fs.outputFile(likedPhotosDbPath, JSON.stringify(prevLikedPhotos));
-    } catch (err) {
-      logger.error(err);
-      logger.error("Failed to save database");
-    }
-  }
-
-  async function tryLoadDb() {
-    try {
-      prevFollowedUsers = lodash.keyBy(
-        JSON.parse(await fs.readFile(followedDbPath)),
-        "username"
-      );
-    } catch (err) {
-      logger.warn("No followed database found");
-    }
-    try {
-      prevUnfollowedUsers = lodash.keyBy(
-        JSON.parse(await fs.readFile(unfollowedDbPath)),
-        "username"
-      );
-    } catch (err) {
-      logger.warn("No unfollowed database found");
-    }
-    try {
-      prevLikedPhotos = JSON.parse(await fs.readFile(likedPhotosDbPath));
-    } catch (err) {
-      logger.warn("No likes database found");
-    }
-  }
-
-  function getPrevLikedPhotos() {
-    return prevLikedPhotos;
-  }
-
-  function getTotalLikedPhotos() {
-    return getPrevLikedPhotos().length; // TODO performance
-  }
-
-  function getLikedPhotosLastTimeUnit(timeUnit: number) {
-    const now = new Date().getTime();
-    return getPrevLikedPhotos().filter((u) => now - u.time < timeUnit);
-  }
-
-  async function addLikedPhoto({ username, href, time }) {
-    prevLikedPhotos.push({ username, href, time });
-    await trySaveDb();
-  }
-
-  function getPrevFollowedUsers() {
-    return Object.values(prevFollowedUsers);
-  }
-
-  function getTotalFollowedUsers() {
-    return getPrevFollowedUsers().length; // TODO performance
-  }
-
-  function getFollowedLastTimeUnit(timeUnit) {
-    const now = new Date().getTime();
-    return getPrevFollowedUsers().filter((u) => now - u.time < timeUnit);
-  }
-
-  function getPrevFollowedUser(username) {
-    return prevFollowedUsers[username];
-  }
-
-  async function addPrevFollowedUser(user) {
-    prevFollowedUsers[user.username] = user;
-    await trySaveDb();
-  }
-
-  function getPrevUnfollowedUsers() {
-    return Object.values(prevUnfollowedUsers);
-  }
-
-  function getTotalUnfollowedUsers() {
-    return getPrevUnfollowedUsers().length; // TODO performance
-  }
-
-  function getUnfollowedLastTimeUnit(timeUnit) {
-    const now = new Date().getTime();
-    return getPrevUnfollowedUsers().filter((u) => now - u.time < timeUnit);
-  }
-
-  async function addPrevUnfollowedUser(user) {
-    prevUnfollowedUsers[user.username] = user;
-    await trySaveDb();
-  }
-
-  await tryLoadDb();
-
-  return {
-    save: trySaveDb,
-    addPrevFollowedUser,
-    getPrevFollowedUser,
-    addPrevUnfollowedUser,
-    getPrevFollowedUsers,
-    getFollowedLastTimeUnit,
-    getPrevUnfollowedUsers,
-    getUnfollowedLastTimeUnit,
-    getPrevLikedPhotos,
-    getLikedPhotosLastTimeUnit,
-    addLikedPhoto,
-    getTotalFollowedUsers,
-    getTotalUnfollowedUsers,
-    getTotalLikedPhotos,
-  };
-};
-
-// Create a database where state will be loaded/saved to
 export class Database {
-  db: Awaited<ReturnType<typeof db>> | null = null;
+  db: sqlite3.Database;
   username: string;
 
   constructor(username: string) {
     this.username = username;
+    const dbPath = join(APP_BASE_PATH, "data", this.username, "database.db");
+    this.db = new sqlite3.Database(dbPath);
   }
 
-  async init() {
-    const basePath = join(APP_BASE_PATH, "data", this.username);
-    this.db = await db({
-      // Will store a list of all users that have been followed before, to prevent future re-following.
-      followedDbPath: join(basePath, "/followed.json"),
-      // Will store all unfollowed users here
-      unfollowedDbPath: join(basePath, "/unfollowed.json"),
-      // Will store all likes here
-      likedPhotosDbPath: join(basePath, "/liked-photos.json"),
+  init() {
+    logger.log("Initializing database");
+
+    return new Promise<void>((resolve, reject) => {
+      let finishedCount = 0;
+      this.db.run(
+        "CREATE TABLE IF NOT EXISTS followed (username TEXT PRIMARY KEY, time INTEGER, failed INTEGER)",
+        (_db: sqlite3.Database, err: Error) => {
+          if (err) {
+            logger.error("Error creating followed table");
+            logger.error(err);
+            reject(err);
+          } else {
+            finishedCount++;
+            if (finishedCount === 3) {
+              resolve();
+            }
+          }
+        }
+      );
+      this.db.run(
+        "CREATE TABLE IF NOT EXISTS unfollowed (username TEXT PRIMARY KEY, time INTEGER, no_action_taken INTEGER)",
+        (_db: sqlite3.Database, err: Error) => {
+          if (err) {
+            logger.error("Error creating unfollowed table");
+            logger.error(err);
+            reject(err);
+          } else {
+            console.log(finishedCount);
+            finishedCount++;
+            if (finishedCount === 3) {
+              resolve();
+            }
+          }
+        }
+      );
+      this.db.run(
+        "CREATE TABLE IF NOT EXISTS liked_photos (username TEXT, href TEXT PRIMARY KEY, time INTEGER)",
+        (_db: sqlite3.Database, err: Error) => {
+          if (err) {
+            logger.error("Error creating liked_photos table");
+            logger.error(err);
+            reject(err);
+          } else {
+            finishedCount++;
+            if (finishedCount === 3) {
+              resolve();
+            }
+          }
+        }
+      );
     });
-    return this.db;
   }
 
-  initCheck() {
-    if (!this.db) {
-      throw new Error("Database not initialized");
-    }
+  addLikedPhoto(photo: LikedPhoto) {
+    logger.log(`Adding liked photo ${photo.href} to database`);
+    return new Promise<void>((resolve, reject) => {
+      this.db.run(
+        "INSERT INTO liked_photos (username, href, time) VALUES (?, ?, ?)",
+        [photo.username, photo.href, photo.time],
+        (err) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve();
+          }
+        }
+      );
+    });
   }
 
-  getNumLikesThisTimeUnit(time: number) {
-    this.initCheck();
+  getPrevLikedPhotos() {
+    return new Promise<LikedPhoto[]>((resolve, reject) => {
+      this.db.all("SELECT * FROM liked_photos", (err, rows: LikedPhoto[]) => {
+        if (err) {
+          reject(err);
+        } else {
+          resolve(rows);
+        }
+      });
+    });
+  }
 
-    // @ts-ignore TODO find a way to type check this
-    return this.db.getLikedPhotosLastTimeUnit(time).length;
+  async getLikedPhotosLastTimeUnit(timeUnit: number) {
+    const now = new Date().getTime();
+    return (await this.getPrevLikedPhotos()).filter(
+      (u) => now - u.time < timeUnit
+    );
+  }
+
+  async getTotalLikedPhotos() {
+    return (await this.getPrevLikedPhotos()).length;
+  }
+
+  async getNumLikesThisTimeUnit(time: number) {
+    return (await this.getLikedPhotosLastTimeUnit(time)).length;
+  }
+
+  getPrevFollowedUsers() {
+    return new Promise<FollowedUser[]>((resolve, reject) => {
+      this.db.all(
+        "SELECT username FROM followed",
+        (err, rows: FollowedUser[]) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve(rows);
+          }
+        }
+      );
+    });
+  }
+
+  async getTotalFollowedUsers() {
+    return (await this.getPrevFollowedUsers()).length;
+  }
+
+  async getFollowedLastTimeUnit(timeUnit: number) {
+    const now = new Date().getTime();
+    return (await this.getPrevFollowedUsers()).filter(
+      (u) => now - u.time < timeUnit
+    );
+  }
+
+  getPrevFollowedUser(username: string) {
+    return new Promise<FollowedUser>((resolve, reject) => {
+      this.db.get(
+        "SELECT * FROM followed WHERE username = ?",
+        [username],
+        (err, row: FollowedUser) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve(row);
+          }
+        }
+      );
+    });
+  }
+
+  addPrevFollowedUser(user: FollowedUser) {
+    logger.log(`Adding followed user ${user.username} to database`);
+    return new Promise<void>((resolve, reject) => {
+      this.db.run(
+        "INSERT INTO followed (username, time, failed) VALUES (?, ?, ?)",
+        [user.username, user.time, user.failed],
+        (err) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve();
+          }
+        }
+      );
+    });
+  }
+
+  getPrevUnfollowedUsers() {
+    return new Promise<UnfollowedUser[]>((resolve, reject) => {
+      this.db.all("SELECT * FROM unfollowed", (err, rows: UnfollowedUser[]) => {
+        if (err) {
+          reject(err);
+        } else {
+          resolve(rows);
+        }
+      });
+    });
+  }
+
+  getTotalUnfollowedUsers() {
+    return new Promise<number>((resolve, reject) => {
+      this.db.all("SELECT COUNT(*) FROM unfollowed", (err, rows: number) => {
+        if (err) {
+          reject(err);
+        } else {
+          resolve(rows);
+        }
+      });
+    });
+  }
+
+  async getUnfollowedLastTimeUnit(timeUnit: number) {
+    const now = new Date().getTime();
+    return (await this.getPrevUnfollowedUsers()).filter(
+      (u) => now - u.time < timeUnit
+    );
+  }
+
+  addPrevUnfollowedUser(user: UnfollowedUser) {
+    logger.log(`Adding unfollowed user ${user.username} to database`);
+    return new Promise<void>((resolve, reject) => {
+      this.db.run(
+        "INSERT INTO unfollowed (username, time, no_action_taken) VALUES (?, ?, ?)",
+        [user.username, user.time, user.no_action_taken],
+        (err) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve();
+          }
+        }
+      );
+    });
   }
 }

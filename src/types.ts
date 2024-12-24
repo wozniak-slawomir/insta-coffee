@@ -85,3 +85,21 @@ export type EnvValues = {
   DRY_RUN?: boolean;
   FOLLOWERS_BATCH_AMOUNT?: number;
 };
+
+export interface LikedPhoto {
+  username: string;
+  href: string;
+  time: number;
+}
+
+export interface FollowedUser {
+  username: string;
+  time: number;
+  failed: number;
+}
+
+export interface UnfollowedUser {
+  username: string;
+  time: number;
+  no_action_taken: number;
+}
