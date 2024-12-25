@@ -753,7 +753,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
           likeImagesMax,
         });
 
-        await sleep(10 * 60 * 1000);
+        await sleep(5 * 60 * 1000);
         await throttle();
       } catch (err) {
         logger.error(
