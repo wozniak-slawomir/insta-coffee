@@ -218,4 +218,16 @@ export class Database {
       );
     });
   }
+
+  async getNumFollowedUsersThisTimeUnit(timeUnit: number) {
+    const now = new Date().getTime();
+    const followedUsers = await this.getPrevFollowedUsers();
+    const unfollowedUsers = await this.getPrevUnfollowedUsers();
+    return (
+      followedUsers.filter((u) => now - u.time < timeUnit).length +
+      unfollowedUsers.filter(
+        (u) => !u.no_action_taken && now - u.time < timeUnit
+      ).length
+    );
+  }
 }

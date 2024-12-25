@@ -63,31 +63,17 @@ export const Instauto = async (options: InstagramBotOptions) => {
   const pageService = new PageService({ page, username: myUsername });
   const cookieService = new CookieService({ browser, username: myUsername });
 
-  async function onImageLiked({ username, href }) {
-    await db.addLikedPhoto({ username, href, time: new Date().getTime() });
-  }
-
-  async function getNumFollowedUsersThisTimeUnit(timeUnit: number) {
-    const now = new Date().getTime();
-    const followedUsers = await db.getPrevFollowedUsers();
-    const unfollowedUsers = await db.getPrevUnfollowedUsers();
-    return (
-      followedUsers.filter((u) => now - u.time < timeUnit).length +
-      unfollowedUsers.filter(
-        (u) => !u.no_action_taken && now - u.time < timeUnit
-      ).length
-    );
-  }
-
   async function checkReachedFollowedUserDayLimit() {
-    if ((await getNumFollowedUsersThisTimeUnit(dayMs)) >= maxFollowsPerDay) {
+    if ((await db.getNumFollowedUsersThisTimeUnit(dayMs)) >= maxFollowsPerDay) {
       logger.log("Have reached daily follow/unfollow limit, waiting 10 min");
       await sleep(10 * 60 * 1000);
     }
   }
 
   async function checkReachedFollowedUserHourLimit() {
-    if ((await getNumFollowedUsersThisTimeUnit(hourMs)) >= maxFollowsPerHour) {
+    if (
+      (await db.getNumFollowedUsersThisTimeUnit(hourMs)) >= maxFollowsPerHour
+    ) {
       logger.log("Have reached hourly follow rate limit, pausing 10 min");
       await sleep(10 * 60 * 1000);
     }
@@ -557,8 +543,10 @@ export const Instauto = async (options: InstagramBotOptions) => {
       await page.exposeFunction("instautoLog", (...args) =>
         console.log(...args)
       );
-      await page.exposeFunction("instautoOnImageLiked", (href) =>
-        onImageLiked({ username, href })
+      await page.exposeFunction(
+        "instautoOnImageLiked",
+        async (href: string) =>
+          await db.addLikedPhoto({ username, href, time: new Date().getTime() })
       );
     } catch (err) {
       // Ignore already exists error
@@ -783,7 +771,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
   async function safelyUnfollowUserList(
     usersToUnfollow,
     limit,
-    condition = () => true
+    condition = async (username: string) => await true
   ) {
     logger.log("Unfollowing users, up to limit", limit);
 
@@ -1042,12 +1030,12 @@ export const Instauto = async (options: InstagramBotOptions) => {
   await cookieService.trySaveCookies();
 
   logger.log(
-    `Have followed/unfollowed ${await getNumFollowedUsersThisTimeUnit(
+    `Have followed/unfollowed ${await db.getNumFollowedUsersThisTimeUnit(
       hourMs
     )} in the last hour`
   );
   logger.log(
-    `Have followed/unfollowed ${await getNumFollowedUsersThisTimeUnit(
+    `Have followed/unfollowed ${await db.getNumFollowedUsersThisTimeUnit(
       dayMs
     )} in the last 24 hours`
   );
@@ -1075,7 +1063,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
   // --- END OF INITIALIZATION
 
-  async function doesUserFollowMe(username) {
+  async function doesUserFollowMe(username: string) {
     try {
       logger.info("Checking if user", username, "follows us");
       const { id: userId } = await navigateToUserAndGetData(username);
@@ -1083,8 +1071,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       const elementHandles = await page.$(
         `a::-p-text(${escapeXpathStr("following")})[href*='/following']`
       );
-      if (elementHandles.length === 0)
-        throw new Error("Following button not found");
+      if (!elementHandles) throw new Error("Following button not found");
 
       const [foundResponse] = await Promise.all([
         page.waitForResponse((response) => {
@@ -1096,7 +1083,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
             ).test(request.url())
           );
         }),
-        elementHandles[0].click(),
+        elementHandles.click(),
         // page.waitForNavigation({ waitUntil: 'networkidle0' }),
       ]);
 
@@ -1125,7 +1112,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       getFollowers: false,
     });
 
-    async function condition(username) {
+    async function condition(username: string) {
       // if (allFollowers.includes(u)) return false; // Follows us
       if (excludeUsers.includes(username)) return false; // User is excluded by exclude list
       if (await haveRecentlyFollowedUser(username)) {
@@ -1149,7 +1136,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       getFollowers: false,
     });
 
-    async function condition(username) {
+    async function condition(username: string) {
       if (await db.getPrevFollowedUser(username)) return false; // we followed this user, so it's not unknown
       if (excludeUsers.includes(username)) return false; // User is excluded by exclude list
       return true;
