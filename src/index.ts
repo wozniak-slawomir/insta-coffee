@@ -263,7 +263,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
   // See https://github.com/timgrossmann/InstaPy/pull/2345
   // https://github.com/timgrossmann/InstaPy/issues/2355
-  async function unfollowUser(username) {
+  async function unfollowUser(username: string) {
     await navigateToUserAndGetData(username);
     logger.log(`Unfollowing user ${username}`);
 
@@ -654,7 +654,6 @@ export const Instauto = async (options: InstagramBotOptions) => {
     username,
     {
       maxFollowsPerUser = 5,
-      skipPrivate = false,
       enableLikeImages,
       likeImagesMin,
       likeImagesMax,
@@ -720,7 +719,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
   async function processUsersFollowers({
     usersToFollowFollowersOf,
     maxFollowsTotal = 150,
-    skipPrivate,
+    skipPrivate = false,
     enableFollow = true,
     enableLikeImages = false,
     likeImagesMin = 1,
@@ -865,7 +864,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
   if (enableCookies) await cookieService.tryLoadCookies();
 
   // https://github.com/mifi/SimpleInstaBot/issues/28
-  async function setLang(short, long, assumeLoggedIn = false) {
+  async function setLang(short: string, long: string, assumeLoggedIn = false) {
     logger.log(`Setting language to ${long} (${short})`);
 
     try {
