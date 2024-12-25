@@ -71,13 +71,6 @@ const app = async () => {
   logger.log("Starting bot for:", options.username);
   const instauto = await Instauto(options);
 
-  await sendMail({
-    receiver: MY_EMAIL_SIGNATURE,
-    usersFollowed: instauto.dailyFollowedUsers(),
-    usersUnfollowed: instauto.dailyUnfollowedUsers(),
-    postsLiked: instauto.dailyLikedPhotos(),
-  });
-
   // This can be used to unfollow people:
   // Will unfollow auto-followed AND manually followed accounts who are not following us back, after some time has passed
   // The time is specified by config option dontUnfollowUntilTimeElapsed
@@ -112,6 +105,7 @@ const app = async () => {
   logger.log("Done running for: ", options.username);
 
   await sendMail({
+    username: options.username,
     receiver: MY_EMAIL_SIGNATURE,
     usersFollowed: instauto.dailyFollowedUsers(),
     usersUnfollowed: instauto.dailyUnfollowedUsers(),
