@@ -51,7 +51,6 @@ export class Database {
             logger.error(err);
             reject(err);
           } else {
-            console.log(finishedCount);
             if (finishedCount === 3) {
               resolve();
             }

@@ -65,8 +65,8 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
   async function checkReachedFollowedUserDayLimit() {
     if ((await db.getNumFollowedUsersThisTimeUnit(dayMs)) >= maxFollowsPerDay) {
-      logger.log("Have reached daily follow/unfollow limit, waiting 10 min");
-      await sleep(10 * 60 * 1000);
+      logger.log("Have reached daily follow/unfollow limit.");
+      // await sleep(10 * 60 * 1000);
     }
   }
 
@@ -74,15 +74,15 @@ export const Instauto = async (options: InstagramBotOptions) => {
     if (
       (await db.getNumFollowedUsersThisTimeUnit(hourMs)) >= maxFollowsPerHour
     ) {
-      logger.log("Have reached hourly follow rate limit, pausing 10 min");
-      await sleep(10 * 60 * 1000);
+      logger.log("Have reached hourly follow rate limit.");
+      // await sleep(10 * 60 * 1000);
     }
   }
 
   async function checkReachedLikedUserDayLimit() {
     if ((await db.getNumLikesThisTimeUnit(dayMs)) >= maxLikesPerDay) {
-      logger.log("Have reached daily like rate limit, pausing 10 min");
-      await sleep(10 * 60 * 1000);
+      logger.log("Have reached daily like rate limit.");
+      // await sleep(10 * 60 * 1000);
     }
   }
 
