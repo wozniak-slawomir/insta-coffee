@@ -3,6 +3,7 @@ import { APP_BASE_PATH } from "../const.ts";
 import sqlite3 from "npm:sqlite3";
 import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
 import { logger } from "../utils.ts";
+import fs from "fs-extra";
 
 export class Database {
   db: sqlite3.Database;
@@ -10,8 +11,15 @@ export class Database {
 
   constructor(username: string) {
     this.username = username;
-    const dbPath = join(APP_BASE_PATH, "data", this.username, "database.db");
-    this.db = new sqlite3.Database(dbPath);
+    const dbDir = join(APP_BASE_PATH, "data", this.username);
+    const dbPath = join(dbDir, "database.db");
+    fs.ensureDirSync(dbDir);
+    this.db = new sqlite3.Database(dbPath, (err) => {
+      if (err) {
+        logger.error("Error connecting to database", err);
+        throw new Error(err?.message ?? "Database connection error");
+      }
+    });
   }
 
   init() {
@@ -21,13 +29,13 @@ export class Database {
       let finishedCount = 0;
       this.db.run(
         "CREATE TABLE IF NOT EXISTS followed (username TEXT PRIMARY KEY, time INTEGER, failed INTEGER)",
-        (_db: sqlite3.Database, err: Error) => {
+        (_result: sqlite3.RunResult, err: Error) => {
+          finishedCount++;
           if (err) {
             logger.error("Error creating followed table");
             logger.error(err);
             reject(err);
           } else {
-            finishedCount++;
             if (finishedCount === 3) {
               resolve();
             }
@@ -36,14 +44,14 @@ export class Database {
       );
       this.db.run(
         "CREATE TABLE IF NOT EXISTS unfollowed (username TEXT PRIMARY KEY, time INTEGER, no_action_taken INTEGER)",
-        (_db: sqlite3.Database, err: Error) => {
+        (_result: sqlite3.RunResult, err: Error) => {
+          finishedCount++;
           if (err) {
             logger.error("Error creating unfollowed table");
             logger.error(err);
             reject(err);
           } else {
             console.log(finishedCount);
-            finishedCount++;
             if (finishedCount === 3) {
               resolve();
             }
@@ -52,13 +60,13 @@ export class Database {
       );
       this.db.run(
         "CREATE TABLE IF NOT EXISTS liked_photos (username TEXT, href TEXT PRIMARY KEY, time INTEGER)",
-        (_db: sqlite3.Database, err: Error) => {
+        (_result: sqlite3.RunResult, err: Error) => {
+          finishedCount++;
           if (err) {
             logger.error("Error creating liked_photos table");
             logger.error(err);
             reject(err);
           } else {
-            finishedCount++;
             if (finishedCount === 3) {
               resolve();
             }
