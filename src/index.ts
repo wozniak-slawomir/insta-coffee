@@ -62,6 +62,9 @@ export const Instauto = async (options: InstagramBotOptions) => {
   const page = await browser.newPage();
   const pageService = new PageService({ page, username: myUsername });
   const cookieService = new CookieService({ browser, username: myUsername });
+  const dailyFollowedUsers: string[] = [];
+  const dailyLikedPhotos: string[] = [];
+  const dailyUnfollowedUsers: string[] = [];
 
   async function checkReachedFollowedUserDayLimit() {
     if ((await db.getNumFollowedUsersThisTimeUnit(dayMs)) >= maxFollowsPerDay) {
@@ -249,6 +252,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       };
 
       await db.addPrevFollowedUser(entry);
+      dailyFollowedUsers.push(username);
 
       if (!elementHandle2) {
         logger.log("Button did not change state - Sleeping 1 min");
@@ -302,6 +306,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       }
 
       await db.addPrevUnfollowedUser(res);
+      dailyUnfollowedUsers.push(username);
     }
 
     await sleep(1000);
@@ -545,8 +550,14 @@ export const Instauto = async (options: InstagramBotOptions) => {
       );
       await page.exposeFunction(
         "instautoOnImageLiked",
-        async (href: string) =>
-          await db.addLikedPhoto({ username, href, time: new Date().getTime() })
+        async (href: string) => {
+          await db.addLikedPhoto({
+            username,
+            href,
+            time: new Date().getTime(),
+          });
+          dailyLikedPhotos.push(href);
+        }
       );
     } catch (err) {
       // Ignore already exists error
@@ -753,7 +764,6 @@ export const Instauto = async (options: InstagramBotOptions) => {
           likeImagesMax,
         });
 
-        await sleep(5 * 60 * 1000);
         await throttle();
       } catch (err) {
         logger.error(
@@ -796,6 +806,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
                 time: new Date().getTime(),
                 no_action_taken: 1,
               });
+              dailyUnfollowedUsers.push(username);
               await sleep(3000);
             } else {
               const { no_action_taken } = await unfollowUser(username);
@@ -1200,5 +1211,8 @@ export const Instauto = async (options: InstagramBotOptions) => {
     followUsersFollowers: processUsersFollowers,
     doesUserFollowMe,
     navigateToUserAndGetData,
+    dailyFollowedUsers: () => dailyFollowedUsers,
+    dailyUnfollowedUsers: () => dailyUnfollowedUsers,
+    dailyLikedPhotos: () => dailyLikedPhotos,
   };
 };

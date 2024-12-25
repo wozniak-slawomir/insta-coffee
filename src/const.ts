@@ -9,3 +9,7 @@ export const OPTIONS_DEFAULTS = {
   followUserRatioMin: 0.2,
   followUserRatioMax: 4.0,
 };
+
+export const MY_EMAIL_SIGNATURE = `Slawomir Wozniak <${Deno.env.get(
+  "MY_EMAIL"
+)}>`;

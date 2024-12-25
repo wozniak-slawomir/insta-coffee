@@ -3,7 +3,8 @@ import "@std/dotenv/load";
 import { Instauto } from "./index.ts";
 import { validateEnv, logger, sleep } from "./utils.ts";
 import schedule from "node-schedule";
-import { OPTIONS_DEFAULTS } from "./const.ts";
+import { OPTIONS_DEFAULTS, MY_EMAIL_SIGNATURE } from "./const.ts";
+import { sendMail } from "./services/mail.ts";
 
 validateEnv(Deno.env);
 
@@ -70,6 +71,13 @@ const app = async () => {
   logger.log("Starting bot for:", options.username);
   const instauto = await Instauto(options);
 
+  await sendMail({
+    receiver: MY_EMAIL_SIGNATURE,
+    usersFollowed: instauto.dailyFollowedUsers(),
+    usersUnfollowed: instauto.dailyUnfollowedUsers(),
+    postsLiked: instauto.dailyLikedPhotos(),
+  });
+
   // This can be used to unfollow people:
   // Will unfollow auto-followed AND manually followed accounts who are not following us back, after some time has passed
   // The time is specified by config option dontUnfollowUntilTimeElapsed
@@ -102,6 +110,13 @@ const app = async () => {
   await sleep(60 * 1000);
 
   logger.log("Done running for: ", options.username);
+
+  await sendMail({
+    receiver: MY_EMAIL_SIGNATURE,
+    usersFollowed: instauto.dailyFollowedUsers(),
+    usersUnfollowed: instauto.dailyUnfollowedUsers(),
+    postsLiked: instauto.dailyLikedPhotos(),
+  });
 };
 
 try {
