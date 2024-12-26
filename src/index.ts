@@ -2,9 +2,9 @@ import { InstagramBotOptions } from "./types.ts";
 import { assert } from "@std/assert";
 import UserAgent from "user-agents";
 import {
+  botTests,
   escapeXpathStr,
   logger,
-  rebrowserCheck,
   shuffleArray,
   sleep,
   sleepFixed,
@@ -55,13 +55,14 @@ export const Instauto = async (options: InstagramBotOptions) => {
     "Max follows per hour too low compared to max follows per day"
   );
 
+  const browser = await new Browser().init();
+  const page = await browser.newPage();
+  await botTests(page);
+
   let myUsername = myUsernameIn;
   const userDataCache = {};
   const db = new Database(myUsernameIn);
   await db.init();
-  const browser = await new Browser().init();
-  const page = await browser.newPage();
-  await rebrowserCheck(page);
   const pageService = new PageService({ page, username: myUsername });
   const cookieService = new CookieService({ browser, username: myUsername });
   const dailyFollowedUsers: string[] = [];

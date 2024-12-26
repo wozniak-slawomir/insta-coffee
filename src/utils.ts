@@ -82,12 +82,38 @@ export const rebrowserCheck = async (page: Page) => {
   const parsedResults = JSON.parse(testResults);
   const finalRating = parsedResults.reduce(
     // @ts-ignore will exist
-    (sum, { rating }) => sum + rating,
+    (sum, { rating }) => sum - rating,
     0
   );
-  if (finalRating > -3) {
-    logger.error("Bot detected, exiting");
+  if (finalRating < 3) {
+    logger.error("Rebrowser bot detected, exiting");
     throw new Error("Bot detected");
   }
-  logger.info("Bot check passed with results:", finalRating);
+  logger.info("Rebrowser bot check passed with results:", `${finalRating}/7`);
+};
+
+export const sannySoftCheck = async (page: Page) => {
+  await page.goto("https://bot.sannysoft.com/");
+  const [firstTable, secondTable] = await page.$$("table");
+  let resultCount = 0;
+
+  for (const table of [firstTable, secondTable]) {
+    const allTestsAmount = (await table.$$("tr")).length - 1;
+    const passedTestsAmount = (await table.$$("tr td.passed")).length;
+
+    resultCount += passedTestsAmount - (allTestsAmount - passedTestsAmount);
+  }
+
+  resultCount -= 1; // -1 for header
+
+  if (resultCount < 25) {
+    logger.error("Sannysoft bot detected, exiting");
+    throw new Error("Bot detected");
+  }
+  logger.info("Sannysoft bot check passed with results:", `${resultCount}/31`);
+};
+
+export const botTests = async (page: Page) => {
+  await rebrowserCheck(page);
+  await sannySoftCheck(page);
 };
