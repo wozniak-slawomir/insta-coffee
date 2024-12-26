@@ -1,5 +1,6 @@
 // https://stackoverflow.com/questions/14822153/escape-single-quote-in-xpath-with-nokogiri
 
+import { Page } from "puppeteer";
 import { INSTAGRAM_URL } from "./const.ts";
 import { EnvSchema } from "./types.ts";
 
@@ -59,3 +60,34 @@ export const sleep = (ms: number, deviation = 1) => {
 
 export const getUserPageUrl = (username: string) =>
   `${INSTAGRAM_URL}/${encodeURIComponent(username)}`;
+
+export const rebrowserCheck = async (page: Page) => {
+  await page.goto("https://bot-detector.rebrowser.net/");
+  // @ts-ignore will exist
+  await page.evaluate(() => window.dummyFn());
+  // @ts-ignore will exist
+  await page.evaluate(() => document.getElementById("detections-json"));
+  await page
+    .mainFrame()
+    // @ts-ignore will exist
+    .isolatedRealm()
+    // @ts-ignore will exist
+    .evaluate(() => document.getElementsByClassName("div"));
+  // @ts-ignore will exist
+  await page.evaluate(() => document.getElementsByClassName("div"));
+  const testResults = await page.evaluate(
+    (element) => element.value,
+    await page.$("#detections-json")
+  );
+  const parsedResults = JSON.parse(testResults);
+  const finalRating = parsedResults.reduce(
+    // @ts-ignore will exist
+    (sum, { rating }) => sum + rating,
+    0
+  );
+  if (finalRating > -3) {
+    logger.error("Bot detected, exiting");
+    throw new Error("Bot detected");
+  }
+  logger.info("Bot check passed with results:", finalRating);
+};

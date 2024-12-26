@@ -4,6 +4,7 @@ import UserAgent from "user-agents";
 import {
   escapeXpathStr,
   logger,
+  rebrowserCheck,
   shuffleArray,
   sleep,
   sleepFixed,
@@ -60,6 +61,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
   await db.init();
   const browser = await new Browser().init();
   const page = await browser.newPage();
+  await rebrowserCheck(page);
   const pageService = new PageService({ page, username: myUsername });
   const cookieService = new CookieService({ browser, username: myUsername });
   const dailyFollowedUsers: string[] = [];
@@ -541,6 +543,8 @@ export const Instauto = async (options: InstagramBotOptions) => {
       throw new Error("Invalid arguments");
 
     await navigateToUserAndGetData(username);
+
+    return;
 
     logger.log(`Liking ${likeImagesMin}-${likeImagesMax} user images`);
     try {

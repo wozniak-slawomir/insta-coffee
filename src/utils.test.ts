@@ -79,6 +79,7 @@ Deno.test(
     const env = new Map<string, string>();
     env.set("INSTAGRAM_USERNAME", "testuser");
     env.set("INSTAGRAM_PASSWORD", "testpassword");
+    env.set("CHROME_PATH", "test");
     env.set("USERS_TO_FOLLOW", JSON.stringify(["user1", "user2"]));
 
     validateEnv(env as unknown as Deno.Env);
@@ -91,13 +92,14 @@ Deno.test(
     const env = new Map<string, string>();
     env.set("INSTAGRAM_USERNAME", "testuser");
     env.set("INSTAGRAM_PASSWORD", "testpassword");
+    env.set("CHROME_PATH", "test");
     env.set("USERS_TO_FOLLOW", JSON.stringify(["user1", "user2"]));
 
     const warnSpy = spy(logger, "warn");
 
     validateEnv(env as unknown as Deno.Env);
 
-    assertSpyCalls(warnSpy, 7); // 7 optional keys missing
+    assertSpyCalls(warnSpy, 7); // optional keys missing
     warnSpy.restore();
   }
 );

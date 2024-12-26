@@ -70,6 +70,10 @@ export const EnvSchema = {
     type: Number,
     required: false,
   },
+  CHROME_PATH: {
+    type: String,
+    required: true,
+  },
 } as const;
 
 export type EnvSchemaKey = keyof typeof EnvSchema;
@@ -84,6 +88,7 @@ export type EnvValues = {
   FOLLOW_USER_RATIO_MAX?: number;
   DRY_RUN?: boolean;
   FOLLOWERS_BATCH_AMOUNT?: number;
+  CHROME_PATH: string;
 };
 
 export interface LikedPhoto {
