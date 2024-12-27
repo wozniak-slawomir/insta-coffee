@@ -1,13 +1,19 @@
-// https://stackoverflow.com/questions/14822153/escape-single-quote-in-xpath-with-nokogiri
-
 import { Page } from "puppeteer";
-import { INSTAGRAM_URL } from "./const.ts";
+import { INSTAGRAM_URL, LOGS_PATH } from "./const.ts";
 import { EnvSchema } from "./types.ts";
+import fs from "fs-extra";
+import { join } from "@std/path/join";
 
 // Optional: Custom logger with timestamps
-const log = (fn: keyof Console, ...args: any[]) =>
+const log = (fn: keyof Console, ...args: any[]) => {
+  fs.ensureFileSync(join(LOGS_PATH, "logs.log"));
+  fs.appendFileSync(
+    join(LOGS_PATH, "logs.log"),
+    `${new Date().toISOString()} ${args?.join(" ") ?? ""}\n`
+  );
   // @ts-ignore TODO
-  console[fn](new Date().toISOString(), ...args);
+  return console[fn](new Date().toISOString(), ...args);
+};
 export const logger = Object.fromEntries(
   ["log", "info", "debug", "error", "trace", "warn"].map(
     // @ts-ignore TODO
@@ -15,6 +21,7 @@ export const logger = Object.fromEntries(
   )
 );
 
+// https://stackoverflow.com/questions/14822153/escape-single-quote-in-xpath-with-nokogiri
 // example str: "That's mine", he said.
 export const escapeXpathStr = (str: string) => {
   const parts = str.split("'").map((token) => `'${token}'`);
