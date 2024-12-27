@@ -113,7 +113,21 @@ export const sannySoftCheck = async (page: Page) => {
   logger.info("Sannysoft bot check passed with results:", `${resultCount}/31`);
 };
 
+export const fingerprintBotCheck = async (page: Page) => {
+  await page.goto("https://fingerprint.com/products/bot-detection/");
+  await sleepFixed(3000);
+  const result = await page.$(
+    `::-p-text(${escapeXpathStr("You are not a bot")})`
+  );
+  if (!result) {
+    logger.error("Fingerprint bot detected, exiting");
+    throw new Error("Bot detected");
+  }
+  logger.info("Fingerprint bot check passed");
+};
+
 export const botTests = async (page: Page) => {
   await rebrowserCheck(page);
   await sannySoftCheck(page);
+  await fingerprintBotCheck(page);
 };
