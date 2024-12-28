@@ -15,17 +15,12 @@ export class CookieService {
 
   async tryLoadCookies() {
     try {
-      const cookiesPath = join(
-        APP_BASE_PATH,
-        "/data",
-        this.username,
-        "cookies.json"
-      );
+      const cookiesPath = join(APP_BASE_PATH, "/data", this.username, "cookies.json");
       const cookies = JSON.parse(await fs.readFile(cookiesPath));
       for (const cookie of cookies) {
         if (cookie.name !== "ig_lang") await this.#browser.setCookie(cookie);
       }
-    } catch (err) {
+    } catch (_err) {
       logger.error("No cookies found");
     }
   }
@@ -34,15 +29,10 @@ export class CookieService {
     try {
       logger.log("Saving cookies");
       const cookies = await this.#browser.cookies();
-      const cookiesPath = join(
-        APP_BASE_PATH,
-        "/data",
-        this.username,
-        "cookies.json"
-      );
+      const cookiesPath = join(APP_BASE_PATH, "/data", this.username, "cookies.json");
 
       await fs.outputFile(cookiesPath, JSON.stringify(cookies, null, 2));
-    } catch (err) {
+    } catch (_err) {
       logger.error("Failed to save cookies");
     }
   }
@@ -50,14 +40,9 @@ export class CookieService {
   async tryDeleteCookies() {
     try {
       logger.log("Deleting cookies");
-      const cookiesPath = join(
-        APP_BASE_PATH,
-        "/data",
-        this.username,
-        "cookies.json"
-      );
+      const cookiesPath = join(APP_BASE_PATH, "/data", this.username, "cookies.json");
       await fs.unlink(cookiesPath);
-    } catch (err) {
+    } catch (_err) {
       logger.error("No cookies to delete");
     }
   }
