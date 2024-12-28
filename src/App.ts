@@ -527,8 +527,8 @@ export class App {
         });
         dailyLikedPhotos.push(href);
       });
-    } catch (err) {
-      // Ignore already exists error
+    } catch (_err) {
+      logger.log("exposeFunction failed, continuing");
     }
 
       await page.evaluate(likeCurrentUserImagesPageCode, {
