@@ -442,8 +442,12 @@ export class App {
         }
       }
 
+      const foundClickable = findClickableParent(image);
+
+      if (!foundClickable) throw new Error("Like button not found");
+
       foundClickable.click();
-      window.instautoOnImageLiked(image.href);
+      globalThis.instautoOnImageLiked(image.href);
     }
 
     for (const image of images) {
@@ -465,11 +469,9 @@ export class App {
 
       if (!likeButtonChild) throw new Error("Like button not found (aria-label)");
 
-      const foundClickable = findClickableParent(likeButtonChild);
+      const foundClickable = findClickableParent(likeButtonChild as HTMLElement);
 
       if (!foundClickable) throw new Error("Like button not found");
-
-      const instautoLog2 = logger.log;
 
       // eslint-disable-next-line no-inner-declarations
 
@@ -496,7 +498,15 @@ export class App {
     }
     /* eslint-enable no-undef */
 
-  async function likeUserImages({ username, likeImagesMin, likeImagesMax } = {}) {
+  async function likeUserImages({
+    username,
+    likeImagesMin,
+    likeImagesMax,
+  }: {
+    username: string;
+    likeImagesMin: number;
+    likeImagesMax: number;
+  }) {
     (window as any).instautoSleep = sleep;
     if (!likeImagesMin || !likeImagesMax || likeImagesMax < likeImagesMin || likeImagesMin < 1)
       throw new Error("Invalid arguments");
@@ -508,7 +518,7 @@ export class App {
     logger.log(`Liking ${likeImagesMin}-${likeImagesMax} user images`);
     try {
       await page.exposeFunction("instautoSleep", sleep);
-      await page.exposeFunction("instautoLog", (...args) => console.log(...args));
+      await page.exposeFunction("instautoLog", (...args: any[]) => console.log(...args));
       await page.exposeFunction("instautoOnImageLiked", async (href: string) => {
         await db.addLikedPhoto({
           username,
@@ -528,7 +538,13 @@ export class App {
       });
     };
 
-  async function followUserRespectingRestrictions({ username, skipPrivate = false }) {
+  async function followUserRespectingRestrictions({
+    username,
+    skipPrivate = false,
+  }: {
+    username: string;
+    skipPrivate: boolean;
+  }) {
     if (await db.getPrevFollowedUser(username)) {
       logger.log("Skipping already followed user", username);
       return false;
@@ -584,7 +600,7 @@ export class App {
     if (
       shouldFollowUser !== null &&
       typeof shouldFollowUser === "function" &&
-      !shouldFollowUser({
+      !shouldFollowUser(
         username,
         isVerified,
         isBusinessAccount,
@@ -594,8 +610,8 @@ export class App {
         profilePicUrlHd,
         externalUrl,
         businessCategoryName,
-        categoryName,
-      }) === true
+        categoryName
+      ) === true
     ) {
       logger.log(`Custom follow logic returned false for ${username}, skipping`);
       return false;
@@ -610,8 +626,8 @@ export class App {
     };
 
   async function processUserFollowers(
-    username,
-    { maxFollowsPerUser = 5, enableLikeImages, likeImagesMin, likeImagesMax } = {}
+    username: string,
+    { maxFollowsPerUser = 5, enableLikeImages = false, likeImagesMin = 1, likeImagesMax = 2, skipPrivate = true } = {}
   ) {
     const enableFollow = maxFollowsPerUser > 0;
 
@@ -672,6 +688,14 @@ export class App {
     enableLikeImages = false,
     likeImagesMin = 1,
     likeImagesMax = 2,
+  }: {
+    usersToFollowFollowersOf: string[];
+    maxFollowsTotal?: number;
+    skipPrivate?: boolean;
+    enableFollow?: boolean;
+    enableLikeImages?: boolean;
+    likeImagesMin?: number;
+    likeImagesMax?: number;
   }) {
     // If maxFollowsTotal turns out to be lower than the user list size, slice off the user list
     const usersToFollowFollowersOfSliced = shuffleArray(usersToFollowFollowersOf).slice(0, maxFollowsTotal);
@@ -709,7 +733,11 @@ export class App {
       }
     };
 
-  async function safelyUnfollowUserList(usersToUnfollow, limit, condition = async (username: string) => await true) {
+  async function safelyUnfollowUserList(
+    usersToUnfollow: string[],
+    limit: number,
+    condition: (username: string) => Promise<boolean> = async () => await true
+  ) {
     logger.log("Unfollowing users, up to limit", limit);
 
       let i = 0; // Number of people processed
@@ -983,7 +1011,10 @@ export class App {
 
   try {
     // eslint-disable-next-line no-underscore-dangle
-    const detectedUsername = await page.evaluate(() => window._sharedData.config.viewer.username);
+    const detectedUsername = await page.evaluate(() => {
+      const sharedData: SharedData = (globalThis as unknown as { _sharedData: SharedData })._sharedData;
+      return sharedData.config.viewer.username;
+    });
     if (detectedUsername) myUsername = detectedUsername;
   } catch (err) {
     logger.error("Failed to detect username", err);
@@ -1020,7 +1051,9 @@ export class App {
       const { users } = JSON.parse(await foundResponse.text());
       if (users.length < 2) throw new Error("Unable to find user follows list");
       // console.log(users, myUserId);
-      return users.some((user) => String(user.pk) === String(myUserId) || user.username === myUsername); // If they follow us, we will show at the top of the list
+      return users.some(
+        (user: { pk: string; username: string }) => String(user.pk) === String(myUserId) || user.username === myUsername
+      ); // If they follow us, we will show at the top of the list
     } catch (err) {
       logger.error("Failed to check if user follows us", err);
       return undefined;
@@ -1092,7 +1125,11 @@ export class App {
       );
     }
 
-    return await safelyUnfollowUserList(followingUsersGenerator, limit, condition);
+    const followingUsers = [];
+    for await (const batch of followingUsersGenerator) {
+      followingUsers.push(...batch);
+    }
+    return await safelyUnfollowUserList(followingUsers, limit ?? 0, condition);
   }
 
     const listManuallyFollowedUsers = async () => {
@@ -1102,7 +1139,9 @@ export class App {
       });
 
     const followedUsers = await db.getPrevFollowedUsers();
-    return allFollowing.filter((u) => !followedUsers.find(u) && !excludeUsers.includes(u));
+    return allFollowing.filter(
+      (u) => !followedUsers.find((followedUser) => followedUser.username === u) && !excludeUsers.includes(u)
+    );
   }
 
     return {
