@@ -1,3 +1,4 @@
+/// <reference lib="deno.ns" />
 import { InstagramBotOptions } from "./types.ts";
 import { assert } from "@std/assert";
 import UserAgent from "user-agents";
@@ -9,6 +10,7 @@ import { Database } from "./services/db.ts";
 import { Browser } from "./services/browser.ts";
 import { FollowedUser } from "./types.ts";
 import { UnfollowedUser } from "./types.ts";
+import { SharedData } from "./types.ts";
 
 const botWorkShiftHours = 16;
 
@@ -53,7 +55,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
   await botTests(page);
 
   let myUsername = myUsernameIn;
-  const userDataCache = {};
+  const userDataCache: { [key: string]: any } = {};
   const db = new Database(myUsernameIn);
   await db.init();
   const pageService = new PageService({ page, username: myUsername });
@@ -469,8 +471,12 @@ export const Instauto = async (options: InstagramBotOptions) => {
         }
       }
 
+      const foundClickable = findClickableParent(image);
+
+      if (!foundClickable) throw new Error("Like button not found");
+
       foundClickable.click();
-      window.instautoOnImageLiked(image.href);
+      globalThis.instautoOnImageLiked(image.href);
     }
 
     for (const image of images) {
@@ -492,50 +498,54 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
       if (!likeButtonChild) throw new Error("Like button not found (aria-label)");
 
-      const foundClickable = findClickableParent(likeButtonChild);
+      const foundClickable = findClickableParent(likeButtonChild as HTMLElement);
 
       if (!foundClickable) throw new Error("Like button not found");
-
-      const instautoLog2 = logger.log;
 
       // eslint-disable-next-line no-inner-declarations
 
       if (!Deno.env.get("DRY_RUN")) {
-        likeImage();
+        likeImage(image);
       }
 
-      await window.instautoSleep(3000);
+      await globalThis.instautoSleep(3000);
 
       const closeButtonChild = document.querySelector('svg[aria-label="Close"]');
 
       if (!closeButtonChild) throw new Error("Close button not found (aria-label)");
 
-      const closeButton = findClickableParent(closeButtonChild);
+      const closeButton = findClickableParent(closeButtonChild as HTMLElement);
 
       if (!closeButton) throw new Error("Close button not found");
 
       closeButton.click();
 
-      await window.instautoSleep(5000);
+      await globalThis.instautoSleep(5000);
     }
 
-    instautoLog("Done liking images");
+    logger.log("Done liking images");
   }
   /* eslint-enable no-undef */
 
-  async function likeUserImages({ username, likeImagesMin, likeImagesMax } = {}) {
+  async function likeUserImages({
+    username,
+    likeImagesMin,
+    likeImagesMax,
+  }: {
+    username: string;
+    likeImagesMin: number;
+    likeImagesMax: number;
+  }) {
     (window as any).instautoSleep = sleep;
     if (!likeImagesMin || !likeImagesMax || likeImagesMax < likeImagesMin || likeImagesMin < 1)
       throw new Error("Invalid arguments");
 
     await navigateToUserAndGetData(username);
 
-    return;
-
     logger.log(`Liking ${likeImagesMin}-${likeImagesMax} user images`);
     try {
       await page.exposeFunction("instautoSleep", sleep);
-      await page.exposeFunction("instautoLog", (...args) => console.log(...args));
+      await page.exposeFunction("instautoLog", (...args: any[]) => console.log(...args));
       await page.exposeFunction("instautoOnImageLiked", async (href: string) => {
         await db.addLikedPhoto({
           username,
@@ -548,14 +558,33 @@ export const Instauto = async (options: InstagramBotOptions) => {
       // Ignore already exists error
     }
 
-    await page.evaluate(likeCurrentUserImagesPageCode, {
-      likeImagesMin,
-      likeImagesMax,
-      shouldLikeMedia,
-    });
+    await page.evaluate(
+      ({ likeImagesMin, likeImagesMax, shouldLikeMedia }) =>
+        likeCurrentUserImagesPageCode({
+          likeImagesMin,
+          likeImagesMax,
+          shouldLikeMedia:
+            (shouldLikeMedia as unknown as (media: {
+              mediaType: string;
+              mediaDesc: string;
+              src: string;
+              alt?: string;
+              poster?: string;
+            }) => boolean) || (() => true),
+        }),
+      { likeImagesMin, likeImagesMax, shouldLikeMedia }
+    );
+
+    return;
   }
 
-  async function followUserRespectingRestrictions({ username, skipPrivate = false }) {
+  async function followUserRespectingRestrictions({
+    username,
+    skipPrivate = false,
+  }: {
+    username: string;
+    skipPrivate: boolean;
+  }) {
     if (await db.getPrevFollowedUser(username)) {
       logger.log("Skipping already followed user", username);
       return false;
@@ -611,7 +640,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
     if (
       shouldFollowUser !== null &&
       typeof shouldFollowUser === "function" &&
-      !shouldFollowUser({
+      !shouldFollowUser(
         username,
         isVerified,
         isBusinessAccount,
@@ -621,8 +650,8 @@ export const Instauto = async (options: InstagramBotOptions) => {
         profilePicUrlHd,
         externalUrl,
         businessCategoryName,
-        categoryName,
-      }) === true
+        categoryName
+      ) === true
     ) {
       logger.log(`Custom follow logic returned false for ${username}, skipping`);
       return false;
@@ -637,8 +666,8 @@ export const Instauto = async (options: InstagramBotOptions) => {
   }
 
   async function processUserFollowers(
-    username,
-    { maxFollowsPerUser = 5, enableLikeImages, likeImagesMin, likeImagesMax } = {}
+    username: string,
+    { maxFollowsPerUser = 5, enableLikeImages = false, likeImagesMin = 1, likeImagesMax = 2, skipPrivate = true } = {}
   ) {
     const enableFollow = maxFollowsPerUser > 0;
 
@@ -670,6 +699,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
         if (enableFollow)
           didActuallyFollow = await followUserRespectingRestrictions({
             username: follower,
+            skipPrivate,
           });
         if (didActuallyFollow) numFollowedForThisUser += 1;
 
@@ -699,6 +729,14 @@ export const Instauto = async (options: InstagramBotOptions) => {
     enableLikeImages = false,
     likeImagesMin = 1,
     likeImagesMax = 2,
+  }: {
+    usersToFollowFollowersOf: string[];
+    maxFollowsTotal?: number;
+    skipPrivate?: boolean;
+    enableFollow?: boolean;
+    enableLikeImages?: boolean;
+    likeImagesMin?: number;
+    likeImagesMax?: number;
   }) {
     // If maxFollowsTotal turns out to be lower than the user list size, slice off the user list
     const usersToFollowFollowersOfSliced = shuffleArray(usersToFollowFollowersOf).slice(0, maxFollowsTotal);
@@ -732,7 +770,11 @@ export const Instauto = async (options: InstagramBotOptions) => {
     }
   }
 
-  async function safelyUnfollowUserList(usersToUnfollow, limit, condition = async (username: string) => await true) {
+  async function safelyUnfollowUserList(
+    usersToUnfollow: string[],
+    limit: number,
+    condition: (username: string) => Promise<boolean> = async () => await true
+  ) {
     logger.log("Unfollowing users, up to limit", limit);
 
     let i = 0; // Number of people processed
@@ -794,7 +836,15 @@ export const Instauto = async (options: InstagramBotOptions) => {
     return j;
   }
 
-  async function safelyFollowUserList({ users, skipPrivate, limit }) {
+  async function safelyFollowUserList({
+    users,
+    skipPrivate,
+    limit,
+  }: {
+    users: string[];
+    skipPrivate: boolean;
+    limit: number;
+  }) {
     logger.log("Following users, up to limit", limit);
 
     for (const username of users) {
@@ -847,7 +897,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
       // https://stackoverflow.com/questions/45864516/how-to-select-an-option-from-dropdown-select
       const alreadyEnglish = await page.evaluate(
-        (selectElem, short2) => {
+        (selectElem) => {
           if (selectElem.selected) return true; // already selected?
           selectElem.selected = true;
           // eslint-disable-next-line no-undef
@@ -912,7 +962,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
     try {
       await page.click('a[href="/accounts/login/?source=auth_switcher"]');
       await sleep(1000);
-    } catch (err) {
+    } catch (_err) {
       logger.info("No login page button, assuming we are on login form");
     }
 
@@ -984,7 +1034,10 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
   try {
     // eslint-disable-next-line no-underscore-dangle
-    const detectedUsername = await page.evaluate(() => window._sharedData.config.viewer.username);
+    const detectedUsername = await page.evaluate(() => {
+      const sharedData: SharedData = (globalThis as unknown as { _sharedData: SharedData })._sharedData;
+      return sharedData.config.viewer.username;
+    });
     if (detectedUsername) myUsername = detectedUsername;
   } catch (err) {
     logger.error("Failed to detect username", err);
@@ -1021,14 +1074,16 @@ export const Instauto = async (options: InstagramBotOptions) => {
       const { users } = JSON.parse(await foundResponse.text());
       if (users.length < 2) throw new Error("Unable to find user follows list");
       // console.log(users, myUserId);
-      return users.some((user) => String(user.pk) === String(myUserId) || user.username === myUsername); // If they follow us, we will show at the top of the list
+      return users.some(
+        (user: { pk: string; username: string }) => String(user.pk) === String(myUserId) || user.username === myUsername
+      ); // If they follow us, we will show at the top of the list
     } catch (err) {
       logger.error("Failed to check if user follows us", err);
       return undefined;
     }
   }
 
-  async function unfollowNonMutualFollowers({ limit } = {}) {
+  async function unfollowNonMutualFollowers({ limit = 0 } = {}) {
     logger.log(`Unfollowing non-mutual followers (limit ${limit})...`);
 
     /* const allFollowers = await getFollowersOrFollowing({
@@ -1053,10 +1108,14 @@ export const Instauto = async (options: InstagramBotOptions) => {
       return followsMe === false;
     }
 
-    return safelyUnfollowUserList(allFollowingGenerator, limit, condition);
+    const allFollowing = [];
+    for await (const batch of allFollowingGenerator) {
+      allFollowing.push(...batch);
+    }
+    return safelyUnfollowUserList(allFollowing, limit, condition);
   }
 
-  async function unfollowAllUnknown({ limit } = {}) {
+  async function unfollowAllUnknown({ limit = 0 } = {}) {
     logger.log("Unfollowing all except excludes and auto followed");
 
     const unfollowUsersGenerator = getFollowersOrFollowingGenerator({
@@ -1070,10 +1129,14 @@ export const Instauto = async (options: InstagramBotOptions) => {
       return true;
     }
 
-    return safelyUnfollowUserList(unfollowUsersGenerator, limit, condition);
+    const unfollowUsers = [];
+    for await (const batch of unfollowUsersGenerator) {
+      unfollowUsers.push(...batch);
+    }
+    return safelyUnfollowUserList(unfollowUsers, limit, condition);
   }
 
-  async function unfollowOldFollowed({ ageInDays, limit } = {}) {
+  async function unfollowOldFollowed({ ageInDays, limit }: { ageInDays: number; limit?: number } = { ageInDays: 0 }) {
     assert(ageInDays);
 
     logger.log(
@@ -1093,7 +1156,11 @@ export const Instauto = async (options: InstagramBotOptions) => {
       );
     }
 
-    return await safelyUnfollowUserList(followingUsersGenerator, limit, condition);
+    const followingUsers = [];
+    for await (const batch of followingUsersGenerator) {
+      followingUsers.push(...batch);
+    }
+    return await safelyUnfollowUserList(followingUsers, limit ?? 0, condition);
   }
 
   async function listManuallyFollowedUsers() {
@@ -1103,7 +1170,9 @@ export const Instauto = async (options: InstagramBotOptions) => {
     });
 
     const followedUsers = await db.getPrevFollowedUsers();
-    return allFollowing.filter((u) => !followedUsers.find(u) && !excludeUsers.includes(u));
+    return allFollowing.filter(
+      (u) => !followedUsers.find((followedUser) => followedUser.username === u) && !excludeUsers.includes(u)
+    );
   }
 
   return {
