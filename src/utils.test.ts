@@ -8,6 +8,18 @@ import {
   sleepFixed,
   sleep,
 } from "./utils.ts";
+import { EnvSchema } from "./types.ts";
+
+const requiredEnvKeys = Object.entries(EnvSchema)
+  .filter(([, value]) => value.required)
+  .map(([key]) => key);
+
+const setRequiredEnv = (env: Map<string, string>) => {
+  requiredEnvKeys.forEach((key) => env.set(key, "test"));
+};
+
+const amountOfOptionalEnvKeys =
+  Object.keys(EnvSchema).length - requiredEnvKeys.length;
 
 Deno.test("escapeXpathStr should escape single quotes in XPath string", () => {
   const input = "That's mine";
@@ -55,20 +67,22 @@ Deno.test(
   "validateEnv should throw an error for missing required ENV keys",
   () => {
     const env = new Map<string, string>();
-    env.set("INSTAGRAM_USERNAME", "testuser");
-    // Missing INSTAGRAM_PASSWORD and USERS_TO_FOLLOW
+    setRequiredEnv(env);
+    env.delete("MY_EMAIL");
 
     assertThrows(
       () => validateEnv(env as unknown as Deno.Env),
       Error,
-      "Missing required ENV key: INSTAGRAM_PASSWORD. Did you fill the .env file?"
+      "Missing required ENV key: MY_EMAIL. Did you fill the .env file?"
     );
 
-    env.set("INSTAGRAM_PASSWORD", "testpassword");
+    env.set("MY_EMAIL", "testmail@ad.com");
+    env.delete("CHROME_PATH");
+
     assertThrows(
       () => validateEnv(env as unknown as Deno.Env),
       Error,
-      "Missing required ENV key: USERS_TO_FOLLOW. Did you fill the .env file?"
+      "Missing required ENV key: CHROME_PATH. Did you fill the .env file?"
     );
   }
 );
@@ -77,10 +91,7 @@ Deno.test(
   "validateEnv should not throw an error if all required ENV keys are present",
   () => {
     const env = new Map<string, string>();
-    env.set("INSTAGRAM_USERNAME", "testuser");
-    env.set("INSTAGRAM_PASSWORD", "testpassword");
-    env.set("CHROME_PATH", "test");
-    env.set("USERS_TO_FOLLOW", JSON.stringify(["user1", "user2"]));
+    setRequiredEnv(env);
 
     validateEnv(env as unknown as Deno.Env);
   }
@@ -90,16 +101,13 @@ Deno.test(
   "validateEnv should log a warning for missing optional ENV keys",
   () => {
     const env = new Map<string, string>();
-    env.set("INSTAGRAM_USERNAME", "testuser");
-    env.set("INSTAGRAM_PASSWORD", "testpassword");
-    env.set("CHROME_PATH", "test");
-    env.set("USERS_TO_FOLLOW", JSON.stringify(["user1", "user2"]));
+    setRequiredEnv(env);
 
     const warnSpy = spy(logger, "warn");
 
     validateEnv(env as unknown as Deno.Env);
 
-    assertSpyCalls(warnSpy, 7); // optional keys missing
+    assertSpyCalls(warnSpy, amountOfOptionalEnvKeys); // optional keys missing
     warnSpy.restore();
   }
 );

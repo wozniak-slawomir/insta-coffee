@@ -2,13 +2,13 @@ export interface InstagramBotOptions {
   username: string;
   password: string;
   enableCookies?: boolean;
+  followersBatchAmount: number;
 
   randomizeUserAgent?: boolean;
   userAgent?: string;
 
   maxFollowsPerHour: number;
   maxFollowsPerDay: number;
-
   maxLikesPerDay?: number;
 
   followUserRatioMin: number;
@@ -27,48 +27,29 @@ export interface InstagramBotOptions {
   dontUnfollowUntilTimeElapsed?: number;
 
   excludeUsers?: string[];
+  usersToFollow: string[];
 }
 
 export const EnvSchema = {
-  INSTAGRAM_USERNAME: {
-    type: String,
-    required: true,
-  },
-  INSTAGRAM_PASSWORD: {
-    type: String,
-    required: true,
-  },
-  MAX_FOLLOWS_PER_HOUR: {
-    type: Number,
-    required: false,
-  },
-  MAX_FOLLOWS_PER_DAY: {
-    type: Number,
-    required: false,
-  },
-  MAX_LIKES_PER_DAY: {
-    type: Number,
-    required: false,
-  },
-  FOLLOW_USER_RATIO_MIN: {
-    type: Number,
-    required: false,
-  },
-  FOLLOW_USER_RATIO_MAX: {
-    type: Number,
-    required: false,
-  },
-  USERS_TO_FOLLOW: {
-    type: Array,
-    required: true,
-  },
   DRY_RUN: {
     type: Boolean,
     required: false,
   },
-  FOLLOWERS_BATCH_AMOUNT: {
-    type: Number,
-    required: false,
+  MY_EMAIL: {
+    type: String,
+    required: true,
+  },
+  MAIL_HOST: {
+    type: String,
+    required: true,
+  },
+  MAIL_PASSWORD: {
+    type: String,
+    required: true,
+  },
+  SENDER_EMAIL: {
+    type: String,
+    required: true,
   },
   CHROME_PATH: {
     type: String,
@@ -78,16 +59,11 @@ export const EnvSchema = {
 
 export type EnvSchemaKey = keyof typeof EnvSchema;
 export type EnvValues = {
-  INSTAGRAM_USERNAME: string;
-  INSTAGRAM_PASSWORD: string;
-  USERS_TO_FOLLOW: string[];
-  MAX_FOLLOWS_PER_HOUR?: number;
-  MAX_FOLLOWS_PER_DAY?: number;
-  MAX_LIKES_PER_DAY?: number;
-  FOLLOW_USER_RATIO_MIN?: number;
-  FOLLOW_USER_RATIO_MAX?: number;
   DRY_RUN?: boolean;
-  FOLLOWERS_BATCH_AMOUNT?: number;
+  MY_EMAIL: string;
+  MAIL_HOST: string;
+  MAIL_PASSWORD: string;
+  SENDER_EMAIL: string;
   CHROME_PATH: string;
 };
 
