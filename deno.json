@@ -24,7 +24,7 @@
   "compilerOptions": {
     "experimentalDecorators": true,
     "types": ["reflect-metadata"],
-    "emitDecoratorMetadata": true,
-    "strictPropertyInitialization": false
+    "strictPropertyInitialization": false,
+    "lib": ["dom", "esnext"]
   }
 }
