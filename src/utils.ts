@@ -122,8 +122,7 @@ export const sannySoftCheck = async (page: Page) => {
 
 export const fingerprintBotCheck = async (page: Page) => {
   await page.goto("https://fingerprint.com/products/bot-detection/");
-  await sleepFixed(3000);
-  const result = await page.$(
+  const result = await page.waitForSelector(
     `::-p-text(${escapeXpathStr("You are not a bot")})`
   );
   if (!result) {
