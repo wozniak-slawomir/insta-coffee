@@ -3,15 +3,6 @@ services:
     build:
       context: ./
       dockerfile: ./Dockerfile
-    environment:
-      - INSTAGRAM_USERNAME=${INSTAGRAM_USERNAME}
-      - INSTAGRAM_PASSWORD=${INSTAGRAM_PASSWORD}
-      - MAX_FOLLOWS_PER_HOUR=${MAX_FOLLOWS_PER_HOUR}
-      - MAX_FOLLOWS_PER_DAY=${MAX_FOLLOWS_PER_DAY}
-      - MAX_LIKES_PER_DAY=${MAX_LIKES_PER_DAY}
-      - FOLLOW_USER_RATIO_MIN=${FOLLOW_USER_RATIO_MIN}
-      - FOLLOW_USER_RATIO_MAX=${FOLLOW_USER_RATIO_MAX}
-      - USERS_TO_FOLLOW=${USERS_TO_FOLLOW}
     deploy:
       resources:
         limits:
