@@ -92,15 +92,14 @@ export class App {
             q = q.split("]]]")[0];
             q = JSON.parse(q);
             // eslint-disable-next-line no-underscore-dangle
-            let parsedQ = JSON.parse(q);
-            q = parsedQ.data.__bbox.result.response;
+            q = q.data.__bbox.result.response;
             q = q.replace(/\\/g, "");
-            parsedQ = JSON.parse(q);
-            return parsedQ.data.user;
+            q = JSON.parse(q);
+            return q.data.user;
           }
         }
       } catch (err) {
-        if (err instanceof Error) logger.warn(`Unable to get user data from page (${err.name}) - This is normal`);
+        logger.warn(`Unable to get user data from page (${err.name}) - This is normal`);
       }
       return undefined;
     }
@@ -113,7 +112,7 @@ export class App {
         logger.log("Unable to intercept request, will send manually");
         try {
           await page.evaluate(async (username2) => {
-            const response = await globalThis.fetch(
+            const response = await window.fetch(
               `https://i.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(
                 username2.toLowerCase()
               )}`,
@@ -180,7 +179,7 @@ export class App {
       return undefined;
     };
 
-  async function followUser(username: string) {
+  async function followUser(username) {
     await navigateToUserAndGetData(username);
     const elementHandle = await pageService.findFollowButton();
 
@@ -274,15 +273,7 @@ export class App {
       return res;
     };
 
-  async function* graphqlQueryUsers({
-    queryHash,
-    getResponseProp,
-    graphqlVariables: graphqlVariablesIn,
-  }: {
-    queryHash: string;
-    getResponseProp: (json: any) => any;
-    graphqlVariables: any;
-  }) {
+  async function* graphqlQueryUsers({ queryHash, getResponseProp, graphqlVariables: graphqlVariablesIn }) {
     const graphqlUrl = `${INSTAGRAM_URL}/graphql/query/?query_hash=${queryHash}`;
 
       const graphqlVariables = {
@@ -290,7 +281,7 @@ export class App {
         ...graphqlVariablesIn,
       };
 
-    const outUsers: string[] = [];
+    const outUsers = [];
 
       let hasNextPage = true;
       let i = 0;
@@ -307,8 +298,8 @@ export class App {
         const pageInfo = subProp.page_info;
         const { edges } = subProp;
 
-      const ret: string[] = [];
-      edges.forEach((e: { node: { username: string } }) => ret.push(e.node.username));
+      const ret = [];
+      edges.forEach((e) => ret.push(e.node.username));
 
         graphqlVariables.after = pageInfo.end_cursor;
         hasNextPage = pageInfo.has_next_page;
@@ -325,13 +316,7 @@ export class App {
       return outUsers;
     }.bind(this);
 
-  function getFollowersOrFollowingGenerator({
-    userId,
-    getFollowers = false,
-  }: {
-    userId: string;
-    getFollowers: boolean;
-  }) {
+  function getFollowersOrFollowingGenerator({ userId, getFollowers = false }) {
     return graphqlQueryUsers({
       getResponseProp: (json) => json.data.user[getFollowers ? "edge_followed_by" : "edge_follow"],
       graphqlVariables: { id: userId },
@@ -339,8 +324,8 @@ export class App {
     });
   }
 
-  async function getFollowersOrFollowing({ userId, getFollowers = false }: { userId: string; getFollowers: boolean }) {
-    let users: string[] = [];
+  async function getFollowersOrFollowing({ userId, getFollowers = false }) {
+    let users = [];
     for await (const usersBatch of getFollowersOrFollowingGenerator({
       userId,
       getFollowers,
@@ -350,7 +335,7 @@ export class App {
     return users;
   }
 
-  function getUsersWhoLikedContent({ contentId }: { contentId: string }) {
+  function getUsersWhoLikedContent({ contentId }) {
     return graphqlQueryUsers({
       getResponseProp: (json) => json.data.shortcode_media.edge_liked_by,
       graphqlVariables: {
@@ -362,98 +347,26 @@ export class App {
   }
 
   /* eslint-disable no-undef */
-  async function likeCurrentUserImagesPageCode({
-    likeImagesMin,
-    likeImagesMax,
-    shouldLikeMedia: shouldLikeMediaIn,
-  }: {
-    likeImagesMin: number;
-    likeImagesMax: number;
-    shouldLikeMedia: (media: {
-      mediaType: string;
-      mediaDesc: string;
-      src: string;
-      alt?: string;
-      poster?: string;
-    }) => boolean;
-  }) {
-    const allImages = Array.from(document.getElementsByTagName("a")).filter((el) =>
-      /instagram.com\/p\//.test((el as HTMLAnchorElement).href)
-    );
+  async function likeCurrentUserImagesPageCode({ likeImagesMin, likeImagesMax, shouldLikeMedia: shouldLikeMediaIn }) {
+    const allImages = Array.from(document.getElementsByTagName("a")).filter((el) => /instagram.com\/p\//.test(el.href));
 
       const imagesShuffled = shuffleArray(allImages);
 
     const numImagesToLike = Math.floor(Math.random() * (likeImagesMax + 1 - likeImagesMin) + likeImagesMin);
 
-    logger.log(`Liking ${numImagesToLike} image(s)`);
+    instautoLog(`Liking ${numImagesToLike} image(s)`);
 
       const images = imagesShuffled.slice(0, numImagesToLike);
 
     if (images.length < 1) {
-      logger.log("No images to like");
+      instautoLog("No images to like");
       return;
     }
 
-    function findClickableParent(el: HTMLElement) {
-      let elAt = el;
-      while (elAt) {
-        if (typeof elAt.click === "function") {
-          return elAt;
-        }
-        elAt = elAt.parentElement as HTMLElement;
-      }
-      return undefined;
-    }
-
-    function likeImage(image: HTMLAnchorElement) {
-      if (shouldLikeMediaIn !== null && typeof shouldLikeMediaIn === "function") {
-        const dialog = document.querySelector("*[role=dialog]");
-        const presentation = dialog?.querySelector("article[role=presentation]");
-        const img = presentation?.querySelector('img[alt^="Photo by "]');
-        const video = presentation?.querySelector('video[type="video/mp4"]');
-        const mediaDesc = presentation?.querySelector("[role=menuitem] h2 ~ div")?.textContent || "";
-        let mediaType;
-        let src;
-        let alt;
-        let poster;
-        if (img) {
-          mediaType = "image";
-          ({ src } = img as HTMLImageElement);
-          ({ alt } = img as HTMLImageElement);
-        } else if (video) {
-          mediaType = "video";
-          ({ poster } = video as HTMLVideoElement);
-          ({ src } = video as HTMLVideoElement);
-        } else {
-          logger.log("Could not determin mediaType");
-        }
-
-        if (
-          !shouldLikeMediaIn({
-            mediaType: mediaType || "",
-            mediaDesc: mediaDesc || "",
-            src: src || "",
-            alt: alt || "",
-            poster: poster || "",
-          })
-        ) {
-          logger.log(`shouldLikeMedia returned false for ${image.href}, skipping`);
-          return;
-        }
-      }
-
-      const foundClickable = findClickableParent(image);
-
-      if (!foundClickable) throw new Error("Like button not found");
-
-      foundClickable.click();
-      globalThis.instautoOnImageLiked(image.href);
-    }
-
     for (const image of images) {
-      (image as HTMLElement).click();
+      image.click();
 
-      await globalThis.instautoSleep(3000);
+      await window.instautoSleep(3000);
 
       const dialog = document.querySelector("*[role=dialog]");
 
@@ -469,11 +382,56 @@ export class App {
 
       if (!likeButtonChild) throw new Error("Like button not found (aria-label)");
 
-      const foundClickable = findClickableParent(likeButtonChild as HTMLElement);
+      // eslint-disable-next-line no-inner-declarations
+      function findClickableParent(el) {
+        let elAt = el;
+        while (elAt) {
+          if (elAt.click) {
+            return elAt;
+          }
+          elAt = elAt.parentElement;
+        }
+        return undefined;
+      }
+
+      const foundClickable = findClickableParent(likeButtonChild);
 
       if (!foundClickable) throw new Error("Like button not found");
 
+      const instautoLog2 = instautoLog;
+
       // eslint-disable-next-line no-inner-declarations
+      function likeImage() {
+        if (shouldLikeMediaIn !== null && typeof shouldLikeMediaIn === "function") {
+          const presentation = dialog.querySelector("article[role=presentation]");
+          const img = presentation.querySelector('img[alt^="Photo by "]');
+          const video = presentation.querySelector('video[type="video/mp4"]');
+          const mediaDesc = presentation.querySelector("[role=menuitem] h2 ~ div").textContent;
+          let mediaType;
+          let src;
+          let alt;
+          let poster;
+          if (img) {
+            mediaType = "image";
+            ({ src } = img);
+            ({ alt } = img);
+          } else if (video) {
+            mediaType = "video";
+            ({ poster } = video);
+            ({ src } = video);
+          } else {
+            instautoLog2("Could not determin mediaType");
+          }
+
+          if (!shouldLikeMediaIn({ mediaType, mediaDesc, src, alt, poster })) {
+            instautoLog2(`shouldLikeMedia returned false for ${image.href}, skipping`);
+            return;
+          }
+        }
+
+        foundClickable.click();
+        window.instautoOnImageLiked(image.href);
+      }
 
         if (!Deno.env.get("DRY_RUN")) {
           likeImage();
@@ -498,16 +456,7 @@ export class App {
     }
     /* eslint-enable no-undef */
 
-  async function likeUserImages({
-    username,
-    likeImagesMin,
-    likeImagesMax,
-  }: {
-    username: string;
-    likeImagesMin: number;
-    likeImagesMax: number;
-  }) {
-    (window as any).instautoSleep = sleep;
+  async function likeUserImages({ username, likeImagesMin, likeImagesMax } = {}) {
     if (!likeImagesMin || !likeImagesMax || likeImagesMax < likeImagesMin || likeImagesMin < 1)
       throw new Error("Invalid arguments");
 
@@ -518,7 +467,7 @@ export class App {
     logger.log(`Liking ${likeImagesMin}-${likeImagesMax} user images`);
     try {
       await page.exposeFunction("instautoSleep", sleep);
-      await page.exposeFunction("instautoLog", (...args: any[]) => console.log(...args));
+      await page.exposeFunction("instautoLog", (...args) => console.log(...args));
       await page.exposeFunction("instautoOnImageLiked", async (href: string) => {
         await db.addLikedPhoto({
           username,
@@ -527,8 +476,8 @@ export class App {
         });
         dailyLikedPhotos.push(href);
       });
-    } catch (_err) {
-      logger.log("exposeFunction failed, continuing");
+    } catch (err) {
+      // Ignore already exists error
     }
 
       await page.evaluate(likeCurrentUserImagesPageCode, {
@@ -538,13 +487,7 @@ export class App {
       });
     };
 
-  async function followUserRespectingRestrictions({
-    username,
-    skipPrivate = false,
-  }: {
-    username: string;
-    skipPrivate: boolean;
-  }) {
+  async function followUserRespectingRestrictions({ username, skipPrivate = false }) {
     if (await db.getPrevFollowedUser(username)) {
       logger.log("Skipping already followed user", username);
       return false;
@@ -626,8 +569,8 @@ export class App {
     };
 
   async function processUserFollowers(
-    username: string,
-    { maxFollowsPerUser = 5, enableLikeImages = false, likeImagesMin = 1, likeImagesMax = 2, skipPrivate = true } = {}
+    username,
+    { maxFollowsPerUser = 5, enableLikeImages, likeImagesMin, likeImagesMax } = {}
   ) {
     const enableFollow = maxFollowsPerUser > 0;
 
@@ -733,11 +676,7 @@ export class App {
       }
     };
 
-  async function safelyUnfollowUserList(
-    usersToUnfollow: string[],
-    limit: number,
-    condition: (username: string) => Promise<boolean> = async () => await true
-  ) {
+  async function safelyUnfollowUserList(usersToUnfollow, limit, condition = async (username: string) => await true) {
     logger.log("Unfollowing users, up to limit", limit);
 
       let i = 0; // Number of people processed
@@ -1011,10 +950,7 @@ export class App {
 
   try {
     // eslint-disable-next-line no-underscore-dangle
-    const detectedUsername = await page.evaluate(() => {
-      const sharedData: SharedData = (globalThis as unknown as { _sharedData: SharedData })._sharedData;
-      return sharedData.config.viewer.username;
-    });
+    const detectedUsername = await page.evaluate(() => window._sharedData.config.viewer.username);
     if (detectedUsername) myUsername = detectedUsername;
   } catch (err) {
     logger.error("Failed to detect username", err);
@@ -1051,9 +987,7 @@ export class App {
       const { users } = JSON.parse(await foundResponse.text());
       if (users.length < 2) throw new Error("Unable to find user follows list");
       // console.log(users, myUserId);
-      return users.some(
-        (user: { pk: string; username: string }) => String(user.pk) === String(myUserId) || user.username === myUsername
-      ); // If they follow us, we will show at the top of the list
+      return users.some((user) => String(user.pk) === String(myUserId) || user.username === myUsername); // If they follow us, we will show at the top of the list
     } catch (err) {
       logger.error("Failed to check if user follows us", err);
       return undefined;
@@ -1125,11 +1059,7 @@ export class App {
       );
     }
 
-    const followingUsers = [];
-    for await (const batch of followingUsersGenerator) {
-      followingUsers.push(...batch);
-    }
-    return await safelyUnfollowUserList(followingUsers, limit ?? 0, condition);
+    return await safelyUnfollowUserList(followingUsersGenerator, limit, condition);
   }
 
     const listManuallyFollowedUsers = async () => {
@@ -1139,9 +1069,7 @@ export class App {
       });
 
     const followedUsers = await db.getPrevFollowedUsers();
-    return allFollowing.filter(
-      (u) => !followedUsers.find((followedUser) => followedUser.username === u) && !excludeUsers.includes(u)
-    );
+    return allFollowing.filter((u) => !followedUsers.find(u) && !excludeUsers.includes(u));
   }
 
     return {
