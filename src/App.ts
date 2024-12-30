@@ -423,15 +423,50 @@ export class App {
             instautoLog2("Could not determin mediaType");
           }
 
-          if (!shouldLikeMediaIn({ mediaType, mediaDesc, src, alt, poster })) {
-            instautoLog2(`shouldLikeMedia returned false for ${image.href}, skipping`);
-            return;
-          }
+        if (
+          !shouldLikeMediaIn({
+            mediaType: mediaType || "",
+            mediaDesc: mediaDesc || "",
+            src: src || "",
+            alt: alt || "",
+            poster: poster || "",
+          })
+        ) {
+          logger.log(`shouldLikeMedia returned false for ${image.href}, skipping`);
+          return;
         }
-
-        foundClickable.click();
-        window.instautoOnImageLiked(image.href);
       }
+
+      foundClickable.click();
+      window.instautoOnImageLiked(image.href);
+    }
+
+    for (const image of images) {
+      (image as HTMLElement).click();
+
+      await globalThis.instautoSleep(3000);
+
+      const dialog = document.querySelector("*[role=dialog]");
+
+      if (!dialog) throw new Error("Dialog not found");
+
+      const section = Array.from(dialog.querySelectorAll("section")).find(
+        (s) => s.querySelectorAll('*[aria-label="Like"]')[0] && s.querySelectorAll('*[aria-label="Comment"]')[0]
+      );
+
+      if (!section) throw new Error("Like button section not found");
+
+      const likeButtonChild = section.querySelectorAll('*[aria-label="Like"]')[0];
+
+      if (!likeButtonChild) throw new Error("Like button not found (aria-label)");
+
+      const foundClickable = findClickableParent(likeButtonChild);
+
+      if (!foundClickable) throw new Error("Like button not found");
+
+      const instautoLog2 = logger.log;
+
+      // eslint-disable-next-line no-inner-declarations
 
         if (!Deno.env.get("DRY_RUN")) {
           likeImage();
@@ -457,6 +492,7 @@ export class App {
     /* eslint-enable no-undef */
 
   async function likeUserImages({ username, likeImagesMin, likeImagesMax } = {}) {
+    (window as any).instautoSleep = sleep;
     if (!likeImagesMin || !likeImagesMax || likeImagesMax < likeImagesMin || likeImagesMin < 1)
       throw new Error("Invalid arguments");
 
@@ -543,7 +579,7 @@ export class App {
     if (
       shouldFollowUser !== null &&
       typeof shouldFollowUser === "function" &&
-      !shouldFollowUser(
+      !shouldFollowUser({
         username,
         isVerified,
         isBusinessAccount,
@@ -553,8 +589,8 @@ export class App {
         profilePicUrlHd,
         externalUrl,
         businessCategoryName,
-        categoryName
-      ) === true
+        categoryName,
+      }) === true
     ) {
       logger.log(`Custom follow logic returned false for ${username}, skipping`);
       return false;
@@ -631,14 +667,6 @@ export class App {
     enableLikeImages = false,
     likeImagesMin = 1,
     likeImagesMax = 2,
-  }: {
-    usersToFollowFollowersOf: string[];
-    maxFollowsTotal?: number;
-    skipPrivate?: boolean;
-    enableFollow?: boolean;
-    enableLikeImages?: boolean;
-    likeImagesMin?: number;
-    likeImagesMax?: number;
   }) {
     // If maxFollowsTotal turns out to be lower than the user list size, slice off the user list
     const usersToFollowFollowersOfSliced = shuffleArray(usersToFollowFollowersOf).slice(0, maxFollowsTotal);
