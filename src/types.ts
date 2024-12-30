@@ -84,24 +84,3 @@ export interface UnfollowedUser {
   time: number;
   no_action_taken: number;
 }
-
-export interface UserProfile {
-  username: string;
-  isVerified: boolean;
-  isBusinessAccount: boolean;
-  isProfessionalAccount: boolean;
-  fullName: string;
-  biography: string;
-  profilePicUrlHd: string;
-  externalUrl: string;
-  businessCategoryName: string;
-  categoryName: string;
-}
-
-export interface SharedData {
-  config: {
-    viewer: {
-      username: string;
-    };
-  };
-}
