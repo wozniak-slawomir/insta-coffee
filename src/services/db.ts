@@ -106,7 +106,9 @@ export class Database {
 
   async getLikedPhotosLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
-    return (await this.getPrevLikedPhotos()).filter((u) => now - u.time < timeUnit);
+    return (await this.getPrevLikedPhotos()).filter(
+      (u) => now - u.time < timeUnit
+    );
   }
 
   async getTotalLikedPhotos() {
@@ -119,13 +121,16 @@ export class Database {
 
   getPrevFollowedUsers() {
     return new Promise<FollowedUser[]>((resolve, reject) => {
-      this.db.all("SELECT username FROM followed", (err, rows: FollowedUser[]) => {
-        if (err) {
-          reject(err);
-        } else {
-          resolve(rows);
+      this.db.all(
+        "SELECT username FROM followed",
+        (err, rows: FollowedUser[]) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve(rows);
+          }
         }
-      });
+      );
     });
   }
 
@@ -135,18 +140,24 @@ export class Database {
 
   async getFollowedLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
-    return (await this.getPrevFollowedUsers()).filter((u) => now - u.time < timeUnit);
+    return (await this.getPrevFollowedUsers()).filter(
+      (u) => now - u.time < timeUnit
+    );
   }
 
   getPrevFollowedUser(username: string) {
     return new Promise<FollowedUser>((resolve, reject) => {
-      this.db.get("SELECT * FROM followed WHERE username = ?", [username], (err, row: FollowedUser) => {
-        if (err) {
-          reject(err);
-        } else {
-          resolve(row);
+      this.db.get(
+        "SELECT * FROM followed WHERE username = ?",
+        [username],
+        (err, row: FollowedUser) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve(row);
+          }
         }
-      });
+      );
     });
   }
 
@@ -193,7 +204,9 @@ export class Database {
 
   async getUnfollowedLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
-    return (await this.getPrevUnfollowedUsers()).filter((u) => now - u.time < timeUnit);
+    return (await this.getPrevUnfollowedUsers()).filter(
+      (u) => now - u.time < timeUnit
+    );
   }
 
   addPrevUnfollowedUser(user: UnfollowedUser) {
@@ -219,7 +232,9 @@ export class Database {
     const unfollowedUsers = await this.getPrevUnfollowedUsers();
     return (
       followedUsers.filter((u) => now - u.time < timeUnit).length +
-      unfollowedUsers.filter((u) => !u.no_action_taken && now - u.time < timeUnit).length
+      unfollowedUsers.filter(
+        (u) => !u.no_action_taken && now - u.time < timeUnit
+      ).length
     );
   }
 }
