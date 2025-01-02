@@ -25,6 +25,6 @@
     "experimentalDecorators": true,
     "types": ["reflect-metadata"],
     "strictPropertyInitialization": false,
-    "lib": ["dom", "esnext"]
+    "lib": ["dom", "deno.ns"],
   }
 }

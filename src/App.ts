@@ -109,10 +109,10 @@ export class App {
     // https://github.com/mifi/SimpleInstaBot/issues/125#issuecomment-1145354294
     async function getUserDataFromInterceptedRequest() {
       const t = setTimeout(async () => {
-        logger.log("Unable to intercept request, will send manually");
+        instautoLog("Unable to intercept request, will send manually");
         try {
           await page.evaluate(async (username2) => {
-            const response = await globalThis.fetch(
+            const response = await window.fetch(
               `https://i.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(
                 username2.toLowerCase()
               )}`,
@@ -368,19 +368,19 @@ export class App {
 
     const numImagesToLike = Math.floor(Math.random() * (likeImagesMax + 1 - likeImagesMin) + likeImagesMin);
 
-    logger.log(`Liking ${numImagesToLike} image(s)`);
+    instautoLog(`Liking ${numImagesToLike} image(s)`);
 
       const images = imagesShuffled.slice(0, numImagesToLike);
 
     if (images.length < 1) {
-      logger.log("No images to like");
+      instautoLog("No images to like");
       return;
     }
 
     for (const image of images) {
       (image as HTMLAnchorElement).click();
 
-      await globalThis.instautoSleep(3000);
+      await window.instautoSleep(3000);
 
       const dialog = document.querySelector("*[role=dialog]");
 
@@ -446,19 +446,19 @@ export class App {
               poster: poster || "",
             })
           ) {
-            logger.log(`shouldLikeMedia returned false for ${image.href}, skipping`);
+            instautoLog(`shouldLikeMedia returned false for ${image.href}, skipping`);
             return;
           }
         }
 
         foundClickable.click();
-        globalThis.instautoOnImageLiked(image.href);
+        window.instautoOnImageLiked(image.href);
       }
 
       for (const image of images) {
         (image as HTMLElement).click();
 
-        await globalThis.instautoSleep(3000);
+        await window.instautoSleep(3000);
 
         const dialog = document.querySelector("*[role=dialog]");
 
@@ -478,7 +478,7 @@ export class App {
 
         if (!foundClickable) throw new Error("Like button not found");
 
-        const instautoLog2 = logger.log;
+        const instautoLog2 = instautoLog;
 
         // eslint-disable-next-line no-inner-declarations
 
@@ -509,7 +509,7 @@ export class App {
     /* eslint-enable no-undef */
 
     async function likeUserImages({ username, likeImagesMin, likeImagesMax } = {}) {
-      (globalThis as any).instautoSleep = sleep;
+      (window as any).instautoSleep = sleep;
       if (!likeImagesMin || !likeImagesMax || likeImagesMax < likeImagesMin || likeImagesMin < 1)
         throw new Error("Invalid arguments");
 
@@ -517,7 +517,7 @@ export class App {
 
       return;
 
-      logger.log(`Liking ${likeImagesMin}-${likeImagesMax} user images`);
+      instautoLog(`Liking ${likeImagesMin}-${likeImagesMax} user images`);
       try {
         await page.exposeFunction("instautoSleep", sleep);
         await page.exposeFunction("instautoLog", (...args) => console.log(...args));
@@ -548,7 +548,7 @@ export class App {
       skipPrivate?: boolean;
     }) {
       if (await db.getPrevFollowedUser(username)) {
-        logger.log("Skipping already followed user", username);
+        instautoLog("Skipping already followed user", username);
         return false;
       }
 
@@ -569,12 +569,12 @@ export class App {
         category_name: categoryName,
       } = graphqlUser;
 
-      // logger.log('followedByCount:', followedByCount, 'followsCount:', followsCount);
+      // instautoLog('followedByCount:', followedByCount, 'followsCount:', followsCount);
 
       const ratio = followedByCount / (followsCount || 1);
 
       if (isPrivate && skipPrivate) {
-        logger.log("User is private, skipping");
+        instautoLog("User is private, skipping");
         return false;
       }
       if (
@@ -583,7 +583,7 @@ export class App {
         (followUserMinFollowers != null && followedByCount < followUserMinFollowers) ||
         (followUserMinFollowing != null && followsCount < followUserMinFollowing)
       ) {
-        logger.log(
+        instautoLog(
           "User has too many or too few followers or following, skipping.",
           "followedByCount:",
           followedByCount,
@@ -596,7 +596,7 @@ export class App {
         (followUserRatioMax != null && ratio > followUserRatioMax) ||
         (followUserRatioMin != null && ratio < followUserRatioMin)
       ) {
-        logger.log("User has too many followers compared to follows or opposite, skipping");
+        instautoLog("User has too many followers compared to follows or opposite, skipping");
         return false;
       }
       if (
@@ -615,7 +615,7 @@ export class App {
           categoryName,
         }) === true
       ) {
-        logger.log(`Custom follow logic returned false for ${username}, skipping`);
+        instautoLog(`Custom follow logic returned false for ${username}, skipping`);
         return false;
       }
 
@@ -645,8 +645,8 @@ export class App {
     ) {
       const enableFollow = maxFollowsPerUser > 0;
 
-      if (enableFollow) logger.log(`Following up to ${maxFollowsPerUser} followers of ${username}`);
-      if (enableLikeImages) logger.log(`Liking images of up to ${likeImagesMax} followers of ${username}`);
+      if (enableFollow) instautoLog(`Following up to ${maxFollowsPerUser} followers of ${username}`);
+      if (enableLikeImages) instautoLog(`Liking images of up to ${likeImagesMax} followers of ${username}`);
 
       await this.checksService.throttle();
 
@@ -658,14 +658,14 @@ export class App {
         userId,
         getFollowers: true,
       }).next();
-      logger.log("User followers batch", followersBatch.value);
+      instautoLog("User followers batch", followersBatch.value);
 
       for (const follower of followersBatch.value) {
         await this.checksService.throttle();
 
         try {
           if (enableFollow && numFollowedForThisUser >= maxFollowsPerUser) {
-            logger.log("Have reached followed limit for this user, stopping");
+            instautoLog("Have reached followed limit for this user, stopping");
             return;
           }
 
@@ -761,7 +761,7 @@ export class App {
       limit: number,
       condition = async (username: string) => await true
     ) {
-      logger.log("Unfollowing users, up to limit", limit);
+      instautoLog("Unfollowing users, up to limit", limit);
 
       let i = 0; // Number of people processed
       let j = 0; // Number of people actually unfollowed (button pressed)
@@ -795,7 +795,7 @@ export class App {
                   j += 1;
 
                   if (j % 10 === 0) {
-                    logger.log("Have unfollowed 10 users since last break. Taking a break");
+                    instautoLog("Have unfollowed 10 users since last break. Taking a break");
                     await sleep(10 * 60 * 1000, 0.1);
                   }
                 }
@@ -807,7 +807,7 @@ export class App {
               );
 
               if (limit && j >= limit) {
-                logger.log(`Have unfollowed limit of ${limit}, stopping`);
+                instautoLog(`Have unfollowed limit of ${limit}, stopping`);
                 return j;
               }
 
@@ -819,7 +819,7 @@ export class App {
         }
       }
 
-      logger.log("Done with unfollowing", i, j);
+      instautoLog("Done with unfollowing", i, j);
 
       return j;
     };
@@ -881,7 +881,7 @@ export class App {
         if (!elementHandle) {
           throw new Error("Language selector not found");
         }
-        logger.log("Found language selector");
+        instautoLog("Found language selector");
 
         // https://stackoverflow.com/questions/45864516/how-to-select-an-option-from-dropdown-select
         const alreadyEnglish = await this.pageService.page.evaluate(
@@ -898,7 +898,7 @@ export class App {
         );
 
         if (alreadyEnglish) {
-          logger.log("Already English language");
+          instautoLog("Already English language");
           if (!assumeLoggedIn) {
             await this.pageService.goHome(); // because we were on the settings page
             await sleep(1000);
@@ -906,7 +906,7 @@ export class App {
           return;
         }
 
-        logger.log("Selected language");
+        instautoLog("Selected language");
         await sleep(3000);
         await this.pageService.goHome();
         await sleep(1000);
@@ -1031,13 +1031,13 @@ export class App {
 
     await this.cookieService.trySaveCookies();
 
-    logger.log(`Have followed/unfollowed ${await db.getNumFollowedUsersThisTimeUnit(hourMs)} in the last hour`);
-    logger.log(`Have followed/unfollowed ${await db.getNumFollowedUsersThisTimeUnit(dayMs)} in the last 24 hours`);
-    logger.log(`Have liked ${await db.getNumLikesThisTimeUnit(dayMs)} images in the last 24 hours`);
+    instautoLog(`Have followed/unfollowed ${await db.getNumFollowedUsersThisTimeUnit(hourMs)} in the last hour`);
+    instautoLog(`Have followed/unfollowed ${await db.getNumFollowedUsersThisTimeUnit(dayMs)} in the last 24 hours`);
+    instautoLog(`Have liked ${await db.getNumLikesThisTimeUnit(dayMs)} images in the last 24 hours`);
 
     try {
       // eslint-disable-next-line no-underscore-dangle
-      const detectedUsername = await page.evaluate(() => globalThis._sharedData.config.viewer.username);
+      const detectedUsername = await page.evaluate(() => window._sharedData.config.viewer.username);
       if (detectedUsername) myUsername = detectedUsername;
     } catch (err) {
       logger.error("Failed to detect username", err);
@@ -1097,7 +1097,7 @@ export class App {
         // if (allFollowers.includes(u)) return false; // Follows us
         if (excludeUsers.includes(username)) return false; // User is excluded by exclude list
         if (await haveRecentlyFollowedUser(username)) {
-          logger.log(`Have recently followed user ${username}, skipping`);
+          instautoLog(`Have recently followed user ${username}, skipping`);
           return false;
         }
 
@@ -1129,7 +1129,7 @@ export class App {
     const unfollowOldFollowed = async ({ ageInDays, limit } = {}) => {
       assert(ageInDays);
 
-      logger.log(
+      instautoLog(
         `Unfollowing currently followed users who were auto-followed more than ${ageInDays} days ago (limit ${limit})...`
       );
 
