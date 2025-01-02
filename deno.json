@@ -20,8 +20,7 @@
   },
   "nodeModulesDir": "auto",
   "compilerOptions": {
-    "lib": ["dom", "esnext"],
+    "lib": ["dom", "deno.ns"],
     "strict": true
-  },
-  "unstable": ["sloppy-imports"]
+  }
 }

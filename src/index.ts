@@ -64,21 +64,21 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
   async function checkReachedFollowedUserDayLimit() {
     if ((await db.getNumFollowedUsersThisTimeUnit(dayMs)) >= maxFollowsPerDay) {
-      logger.log("Have reached daily follow/unfollow limit.");
+      instautoLog("Have reached daily follow/unfollow limit.");
       // await sleep(10 * 60 * 1000);
     }
   }
 
   async function checkReachedFollowedUserHourLimit() {
     if ((await db.getNumFollowedUsersThisTimeUnit(hourMs)) >= maxFollowsPerHour) {
-      logger.log("Have reached hourly follow rate limit.");
+      instautoLog("Have reached hourly follow rate limit.");
       // await sleep(10 * 60 * 1000);
     }
   }
 
   async function checkReachedLikedUserDayLimit() {
     if ((await db.getNumLikesThisTimeUnit(dayMs)) >= maxLikesPerDay) {
-      logger.log("Have reached daily like rate limit.");
+      instautoLog("Have reached daily like rate limit.");
       // await sleep(10 * 60 * 1000);
     }
   }
@@ -139,10 +139,10 @@ export const Instauto = async (options: InstagramBotOptions) => {
     // https://github.com/mifi/SimpleInstaBot/issues/125#issuecomment-1145354294
     async function getUserDataFromInterceptedRequest() {
       const t = setTimeout(async () => {
-        logger.log("Unable to intercept request, will send manually");
+        instautoLog("Unable to intercept request, will send manually");
         try {
           await page.evaluate(async (username2) => {
-            const response = await globalThis.fetch(
+            const response = await window.fetch(
               `https://i.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(
                 username2.toLowerCase()
               )}`,
@@ -188,7 +188,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       }
     }
 
-    logger.log("Trying to get user data from HTML");
+    instautoLog("Trying to get user data from HTML");
 
     await pageService.navigateToUserWithCheck(username);
     let userData = await getUserDataFromPage();
@@ -197,7 +197,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       return userData;
     }
 
-    logger.log("Need to intercept network request to get user data");
+    instautoLog("Need to intercept network request to get user data");
 
     // works for old accounts only:
     userData = await getUserDataFromInterceptedRequest();
@@ -215,7 +215,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
     if (!elementHandle) {
       if (await pageService.findUnfollowButton()) {
-        logger.log("We are already following this user");
+        instautoLog("We are already following this user");
         await sleep(5000);
         return;
       }
@@ -223,7 +223,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       throw new Error("Follow button not found");
     }
 
-    logger.log(`Following user ${username}`);
+    instautoLog(`Following user ${username}`);
 
     if (!Deno.env.get("DRY_RUN")) {
       await elementHandle.click();
@@ -244,7 +244,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       dailyFollowedUsers.push(username);
 
       if (!elementHandle2) {
-        logger.log("Button did not change state - Sleeping 1 min");
+        instautoLog("Button did not change state - Sleeping 1 min");
         await pageService.takeScreenshot();
         await sleep(60000);
         throw new Error("Button did not change state");
@@ -258,7 +258,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
   // https://github.com/timgrossmann/InstaPy/issues/2355
   async function unfollowUser(username: string) {
     await navigateToUserAndGetData(username);
-    logger.log(`Unfollowing user ${username}`);
+    instautoLog(`Unfollowing user ${username}`);
 
     const res: UnfollowedUser = {
       username,
@@ -270,10 +270,10 @@ export const Instauto = async (options: InstagramBotOptions) => {
     if (!elementHandle) {
       const elementHandle2 = await pageService.findFollowButton();
       if (elementHandle2) {
-        logger.log("User has been unfollowed already");
+        instautoLog("User has been unfollowed already");
         res.no_action_taken = 1;
       } else {
-        logger.log("Failed to find unfollow button");
+        instautoLog("Failed to find unfollow button");
         res.no_action_taken = 1;
       }
     }
@@ -317,7 +317,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
     while (hasNextPage) {
       const url = `${graphqlUrl}&variables=${JSON.stringify(graphqlVariables)}`;
-      // logger.log(url);
+      // instautoLog(url);
       await page.goto(url);
       const json = await pageService.getPageJson();
 
@@ -333,7 +333,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       i += 1;
 
       if (hasNextPage) {
-        logger.log(`Has more pages (current ${i})`);
+        instautoLog(`Has more pages (current ${i})`);
         // await sleep(300);
       }
 
@@ -395,19 +395,19 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
     const numImagesToLike = Math.floor(Math.random() * (likeImagesMax + 1 - likeImagesMin) + likeImagesMin);
 
-    logger.log(`Liking ${numImagesToLike} image(s)`);
+    instautoLog(`Liking ${numImagesToLike} image(s)`);
 
     const images = imagesShuffled.slice(0, numImagesToLike);
 
     if (images.length < 1) {
-      logger.log("No images to like");
+      instautoLog("No images to like");
       return;
     }
 
     for (const image of images) {
       (image as HTMLAnchorElement).click();
 
-      await globalThis.instautoSleep(3000);
+      await window.instautoSleep(3000);
 
       const dialog = document.querySelector("*[role=dialog]");
 
@@ -473,19 +473,19 @@ export const Instauto = async (options: InstagramBotOptions) => {
               poster: poster || "",
             })
           ) {
-            logger.log(`shouldLikeMedia returned false for ${image.href}, skipping`);
+            instautoLog(`shouldLikeMedia returned false for ${image.href}, skipping`);
             return;
           }
         }
 
         foundClickable.click();
-        globalThis.instautoOnImageLiked(image.href);
+        window.instautoOnImageLiked(image.href);
       }
 
       for (const image of images) {
         (image as HTMLElement).click();
 
-        await globalThis.instautoSleep(3000);
+        await window.instautoSleep(3000);
 
         const dialog = document.querySelector("*[role=dialog]");
 
@@ -505,7 +505,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
         if (!foundClickable) throw new Error("Like button not found");
 
-        const instautoLog2 = logger.log;
+        const instautoLog2 = instautoLog;
 
         // eslint-disable-next-line no-inner-declarations
 
@@ -513,7 +513,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
           likeImage();
         }
 
-        await globalThis.instautoSleep(3000);
+        await window.instautoSleep(3000);
 
         const closeButtonChild = document.querySelector('svg[aria-label="Close"]');
 
@@ -525,7 +525,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
         closeButton.click();
 
-        await globalThis.instautoSleep(5000);
+        await window.instautoSleep(5000);
       }
 
       instautoLog("Done liking images");
@@ -533,7 +533,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
     /* eslint-enable no-undef */
 
     async function likeUserImages({ username, likeImagesMin, likeImagesMax } = {}) {
-      (globalThis as any).instautoSleep = sleep;
+      (window as any).instautoSleep = sleep;
       if (!likeImagesMin || !likeImagesMax || likeImagesMax < likeImagesMin || likeImagesMin < 1)
         throw new Error("Invalid arguments");
 
@@ -541,7 +541,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
       return;
 
-      logger.log(`Liking ${likeImagesMin}-${likeImagesMax} user images`);
+      instautoLog(`Liking ${likeImagesMin}-${likeImagesMax} user images`);
       try {
         await page.exposeFunction("instautoSleep", sleep);
         await page.exposeFunction("instautoLog", (...args) => console.log(...args));
@@ -572,7 +572,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       skipPrivate?: boolean;
     }) {
       if (await db.getPrevFollowedUser(username)) {
-        logger.log("Skipping already followed user", username);
+        instautoLog("Skipping already followed user", username);
         return false;
       }
 
@@ -593,12 +593,12 @@ export const Instauto = async (options: InstagramBotOptions) => {
         category_name: categoryName,
       } = graphqlUser;
 
-      // logger.log('followedByCount:', followedByCount, 'followsCount:', followsCount);
+      // instautoLog('followedByCount:', followedByCount, 'followsCount:', followsCount);
 
       const ratio = followedByCount / (followsCount || 1);
 
       if (isPrivate && skipPrivate) {
-        logger.log("User is private, skipping");
+        instautoLog("User is private, skipping");
         return false;
       }
       if (
@@ -607,7 +607,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
         (followUserMinFollowers != null && followedByCount < followUserMinFollowers) ||
         (followUserMinFollowing != null && followsCount < followUserMinFollowing)
       ) {
-        logger.log(
+        instautoLog(
           "User has too many or too few followers or following, skipping.",
           "followedByCount:",
           followedByCount,
@@ -620,7 +620,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
         (followUserRatioMax != null && ratio > followUserRatioMax) ||
         (followUserRatioMin != null && ratio < followUserRatioMin)
       ) {
-        logger.log("User has too many followers compared to follows or opposite, skipping");
+        instautoLog("User has too many followers compared to follows or opposite, skipping");
         return false;
       }
       if (
@@ -639,7 +639,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
           categoryName,
         }) === true
       ) {
-        logger.log(`Custom follow logic returned false for ${username}, skipping`);
+        instautoLog(`Custom follow logic returned false for ${username}, skipping`);
         return false;
       }
 
@@ -669,8 +669,8 @@ export const Instauto = async (options: InstagramBotOptions) => {
     ) {
       const enableFollow = maxFollowsPerUser > 0;
 
-      if (enableFollow) logger.log(`Following up to ${maxFollowsPerUser} followers of ${username}`);
-      if (enableLikeImages) logger.log(`Liking images of up to ${likeImagesMax} followers of ${username}`);
+      if (enableFollow) instautoLog(`Following up to ${maxFollowsPerUser} followers of ${username}`);
+      if (enableLikeImages) instautoLog(`Liking images of up to ${likeImagesMax} followers of ${username}`);
 
       await throttle();
 
@@ -682,14 +682,14 @@ export const Instauto = async (options: InstagramBotOptions) => {
         userId,
         getFollowers: true,
       }).next();
-      logger.log("User followers batch", followersBatch.value);
+      instautoLog("User followers batch", followersBatch.value);
 
       for (const follower of followersBatch.value) {
         await throttle();
 
         try {
           if (enableFollow && numFollowedForThisUser >= maxFollowsPerUser) {
-            logger.log("Have reached followed limit for this user, stopping");
+            instautoLog("Have reached followed limit for this user, stopping");
             return;
           }
 
@@ -772,7 +772,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       limit: number,
       condition = async (username: string) => await true
     ) {
-      logger.log("Unfollowing users, up to limit", limit);
+      instautoLog("Unfollowing users, up to limit", limit);
 
       let i = 0; // Number of people processed
       let j = 0; // Number of people actually unfollowed (button pressed)
@@ -788,7 +788,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
               if (!userFound) {
                 // to avoid repeatedly unfollowing failed users, flag them as already unfollowed
-                logger.log("User not found for unfollow");
+                instautoLog("User not found for unfollow");
                 await db.addPrevUnfollowedUser({
                   username,
                   time: new Date().getTime(),
@@ -806,17 +806,17 @@ export const Instauto = async (options: InstagramBotOptions) => {
                   j += 1;
 
                   if (j % 10 === 0) {
-                    logger.log("Have unfollowed 10 users since last break. Taking a break");
+                    instautoLog("Have unfollowed 10 users since last break. Taking a break");
                     await sleep(10 * 60 * 1000, 0.1);
                   }
                 }
               }
 
               i += 1;
-              logger.log(`Have now unfollowed (or tried to unfollow) ${i} users`);
+              instautoLog(`Have now unfollowed (or tried to unfollow) ${i} users`);
 
               if (limit && j >= limit) {
-                logger.log(`Have unfollowed limit of ${limit}, stopping`);
+                instautoLog(`Have unfollowed limit of ${limit}, stopping`);
                 return j;
               }
 
@@ -828,7 +828,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
         }
       }
 
-      logger.log("Done with unfollowing", i, j);
+      instautoLog("Done with unfollowing", i, j);
 
       return j;
     }
@@ -842,7 +842,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       skipPrivate?: boolean;
       limit?: number;
     }) {
-      logger.log("Following users, up to limit", limit);
+      instautoLog("Following users, up to limit", limit);
 
       for (const username of users) {
         await throttle();
@@ -870,7 +870,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
     // https://github.com/mifi/SimpleInstaBot/issues/28
     async function setLang(short: string, long: string, assumeLoggedIn = false) {
-      logger.log(`Setting language to ${long} (${short})`);
+      instautoLog(`Setting language to ${long} (${short})`);
 
       try {
         await sleep(1000);
@@ -890,7 +890,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
         if (!elementHandle) {
           throw new Error("Language selector not found");
         }
-        logger.log("Found language selector");
+        instautoLog("Found language selector");
 
         // https://stackoverflow.com/questions/45864516/how-to-select-an-option-from-dropdown-select
         const alreadyEnglish = await page.evaluate(
@@ -907,7 +907,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
         );
 
         if (alreadyEnglish) {
-          logger.log("Already English language");
+          instautoLog("Already English language");
           if (!assumeLoggedIn) {
             await pageService.goHome(); // because we were on the settings page
             await sleep(1000);
@@ -915,7 +915,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
           return;
         }
 
-        logger.log("Selected language");
+        instautoLog("Selected language");
         await sleep(3000);
         await pageService.goHome();
         await sleep(1000);
@@ -989,7 +989,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
       // Sometimes login button gets stuck with a spinner
       // https://github.com/mifi/SimpleInstaBot/issues/25
       if (!(await pageService.isLoggedIn())) {
-        logger.log("Still not logged in, trying to reload loading page");
+        instautoLog("Still not logged in, trying to reload loading page");
         await page.reload();
         await sleep(5000);
       }
@@ -1028,13 +1028,13 @@ export const Instauto = async (options: InstagramBotOptions) => {
 
     await cookieService.trySaveCookies();
 
-    logger.log(`Have followed/unfollowed ${await db.getNumFollowedUsersThisTimeUnit(hourMs)} in the last hour`);
-    logger.log(`Have followed/unfollowed ${await db.getNumFollowedUsersThisTimeUnit(dayMs)} in the last 24 hours`);
-    logger.log(`Have liked ${await db.getNumLikesThisTimeUnit(dayMs)} images in the last 24 hours`);
+    instautoLog(`Have followed/unfollowed ${await db.getNumFollowedUsersThisTimeUnit(hourMs)} in the last hour`);
+    instautoLog(`Have followed/unfollowed ${await db.getNumFollowedUsersThisTimeUnit(dayMs)} in the last 24 hours`);
+    instautoLog(`Have liked ${await db.getNumLikesThisTimeUnit(dayMs)} images in the last 24 hours`);
 
     try {
       // eslint-disable-next-line no-underscore-dangle
-      const detectedUsername = await page.evaluate(() => globalThis._sharedData.config.viewer.username);
+      const detectedUsername = await page.evaluate(() => window._sharedData.config.viewer.username);
       if (detectedUsername) myUsername = detectedUsername;
     } catch (err) {
       logger.error("Failed to detect username", err);
@@ -1079,7 +1079,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
     }
 
     async function unfollowNonMutualFollowers({ limit }: { limit?: number } = {}) {
-      logger.log(`Unfollowing non-mutual followers (limit ${limit})...`);
+      instautoLog(`Unfollowing non-mutual followers (limit ${limit})...`);
 
       /* const allFollowers = await getFollowersOrFollowing({
       userId: myUserId,
@@ -1094,7 +1094,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
         // if (allFollowers.includes(u)) return false; // Follows us
         if (excludeUsers.includes(username)) return false; // User is excluded by exclude list
         if (await haveRecentlyFollowedUser(username)) {
-          logger.log(`Have recently followed user ${username}, skipping`);
+          instautoLog(`Have recently followed user ${username}, skipping`);
           return false;
         }
 
@@ -1107,7 +1107,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
     }
 
     async function unfollowAllUnknown({ limit }: { limit?: number } = {}) {
-      logger.log("Unfollowing all except excludes and auto followed");
+      instautoLog("Unfollowing all except excludes and auto followed");
 
       const unfollowUsersGenerator = getFollowersOrFollowingGenerator({
         userId: myUserId,
@@ -1126,7 +1126,7 @@ export const Instauto = async (options: InstagramBotOptions) => {
     async function unfollowOldFollowed({ ageInDays, limit }: { ageInDays: number; limit?: number } = { ageInDays: 0 }) {
       assert(ageInDays);
 
-      logger.log(
+      instautoLog(
         `Unfollowing currently followed users who were auto-followed more than ${ageInDays} days ago (limit ${limit})...`
       );
 
