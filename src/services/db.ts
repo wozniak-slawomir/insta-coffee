@@ -1,6 +1,6 @@
 import { join } from "@std/path/join";
 import { APP_BASE_PATH } from "../const.ts";
-import Database from "npm:better-sqlite3";
+import Database from "better-sqlite3";
 import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
 import { logger } from "../utils.ts";
 import fs from "fs-extra";
@@ -127,7 +127,7 @@ export class Database {
     return (await this.getLikedPhotosLastTimeUnit(time)).length;
   }
 
-  getPrevFollowedUsers() {
+  async getPrevFollowedUsers() {
     return new Promise<FollowedUser[]>((resolve, reject) => {
       this.db.all(
         "SELECT username FROM followed",
@@ -153,7 +153,7 @@ export class Database {
     );
   }
 
-  getPrevFollowedUser(username: string) {
+  async getPrevFollowedUser(username: string) {
     return new Promise<FollowedUser>((resolve, reject) => {
       this.db.get(
         "SELECT * FROM followed WHERE username = ?",
