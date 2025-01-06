@@ -3,18 +3,22 @@ import { escapeXpathStr, getUserPageUrl, logger, sleep } from "../utils.ts";
 import { join } from "@std/path/join";
 import { INSTAGRAM_URL, SCREENSHOTS_PATH } from "../const.ts";
 import fs from "fs-extra";
+import { injectable } from "inversify";
+import { Browser } from "./browser.ts";
+import { Browser as PuppetterBrowser } from "puppeteer";
 
+@injectable()
 export class PageService {
-  #page: Page;
+  page: Page;
+  browser: PuppetterBrowser;
   username: string;
 
-  constructor({ page, username }: { page: Page; username: string }) {
-    this.#page = page;
+  async initPageService(username: string) {
+    this.browser = await new Browser().init();
+    this.page = await this.browser.newPage();
     this.username = username;
-  }
 
-  get page() {
-    return this.#page;
+    return this;
   }
 
   async checkActionBlocked() {
@@ -29,7 +33,7 @@ export class PageService {
       fs.ensureDirSync(join(SCREENSHOTS_PATH, this.username));
       const fileName = `${new Date().toUTCString()}.jpg`;
       logger.log("Taking screenshot", fileName);
-      await this.#page.screenshot({
+      await this.page.screenshot({
         path: join(SCREENSHOTS_PATH, this.username, fileName),
         type: "jpeg",
         quality: 30,
@@ -40,7 +44,7 @@ export class PageService {
   }
 
   async isLoggedIn() {
-    return !!(await this.#page.$('[aria-label="Home"]'));
+    return !!(await this.page.$('[aria-label="Home"]'));
   }
 
   // How to test xpaths in the browser:
@@ -52,16 +56,16 @@ export class PageService {
     // <button class="..."><div class="...">Follow</div></button>
     // https://sqa.stackexchange.com/questions/36918/xpath-text-buy-now-is-working-but-not-containstext-buy-now
     // https://github.com/mifi/SimpleInstaBot/issues/106
-    const elementHandles = await this.#page.$(
+    const elementHandles = await this.page.$(
       `header button::-p-text(${escapeXpathStr(text)})`
     );
     return elementHandles ?? undefined;
   }
 
   async isActionBlocked() {
-    if (await this.#page.$(`*::-p-text(${escapeXpathStr("Action Blocked")})`))
+    if (await this.page.$(`*::-p-text(${escapeXpathStr("Action Blocked")})`))
       return true;
-    if (await this.#page.$(`*::-p-text(${escapeXpathStr("Try Again Later")})`))
+    if (await this.page.$(`*::-p-text(${escapeXpathStr("Try Again Later")})`))
       return true;
     return false;
   }
@@ -69,12 +73,12 @@ export class PageService {
   isAlreadyOnUserPage(username: string) {
     const url = getUserPageUrl(username);
     // optimization: already on URL? (ignore trailing slash)
-    return this.#page.url().replace(/\/$/, "") === url.replace(/\/$/, "");
+    return this.page.url().replace(/\/$/, "") === url.replace(/\/$/, "");
   }
 
   // See https://github.com/mifi/SimpleInstaBot/issues/140#issuecomment-1149105387
   async gotoUrl(url: string) {
-    return await this.#page.goto(url, {
+    return await this.page.goto(url, {
       waitUntil: ["load", "domcontentloaded", "networkidle0"],
     });
   }
@@ -84,7 +88,7 @@ export class PageService {
   }
 
   async getPageJson() {
-    const pre = await this.#page.$("pre");
+    const pre = await this.page.$("pre");
     if (!pre) {
       logger.error("No pre element found");
       throw new Error("No pre element found");
@@ -125,16 +129,16 @@ export class PageService {
   // Tries to accept cookies by clicking through a few possible dialogs
   async tryAcceptCookies(): Promise<void> {
     await this.tryPressButton(
-      await this.#page.$(`button::-p-text(${escapeXpathStr("Accept")})`),
+      await this.page.$(`button::-p-text(${escapeXpathStr("Accept")})`),
       "Accept cookies dialog"
     );
     await this.tryPressButton(
-      await this.#page.$(`::-p-text(${escapeXpathStr("Allow all cookies")})`),
+      await this.page.$(`::-p-text(${escapeXpathStr("Allow all cookies")})`),
       "Accept cookies dialog 2 button 1",
       10000
     );
     await this.tryPressButton(
-      await this.#page.$(
+      await this.page.$(
         `::-p-text(${escapeXpathStr("Allow essential and optional cookies")})`
       ),
       "Accept cookies dialog 2 button 2",
@@ -179,22 +183,22 @@ export class PageService {
     button = await this.findButtonWithText("Requested");
     if (button) return button;
 
-    let elementHandles = await this.#page.$(
+    let elementHandles = await this.page.$(
       "header button span[aria-label='Following']"
     );
     if (elementHandles) return elementHandles;
 
-    elementHandles = await this.#page.$(
+    elementHandles = await this.page.$(
       "header button span[aria-label='Requested']"
     );
     if (elementHandles) return elementHandles;
 
-    elementHandles = await this.#page.$(
+    elementHandles = await this.page.$(
       "header button svg[aria-label='Following']"
     );
     if (elementHandles) return elementHandles;
 
-    elementHandles = await this.#page.$(
+    elementHandles = await this.page.$(
       "header button svg[aria-label='Requested']"
     );
     if (elementHandles) return elementHandles;
@@ -203,13 +207,13 @@ export class PageService {
   }
 
   async findUnfollowConfirmButton() {
-    let elementHandles = await this.#page.$(
+    let elementHandles = await this.page.$(
       `button::-p-text(${escapeXpathStr("Unfollow")})`
     );
     if (elementHandles) return elementHandles;
 
     // https://github.com/mifi/SimpleInstaBot/issues/191
-    elementHandles = await this.#page.$(
+    elementHandles = await this.page.$(
       `button[role="button"]::-p-text(${escapeXpathStr("Unfollow")})`
     );
     return elementHandles;
@@ -217,7 +221,7 @@ export class PageService {
 
   async tryClickLogin() {
     const tryClickButton = async (xpath: string) => {
-      const btn = await this.#page.$(xpath);
+      const btn = await this.page.$(xpath);
       if (!btn) return false;
       await btn.click();
       return true;
@@ -254,7 +258,7 @@ export class PageService {
       // https://github.com/mifi/SimpleInstaBot/issues/48
       // example: https://www.instagram.com/victorialarson__/
       // so we check if the page has the user's name on it
-      const elementHandle = await this.#page.$(
+      const elementHandle = await this.page.$(
         `span::-p-text(${escapeXpathStr(username)})`
       );
       if (!elementHandle) logger.warn(`Cannot find text "${username}" on page`);

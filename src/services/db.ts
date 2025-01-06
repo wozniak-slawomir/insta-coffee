@@ -4,12 +4,14 @@ import sqlite3 from "npm:sqlite3";
 import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
 import { logger } from "../utils.ts";
 import fs from "fs-extra";
+import { injectable } from "inversify";
 
+@injectable()
 export class Database {
-  db: sqlite3.Database;
-  username: string;
+  db!: sqlite3.Database;
+  username!: string;
 
-  constructor(username: string) {
+  initNewDb(username: string) {
     this.username = username;
     const dbDir = join(APP_BASE_PATH, "data", this.username);
     const dbPath = join(dbDir, "database.db");
@@ -20,9 +22,6 @@ export class Database {
         throw new Error(err?.message ?? "Database connection error");
       }
     });
-  }
-
-  init() {
     logger.log("Initializing database");
 
     return new Promise<void>((resolve, reject) => {

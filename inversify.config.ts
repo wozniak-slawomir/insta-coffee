@@ -1,0 +1,29 @@
+import { Container, interfaces } from "inversify";
+import { TYPES } from "./src/symbols.ts";
+import { CookieService } from "./src/services/cookieService.ts";
+import { PageService } from "./src/services/pageService.ts";
+import { Database } from "./src/services/db.ts";
+import { Runtime } from "./src/Runtime.ts";
+import { App } from "./src/index.ts";
+
+const myContainer = new Container();
+myContainer
+  .bind<CookieService>(TYPES.CookieService)
+  .to(CookieService)
+  .inSingletonScope();
+myContainer
+  .bind<PageService>(TYPES.PageService)
+  .to(PageService)
+  .inSingletonScope();
+myContainer.bind<Database>(TYPES.Database).to(Database).inSingletonScope();
+myContainer.bind<Runtime>(TYPES.Runtime).to(Runtime).inSingletonScope();
+myContainer.bind<App>(TYPES.App).to(App).inTransientScope();
+myContainer
+  .bind<interfaces.Factory<App>>(TYPES["Factory<App>"])
+  .toFactory<App>((context: interfaces.Context) => {
+    return () => {
+      return context.container.get<App>(TYPES.App);
+    };
+  });
+
+export { myContainer };

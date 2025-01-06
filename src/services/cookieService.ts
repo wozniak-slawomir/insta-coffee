@@ -1,15 +1,18 @@
-import { Browser } from "puppeteer";
 import { logger } from "../utils.ts";
 import fs from "fs-extra";
 import { APP_BASE_PATH } from "../const.ts";
 import { join } from "@std/path/join";
+import { inject, injectable } from "inversify";
+import { TYPES } from "../symbols.ts";
+import { PageService } from "./pageService.ts";
 
+@injectable()
 export class CookieService {
-  #browser: Browser;
+  @inject(TYPES.PageService) private pageService: PageService;
+
   username: string;
 
-  constructor({ browser, username }: { browser: Browser; username: string }) {
-    this.#browser = browser;
+  initCookieService(username: string) {
     this.username = username;
   }
 
@@ -23,17 +26,18 @@ export class CookieService {
       );
       const cookies = JSON.parse(await fs.readFile(cookiesPath));
       for (const cookie of cookies) {
-        if (cookie.name !== "ig_lang") await this.#browser.setCookie(cookie);
+        if (cookie.name !== "ig_lang")
+          await this.pageService.browser.setCookie(cookie);
       }
     } catch (err) {
-      logger.error("No cookies found");
+      logger.error("No cookies found", err);
     }
   }
 
   async trySaveCookies() {
     try {
       logger.log("Saving cookies");
-      const cookies = await this.#browser.cookies();
+      const cookies = await this.pageService.browser.cookies();
       const cookiesPath = join(
         APP_BASE_PATH,
         "/data",
@@ -43,7 +47,7 @@ export class CookieService {
 
       await fs.outputFile(cookiesPath, JSON.stringify(cookies, null, 2));
     } catch (err) {
-      logger.error("Failed to save cookies");
+      logger.error("Failed to save cookies", err);
     }
   }
 
@@ -58,7 +62,7 @@ export class CookieService {
       );
       await fs.unlink(cookiesPath);
     } catch (err) {
-      logger.error("No cookies to delete");
+      logger.error("No cookies to delete", err);
     }
   }
 }

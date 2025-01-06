@@ -1,3 +1,5 @@
+// Too many problems with stubbing tests, stop for now
+
 import {
   assertSpyCall,
   assertSpyCalls,
@@ -25,7 +27,10 @@ Deno.test(
       cookies: () => cookies,
     } as unknown as Browser;
 
-    const cookieService = new CookieService({ browser, username: "username" });
+    const cookieService = new CookieService();
+    // @ts-ignore tests only
+    cookieService.pageService = { browser };
+    cookieService.username = "username";
     const setCookieSpy = spy(browser, "setCookie");
     const errorSpy = spy(logger, "error");
 
@@ -59,7 +64,10 @@ Deno.test(
       setCookie: () => {},
     } as unknown as Browser;
 
-    const cookieService = new CookieService({ browser, username: "username" });
+    const cookieService = new CookieService();
+    // @ts-ignore tests only
+    cookieService.pageService = { browser };
+    cookieService.username = "username";
     const errorSpy = spy(logger, "error");
 
     stub(fs, "readFile", () => {
@@ -83,7 +91,10 @@ Deno.test("trySaveCookies should save cookies into filesystem", async () => {
     ],
   } as unknown as Browser;
 
-  const cookieService = new CookieService({ browser, username: "username" });
+  const cookieService = new CookieService();
+  // @ts-ignore tests only
+  cookieService.pageService = { browser };
+  cookieService.username = "username";
   const errorSpy = spy(logger, "error");
   const stringifiedCookies = JSON.stringify(browser.cookies(), null, 2);
 
@@ -112,7 +123,10 @@ Deno.test(
       },
     } as unknown as Browser;
 
-    const cookieService = new CookieService({ browser, username: "username" });
+    const cookieService = new CookieService();
+    // @ts-ignore tests only
+    cookieService.pageService = { browser };
+    cookieService.username = "username";
     const errorSpy = spy(logger, "error");
 
     await cookieService.trySaveCookies();
@@ -127,7 +141,10 @@ Deno.test("tryDeleteCookies should delete cookies", async () => {
   restore();
   const browser = {} as unknown as Browser;
 
-  const cookieService = new CookieService({ browser, username: "username" });
+  const cookieService = new CookieService();
+  // @ts-ignore tests only
+  cookieService.pageService = { browser };
+  cookieService.username = "username";
   const logStub = spy(logger, "log");
 
   const unlinkStub = stub(fs, "unlink");
@@ -148,7 +165,10 @@ Deno.test(
     restore();
     const browser = {} as unknown as Browser;
 
-    const cookieService = new CookieService({ browser, username: "username" });
+    const cookieService = new CookieService();
+    // @ts-ignore tests only
+    cookieService.pageService = { browser };
+    cookieService.username = "username";
     const errorSpy = spy(logger, "error");
 
     const unlinkStub = stub(fs, "unlink", () => {
