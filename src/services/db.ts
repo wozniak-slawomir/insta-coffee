@@ -1,5 +1,4 @@
 import { join } from "@std/path/join";
-import { APP_BASE_PATH } from "../const.ts";
 import sqlite3 from "npm:sqlite3";
 import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
 import { logger } from "../utils.ts";
@@ -13,7 +12,11 @@ export class Database {
 
   initNewDb(username: string) {
     this.username = username;
-    const dbDir = join(APP_BASE_PATH, "data", this.username);
+    const dbDir = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "data",
+      this.username
+    );
     const dbPath = join(dbDir, "database.db");
     fs.ensureDirSync(dbDir);
     this.db = new sqlite3.Database(dbPath, (err) => {

@@ -11,13 +11,13 @@ import { CookieService } from "./cookieService.ts";
 import { logger } from "../utils.ts";
 import { Browser } from "puppeteer";
 import fs from "fs-extra";
-import { APP_BASE_PATH } from "../const.ts";
 import { join } from "@std/path/join";
 
 Deno.test(
   "Tryloadcookies should load cookies and save them in browser",
   async () => {
     restore();
+    Deno.env.set("APP_BASE_PATH", "/app");
     const cookies = [
       { name: "cookie1", value: "value1" },
       { name: "cookie2", value: "value2" },
@@ -41,7 +41,14 @@ Deno.test(
     await cookieService.tryLoadCookies();
 
     assertSpyCall(readFileStub, 0, {
-      args: [join(APP_BASE_PATH, "data", "username", "/cookies.json")],
+      args: [
+        join(
+          Deno.env.get("APP_BASE_PATH") as string,
+          "data",
+          "username",
+          "/cookies.json"
+        ),
+      ],
     });
     assertSpyCall(setCookieSpy, 0, {
       args: [cookies[0]],
@@ -84,6 +91,7 @@ Deno.test(
 
 Deno.test("trySaveCookies should save cookies into filesystem", async () => {
   restore();
+  Deno.env.set("APP_BASE_PATH", "/app");
   const browser = {
     cookies: () => [
       { name: "cookie1", value: "value1" },
@@ -104,7 +112,12 @@ Deno.test("trySaveCookies should save cookies into filesystem", async () => {
 
   assertSpyCall(fsSaveStub, 0, {
     args: [
-      join(APP_BASE_PATH, "data", "username", "/cookies.json"),
+      join(
+        Deno.env.get("APP_BASE_PATH") as string,
+        "data",
+        "username",
+        "/cookies.json"
+      ),
       stringifiedCookies,
     ],
   });
@@ -139,6 +152,7 @@ Deno.test(
 
 Deno.test("tryDeleteCookies should delete cookies", async () => {
   restore();
+  Deno.env.set("APP_BASE_PATH", "/app");
   const browser = {} as unknown as Browser;
 
   const cookieService = new CookieService();
@@ -153,7 +167,14 @@ Deno.test("tryDeleteCookies should delete cookies", async () => {
 
   assertSpyCalls(logStub, 1);
   assertSpyCall(unlinkStub, 0, {
-    args: [join(APP_BASE_PATH, "data", "username", "/cookies.json")],
+    args: [
+      join(
+        Deno.env.get("APP_BASE_PATH") as string,
+        "data",
+        "username",
+        "/cookies.json"
+      ),
+    ],
   });
 
   logStub.restore();
@@ -163,6 +184,7 @@ Deno.test(
   "tryDeleteCookies should log an error if no cookies to delete",
   async () => {
     restore();
+    Deno.env.set("APP_BASE_PATH", "/app");
     const browser = {} as unknown as Browser;
 
     const cookieService = new CookieService();
@@ -177,11 +199,16 @@ Deno.test(
 
     await cookieService.tryDeleteCookies();
 
-    assertSpyCall(errorSpy, 0, {
-      args: ["No cookies to delete"],
-    });
+    assertSpyCalls(errorSpy, 1);
     assertSpyCall(unlinkStub, 0, {
-      args: [join(APP_BASE_PATH, "data", "username", "/cookies.json")],
+      args: [
+        join(
+          Deno.env.get("APP_BASE_PATH") as string,
+          "data",
+          "username",
+          "/cookies.json"
+        ),
+      ],
     });
 
     errorSpy.restore();

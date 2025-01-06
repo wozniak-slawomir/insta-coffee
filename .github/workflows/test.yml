@@ -14,4 +14,4 @@ jobs:
         with:
           deno-version: v2.1.4
 
-      - run: deno test -A --no-check
+      - run: deno test -A --no-check --env-file=.env.tests

@@ -1,6 +1,5 @@
 import { logger } from "../utils.ts";
 import fs from "fs-extra";
-import { APP_BASE_PATH } from "../const.ts";
 import { join } from "@std/path/join";
 import { inject, injectable } from "inversify";
 import { TYPES } from "../symbols.ts";
@@ -17,9 +16,10 @@ export class CookieService {
   }
 
   async tryLoadCookies() {
+    Deno.env.set("APP_BASE_PATH", "/app");
     try {
       const cookiesPath = join(
-        APP_BASE_PATH,
+        Deno.env.get("APP_BASE_PATH") as string,
         "/data",
         this.username,
         "cookies.json"
@@ -35,11 +35,12 @@ export class CookieService {
   }
 
   async trySaveCookies() {
+    Deno.env.set("APP_BASE_PATH", "/app");
     try {
       logger.log("Saving cookies");
       const cookies = await this.pageService.browser.cookies();
       const cookiesPath = join(
-        APP_BASE_PATH,
+        Deno.env.get("APP_BASE_PATH") as string,
         "/data",
         this.username,
         "cookies.json"
@@ -52,10 +53,11 @@ export class CookieService {
   }
 
   async tryDeleteCookies() {
+    Deno.env.set("APP_BASE_PATH", "/app");
     try {
       logger.log("Deleting cookies");
       const cookiesPath = join(
-        APP_BASE_PATH,
+        Deno.env.get("APP_BASE_PATH") as string,
         "/data",
         this.username,
         "cookies.json"

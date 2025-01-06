@@ -1,7 +1,4 @@
 export const INSTAGRAM_URL = "https://www.instagram.com";
-export const SCREENSHOTS_PATH = "/app/instagram-bot/screenshots";
-export const APP_BASE_PATH = "/app/instagram-bot";
-export const LOGS_PATH = "/app/instagram-bot/logs";
 
 export const OPTIONS_DEFAULTS = {
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one day:

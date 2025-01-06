@@ -1,14 +1,14 @@
 import { Page } from "puppeteer";
-import { INSTAGRAM_URL, LOGS_PATH } from "./const.ts";
+import { INSTAGRAM_URL } from "./const.ts";
 import { EnvSchema } from "./types.ts";
 import fs from "fs-extra";
 import { join } from "@std/path/join";
 
 // Optional: Custom logger with timestamps
 const log = (fn: keyof Console, ...args: any[]) => {
-  fs.ensureFileSync(join(LOGS_PATH, "logs.log"));
+  fs.ensureFileSync(join(Deno.env.get("LOGS_PATH") as string, "logs.log"));
   fs.appendFileSync(
-    join(LOGS_PATH, "logs.log"),
+    join(Deno.env.get("LOGS_PATH") as string, "logs.log"),
     `${new Date().toISOString()} ${args?.join(" ") ?? ""}\n`
   );
   // @ts-ignore TODO

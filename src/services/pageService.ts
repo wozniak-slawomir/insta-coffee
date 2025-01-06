@@ -1,7 +1,7 @@
 import { ElementHandle, Page } from "puppeteer";
 import { escapeXpathStr, getUserPageUrl, logger, sleep } from "../utils.ts";
 import { join } from "@std/path/join";
-import { INSTAGRAM_URL, SCREENSHOTS_PATH } from "../const.ts";
+import { INSTAGRAM_URL } from "../const.ts";
 import fs from "fs-extra";
 import { injectable } from "inversify";
 import { Browser } from "./browser.ts";
@@ -30,11 +30,17 @@ export class PageService {
   async takeScreenshot() {
     if (!Deno.env.get("TAKE_SCREENSHOTS")) return;
     try {
-      fs.ensureDirSync(join(SCREENSHOTS_PATH, this.username));
+      fs.ensureDirSync(
+        join(Deno.env.get("SCREENSHOTS_PATH") as string, this.username)
+      );
       const fileName = `${new Date().toUTCString()}.jpg`;
       logger.log("Taking screenshot", fileName);
       await this.page.screenshot({
-        path: join(SCREENSHOTS_PATH, this.username, fileName),
+        path: join(
+          Deno.env.get("SCREENSHOTS_PATH") as string,
+          this.username,
+          fileName
+        ),
         type: "jpeg",
         quality: 30,
       });
