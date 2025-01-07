@@ -5,6 +5,8 @@ const TYPES = {
   Runtime: Symbol.for("Runtime"),
   App: Symbol.for("App"),
   "Factory<App>": Symbol.for("Factory<App>"),
+  OptionsRepository: Symbol.for("OptionsRepository"),
+  ChecksService: Symbol.for("ChecksService"),
 };
 
 export { TYPES };

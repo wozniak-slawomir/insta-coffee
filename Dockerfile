@@ -14,6 +14,6 @@ WORKDIR /app/instagram-bot
 
 COPY . /app/instagram-bot
 
-RUN deno install --allow-scripts --entrypoint ./src/example.ts
+RUN deno install --allow-scripts --entrypoint ./src/entry.ts
 
-CMD ["run", "-A", "--env-file", "/app/instagram-bot/src/example.ts"]
+CMD ["run", "-A", "--env-file=.env", "/app/instagram-bot/src/entry.ts"]

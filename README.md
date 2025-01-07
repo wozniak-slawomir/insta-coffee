@@ -24,7 +24,7 @@ deno install --allow-scripts
 5. Run the bot:
 
 ```bash
-deno run -A ./src/example.ts
+deno run -A ./src/entry.ts
 ```
 
 ### Docker Compose

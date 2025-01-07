@@ -2,8 +2,8 @@ import "@std/dotenv/load";
 import { validateEnv, logger } from "./utils.ts";
 import schedule from "node-schedule";
 import { TYPES } from "./symbols.ts";
-import { Runtime } from "./Runtime.ts";
 import { myContainer } from "../inversify.config.ts";
+import { Runtime } from "./Runtime.ts";
 
 validateEnv(Deno.env);
 

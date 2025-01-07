@@ -16,7 +16,6 @@ export class CookieService {
   }
 
   async tryLoadCookies() {
-    Deno.env.set("APP_BASE_PATH", "/app");
     try {
       const cookiesPath = join(
         Deno.env.get("APP_BASE_PATH") as string,
@@ -35,7 +34,6 @@ export class CookieService {
   }
 
   async trySaveCookies() {
-    Deno.env.set("APP_BASE_PATH", "/app");
     try {
       logger.log("Saving cookies");
       const cookies = await this.pageService.browser.cookies();
@@ -53,7 +51,6 @@ export class CookieService {
   }
 
   async tryDeleteCookies() {
-    Deno.env.set("APP_BASE_PATH", "/app");
     try {
       logger.log("Deleting cookies");
       const cookiesPath = join(

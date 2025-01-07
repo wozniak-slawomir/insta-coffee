@@ -4,7 +4,9 @@ import { CookieService } from "./src/services/cookieService.ts";
 import { PageService } from "./src/services/pageService.ts";
 import { Database } from "./src/services/db.ts";
 import { Runtime } from "./src/Runtime.ts";
-import { App } from "./src/index.ts";
+import { App } from "./src/App.ts";
+import { OptionsRepository } from "./src/services/optionsRepository.ts";
+import { ChecksService } from "./src/services/checksService.ts";
 
 const myContainer = new Container();
 myContainer
@@ -25,5 +27,13 @@ myContainer
       return context.container.get<App>(TYPES.App);
     };
   });
+myContainer
+  .bind<OptionsRepository>(TYPES.OptionsRepository)
+  .to(OptionsRepository)
+  .inSingletonScope();
+myContainer
+  .bind<ChecksService>(TYPES.ChecksService)
+  .to(ChecksService)
+  .inSingletonScope();
 
 export { myContainer };

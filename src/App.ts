@@ -1,4 +1,3 @@
-import { InstagramBotOptions } from "./types.ts";
 import { assert } from "@std/assert";
 import UserAgent from "user-agents";
 import {
@@ -16,19 +15,20 @@ import { FollowedUser } from "./types.ts";
 import { UnfollowedUser } from "./types.ts";
 import { inject, injectable } from "inversify";
 import { TYPES } from "./symbols.ts";
+import { OptionsRepository } from "./services/optionsRepository.ts";
+import { ChecksService } from "./services/checksService.ts";
 
 const botWorkShiftHours = 16;
-
-const dayMs = 24 * 60 * 60 * 1000;
-const hourMs = 60 * 60 * 1000;
 
 @injectable()
 export class App {
   @inject(TYPES.Database) private db: Database;
   @inject(TYPES.PageService) private pageService: PageService;
   @inject(TYPES.CookieService) private cookieService: CookieService;
+  @inject(TYPES.OptionsRepository) private optionsRepository: OptionsRepository;
+  @inject(TYPES.ChecksService) private checksService: ChecksService;
 
-  async run(options: InstagramBotOptions) {
+  async run() {
     const {
       username: myUsername,
       password,
@@ -39,8 +39,6 @@ export class App {
 
       maxFollowsPerHour = 20,
       maxFollowsPerDay = 150,
-
-      maxLikesPerDay = 50,
 
       followUserRatioMin = 0.2,
       followUserRatioMax = 4.0,
@@ -55,7 +53,7 @@ export class App {
       dontUnfollowUntilTimeElapsed = 3 * 24 * 60 * 60 * 1000,
 
       excludeUsers = [],
-    } = options;
+    } = this.optionsRepository.getOptions();
 
     assert(
       maxFollowsPerHour * botWorkShiftHours >= maxFollowsPerDay,
@@ -66,39 +64,6 @@ export class App {
     const dailyFollowedUsers: string[] = [];
     const dailyLikedPhotos: string[] = [];
     const dailyUnfollowedUsers: string[] = [];
-
-    const checkReachedFollowedUserDayLimit = async () => {
-      if (
-        (await this.db.getNumFollowedUsersThisTimeUnit(dayMs)) >=
-        maxFollowsPerDay
-      ) {
-        logger.log("Have reached daily follow/unfollow limit.");
-        // await sleep(10 * 60 * 1000);
-      }
-    };
-
-    const checkReachedFollowedUserHourLimit = async () => {
-      if (
-        (await this.db.getNumFollowedUsersThisTimeUnit(hourMs)) >=
-        maxFollowsPerHour
-      ) {
-        logger.log("Have reached hourly follow rate limit.");
-        // await sleep(10 * 60 * 1000);
-      }
-    };
-
-    const checkReachedLikedUserDayLimit = async () => {
-      if ((await this.db.getNumLikesThisTimeUnit(dayMs)) >= maxLikesPerDay) {
-        logger.log("Have reached daily like rate limit.");
-        // await sleep(10 * 60 * 1000);
-      }
-    };
-
-    async function throttle() {
-      await checkReachedFollowedUserDayLimit();
-      await checkReachedFollowedUserHourLimit();
-      await checkReachedLikedUserDayLimit();
-    }
 
     const haveRecentlyFollowedUser = async (username: string) => {
       const followedUserEntry = await this.db.getPrevFollowedUser(username);
@@ -672,7 +637,7 @@ export class App {
       await followUser(username);
 
       await sleep(30000);
-      await throttle();
+      await this.checksService.throttle();
 
       return true;
     };
@@ -697,7 +662,7 @@ export class App {
           `Liking images of up to ${likeImagesMax} followers of ${username}`
         );
 
-      await throttle();
+      await this.checksService.throttle();
 
       let numFollowedForThisUser = 0;
 
@@ -710,7 +675,7 @@ export class App {
       logger.log("User followers batch", followersBatch.value);
 
       for (const follower of followersBatch.value) {
-        await throttle();
+        await this.checksService.throttle();
 
         try {
           if (enableFollow && numFollowedForThisUser >= maxFollowsPerUser) {
@@ -780,7 +745,7 @@ export class App {
             likeImagesMax,
           });
 
-          await throttle();
+          await this.checksService.throttle();
         } catch (err) {
           logger.error(
             "Failed to process user followers, continuing",
@@ -852,7 +817,7 @@ export class App {
                 return j;
               }
 
-              await throttle();
+              await this.checksService.throttle();
             } catch (err) {
               logger.error("Failed to unfollow, continuing with next", err);
             }
@@ -869,7 +834,7 @@ export class App {
       logger.log("Following users, up to limit", limit);
 
       for (const username of users) {
-        await throttle();
+        await this.checksService.throttle();
 
         try {
           await followUserRespectingRestrictions({ username, skipPrivate });

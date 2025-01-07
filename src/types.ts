@@ -9,7 +9,7 @@ export interface InstagramBotOptions {
 
   maxFollowsPerHour: number;
   maxFollowsPerDay: number;
-  maxLikesPerDay?: number;
+  maxLikesPerDay: number;
 
   followUserRatioMin: number;
   followUserRatioMax: number;
