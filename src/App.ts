@@ -2,7 +2,9 @@ import { escapeXpathStr, logger, sleep, sleepFixed } from "./utils.ts";
 import { PageService } from "./services/pageService.ts";
 import { DAY_MS, HOUR_MS } from "./const.ts";
 import { CookieService } from "./services/cookieService.ts";
-import { Database } from "./services/db.ts";
+import { DatabaseService } from "./services/db.ts";
+import { FollowedUser } from "./types.ts";
+import { UnfollowedUser } from "./types.ts";
 import { inject, injectable } from "inversify";
 import { TYPES } from "./symbols.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
@@ -144,8 +146,8 @@ export class App {
 
     try {
       // eslint-disable-next-line no-underscore-dangle
-      const detectedUsername = await this.pageService.page.evaluate(
-        () => window._sharedData.config.viewer.username,
+      const detectedUsername = await this.pageService.page.evaluate(() =>
+        window._sharedData.config.viewer.username
       );
       if (detectedUsername) myUsername = detectedUsername;
     } catch (err) {

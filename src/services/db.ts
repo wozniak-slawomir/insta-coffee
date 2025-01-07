@@ -9,8 +9,8 @@ import { assert } from "@std/assert";
 import UserAgent from "user-agents";
 
 @injectable()
-export class Database {
-  db!: sqlite3.Database;
+export class DatabaseService {
+  db!: Database;
   username!: string;
   dailyLikedPhotos: string[] = [];
 
@@ -25,12 +25,13 @@ export class Database {
     );
     const dbPath = join(dbDir, "database.db");
     fs.ensureDirSync(dbDir);
-    this.db = new sqlite3.Database(dbPath, (err) => {
-      if (err) {
-        logger.error("Error connecting to database", err);
-        throw new Error(err?.message ?? "Database connection error");
-      }
-    });
+    try {
+      this.db = new Database();
+      this.db.open(dbPath);
+    } catch (err: any) {
+      logger.error("Error connecting to database", err);
+      throw new Error(err?.message ?? "Database connection error");
+    }
     logger.log("Initializing database");
 
     return new Promise<void>((resolve, reject) => {
