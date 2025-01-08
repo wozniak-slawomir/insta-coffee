@@ -34,15 +34,6 @@ export class App {
 
       randomizeUserAgent = true,
       userAgent,
-
-      followUserRatioMin = 0.2,
-      followUserRatioMax = 4.0,
-      followUserMaxFollowers = null,
-      followUserMaxFollowing = null,
-      followUserMinFollowers = null,
-      followUserMinFollowing = null,
-
-      shouldFollowUser = null,
       shouldLikeMedia = null,
 
       excludeUsers = [],
