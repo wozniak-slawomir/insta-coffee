@@ -10,11 +10,13 @@ import { FollowedUser, UnfollowedUser } from "../types.ts";
 import { TYPES } from "../symbols.ts";
 import { Database } from "./db.ts";
 import { ChecksService } from "./checksService.ts";
+import { OptionsRepository } from "./optionsRepository.ts";
 
 @injectable()
 export class PageService {
   @inject(TYPES.Database) db: Database;
   @inject(TYPES.ChecksService) checksService: ChecksService;
+  @inject(TYPES.OptionsRepository) optionsRepository: OptionsRepository;
 
   page: Page;
   browser: PuppetterBrowser;
@@ -574,5 +576,135 @@ export class PageService {
     logger.log("Done with unfollowing", peopleProcessed, peopleUnfollowed);
 
     return peopleUnfollowed;
+  };
+
+  async followUserRespectingRestrictions({
+    username,
+    skipPrivate = false,
+  }: {
+    username: string;
+    skipPrivate?: boolean;
+  }) {
+    const {
+      followUserMaxFollowers,
+      followUserMaxFollowing,
+      followUserMinFollowers,
+      followUserMinFollowing,
+      followUserRatioMax,
+      followUserRatioMin,
+      shouldFollowUser,
+    } = this.optionsRepository.getOptions();
+
+    if (await this.db.getPrevFollowedUser(username)) {
+      logger.log("Skipping already followed user", username);
+      return false;
+    }
+
+    const graphqlUser = await this.navigateToUserAndGetData(username);
+
+    const {
+      edge_followed_by: { count: followedByCount },
+      edge_follow: { count: followsCount },
+      is_private: isPrivate,
+      is_verified: isVerified,
+      is_business_account: isBusinessAccount,
+      is_professional_account: isProfessionalAccount,
+      full_name: fullName,
+      biography,
+      profile_pic_url_hd: profilePicUrlHd,
+      external_url: externalUrl,
+      business_category_name: businessCategoryName,
+      category_name: categoryName,
+    } = graphqlUser;
+
+    // logger.log('followedByCount:', followedByCount, 'followsCount:', followsCount);
+
+    const ratio = followedByCount / (followsCount || 1);
+
+    if (isPrivate && skipPrivate) {
+      logger.log("User is private, skipping");
+      return false;
+    }
+    if (
+      (followUserMaxFollowers != null &&
+        followedByCount > followUserMaxFollowers) ||
+      (followUserMaxFollowing != null &&
+        followsCount > followUserMaxFollowing) ||
+      (followUserMinFollowers != null &&
+        followedByCount < followUserMinFollowers) ||
+      (followUserMinFollowing != null && followsCount < followUserMinFollowing)
+    ) {
+      logger.log(
+        "User has too many or too few followers or following, skipping.",
+        "followedByCount:",
+        followedByCount,
+        "followsCount:",
+        followsCount
+      );
+      return false;
+    }
+    if (
+      (followUserRatioMax != null && ratio > followUserRatioMax) ||
+      (followUserRatioMin != null && ratio < followUserRatioMin)
+    ) {
+      logger.log(
+        "User has too many followers compared to follows or opposite, skipping"
+      );
+      return false;
+    }
+    if (
+      typeof shouldFollowUser === "function" &&
+      shouldFollowUser({
+        username,
+        isVerified,
+        isBusinessAccount,
+        isProfessionalAccount,
+        fullName,
+        biography,
+        profilePicUrlHd,
+        externalUrl,
+        businessCategoryName,
+        categoryName,
+      }) === false
+    ) {
+      logger.log(
+        `Custom follow logic returned false for ${username}, skipping`
+      );
+      return false;
+    }
+
+    await this.followUser(username);
+
+    await sleep(30000);
+    await this.checksService.throttle();
+
+    return true;
+  }
+
+  safelyFollowUserList = async ({
+    users,
+    skipPrivate,
+    limit,
+  }: {
+    users: string[];
+    skipPrivate?: boolean;
+    limit: number;
+  }) => {
+    logger.log("Following users, up to limit", limit);
+
+    for (const username of users) {
+      await this.checksService.throttle();
+
+      try {
+        await this.followUserRespectingRestrictions({
+          username,
+          skipPrivate,
+        });
+      } catch (err) {
+        logger.error(`Failed to follow user ${username}, continuing`, err);
+        await this.takeScreenshot();
+        await sleep(20000);
+      }
+    }
   };
 }

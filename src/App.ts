@@ -315,100 +315,6 @@ export class App {
       });
     };
 
-    const followUserRespectingRestrictions = async ({
-      username,
-      skipPrivate = false,
-    }) => {
-      if (await this.db.getPrevFollowedUser(username)) {
-        logger.log("Skipping already followed user", username);
-        return false;
-      }
-
-      const graphqlUser = await this.pageService.navigateToUserAndGetData(
-        username
-      );
-
-      const {
-        edge_followed_by: { count: followedByCount },
-        edge_follow: { count: followsCount },
-        is_private: isPrivate,
-        is_verified: isVerified,
-        is_business_account: isBusinessAccount,
-        is_professional_account: isProfessionalAccount,
-        full_name: fullName,
-        biography,
-        profile_pic_url_hd: profilePicUrlHd,
-        external_url: externalUrl,
-        business_category_name: businessCategoryName,
-        category_name: categoryName,
-      } = graphqlUser;
-
-      // logger.log('followedByCount:', followedByCount, 'followsCount:', followsCount);
-
-      const ratio = followedByCount / (followsCount || 1);
-
-      if (isPrivate && skipPrivate) {
-        logger.log("User is private, skipping");
-        return false;
-      }
-      if (
-        (followUserMaxFollowers != null &&
-          followedByCount > followUserMaxFollowers) ||
-        (followUserMaxFollowing != null &&
-          followsCount > followUserMaxFollowing) ||
-        (followUserMinFollowers != null &&
-          followedByCount < followUserMinFollowers) ||
-        (followUserMinFollowing != null &&
-          followsCount < followUserMinFollowing)
-      ) {
-        logger.log(
-          "User has too many or too few followers or following, skipping.",
-          "followedByCount:",
-          followedByCount,
-          "followsCount:",
-          followsCount
-        );
-        return false;
-      }
-      if (
-        (followUserRatioMax != null && ratio > followUserRatioMax) ||
-        (followUserRatioMin != null && ratio < followUserRatioMin)
-      ) {
-        logger.log(
-          "User has too many followers compared to follows or opposite, skipping"
-        );
-        return false;
-      }
-      if (
-        shouldFollowUser !== null &&
-        typeof shouldFollowUser === "function" &&
-        !shouldFollowUser({
-          username,
-          isVerified,
-          isBusinessAccount,
-          isProfessionalAccount,
-          fullName,
-          biography,
-          profilePicUrlHd,
-          externalUrl,
-          businessCategoryName,
-          categoryName,
-        }) === true
-      ) {
-        logger.log(
-          `Custom follow logic returned false for ${username}, skipping`
-        );
-        return false;
-      }
-
-      await this.pageService.followUser(username);
-
-      await sleep(30000);
-      await this.checksService.throttle();
-
-      return true;
-    };
-
     const processUserFollowers = async (
       username,
       {
@@ -454,9 +360,10 @@ export class App {
 
           let didActuallyFollow = false;
           if (enableFollow)
-            didActuallyFollow = await followUserRespectingRestrictions({
-              username: follower,
-            });
+            didActuallyFollow =
+              await this.pageService.followUserRespectingRestrictions({
+                username: follower,
+              });
           if (didActuallyFollow) numFollowedForThisUser += 1;
 
           const didFailToFollow = enableFollow && !didActuallyFollow;
@@ -523,22 +430,6 @@ export class App {
           );
           await this.pageService.takeScreenshot();
           await sleep(60 * 1000);
-        }
-      }
-    };
-
-    const safelyFollowUserList = async ({ users, skipPrivate, limit }) => {
-      logger.log("Following users, up to limit", limit);
-
-      for (const username of users) {
-        await this.checksService.throttle();
-
-        try {
-          await followUserRespectingRestrictions({ username, skipPrivate });
-        } catch (err) {
-          logger.error(`Failed to follow user ${username}, continuing`, err);
-          await this.pageService.takeScreenshot();
-          await sleep(20000);
         }
       }
     };
@@ -688,46 +579,6 @@ export class App {
 
     // --- END OF INITIALIZATION
 
-    const doesUserFollowMe = async (username: string) => {
-      try {
-        logger.info("Checking if user", username, "follows us");
-        const { id: userId } = await this.pageService.navigateToUserAndGetData(
-          username
-        );
-
-        const elementHandles = await this.pageService.page.$(
-          `a::-p-text(${escapeXpathStr("following")})[href*='/following']`
-        );
-        if (!elementHandles) throw new Error("Following button not found");
-
-        const [foundResponse] = await Promise.all([
-          this.pageService.page.waitForResponse((response) => {
-            const request = response.request();
-            return (
-              request.method() === "GET" &&
-              new RegExp(
-                `instagram.com/api/v1/friendships/${userId}/following/`
-              ).test(request.url())
-            );
-          }),
-          elementHandles.click(),
-          // page.waitForNavigation({ waitUntil: 'networkidle0' }),
-        ]);
-
-        const { users } = JSON.parse(await foundResponse.text());
-        if (users.length < 2)
-          throw new Error("Unable to find user follows list");
-        // console.log(users, myUserId);
-        return users.some(
-          (user) =>
-            String(user.pk) === String(myUserId) || user.username === myUsername
-        ); // If they follow us, we will show at the top of the list
-      } catch (err) {
-        logger.error("Failed to check if user follows us", err);
-        return undefined;
-      }
-    };
-
     const unfollowNonMutualFollowers = ({ limit } = {}) => {
       logger.log(`Unfollowing non-mutual followers (limit ${limit})...`);
 
@@ -748,7 +599,10 @@ export class App {
           return false;
         }
 
-        const followsMe = await doesUserFollowMe(username);
+        const followsMe = await this.checksService.doesUserFollowMe(
+          username,
+          myUserId
+        );
         logger.info("User follows us?", followsMe);
         return followsMe === false;
       };
@@ -831,9 +685,7 @@ export class App {
       listManuallyFollowedUsers,
       getFollowersOrFollowing,
       getUsersWhoLikedContent,
-      safelyFollowUserList,
       followUsersFollowers: processUsersFollowers,
-      doesUserFollowMe,
       dailyLikedPhotos: () => dailyLikedPhotos,
     };
   }

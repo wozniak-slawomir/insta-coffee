@@ -18,8 +18,8 @@ export interface InstagramBotOptions {
   followUserMinFollowers: number | null;
   followUserMinFollowing: number | null;
 
-  shouldFollowUser?: ((username: string) => boolean) | null;
-  shouldLikeMedia?: ((mediaId: string) => boolean) | null;
+  shouldFollowUser?: (args: ShouldFollowUserArgs) => boolean;
+  shouldLikeMedia?: (mediaId: string) => boolean;
 
   // NOTE: The dontUnfollowUntilTimeElapsed option is ONLY for the unfollowNonMutualFollowers function
   // This specifies the time during which the bot should not touch users that it has previously followed (in milliseconds)
@@ -28,6 +28,19 @@ export interface InstagramBotOptions {
 
   excludeUsers?: string[];
   usersToFollow: string[];
+}
+
+export interface ShouldFollowUserArgs {
+  username?: string;
+  isVerified?: boolean;
+  isBusinessAccount?: boolean;
+  isProfessionalAccount?: boolean;
+  fullName?: string;
+  biography?: string;
+  profilePicUrlHd?: string;
+  externalUrl?: string;
+  businessCategoryName?: string;
+  categoryName?: string;
 }
 
 export const EnvSchema = {
