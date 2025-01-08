@@ -8,6 +8,8 @@ const TYPES = {
   OptionsRepository: Symbol.for("OptionsRepository"),
   ChecksService: Symbol.for("ChecksService"),
   LanguageService: Symbol.for("LanguageService"),
+  GeneratorsService: Symbol.for("GeneratorsService"),
+  UserService: Symbol.for("UserService"),
 };
 
 export { TYPES };

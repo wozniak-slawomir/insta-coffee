@@ -5,8 +5,8 @@ import { App } from "./App.ts";
 import { CookieService } from "./services/cookieService.ts";
 import { Database } from "./services/db.ts";
 import { sendMail } from "./services/mail.ts";
-import { PageService } from "./services/pageService.ts";
 import { TYPES } from "./symbols.ts";
+import { PageService } from "./services/pageService.ts";
 import { InstagramBotOptions } from "./types.ts";
 import { botTests, logger, sleep } from "./utils.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
@@ -68,7 +68,7 @@ export class Runtime {
         username: options.username,
         receiver: MY_EMAIL_SIGNATURE,
         usersFollowed: this.pageService.dailyFollowedUsers,
-        usersUnfollowed: instauto.dailyUnfollowedUsers(),
+        usersUnfollowed: this.pageService.dailyUnfollowedUsers,
         postsLiked: instauto.dailyLikedPhotos(),
       });
     }

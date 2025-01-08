@@ -707,4 +707,42 @@ export class PageService {
       }
     }
   };
+
+  async doesUserFollowMe(username: string, myUserId: string) {
+    const { username: myUsername } = this.optionsRepository.getOptions();
+    try {
+      logger.info("Checking if user", username, "follows us");
+      const { id: userId } = await this.navigateToUserAndGetData(username);
+
+      const elementHandles = await this.page.$(
+        `a::-p-text(${escapeXpathStr("following")})[href*='/following']`
+      );
+      if (!elementHandles) throw new Error("Following button not found");
+
+      const [foundResponse] = await Promise.all([
+        this.page.waitForResponse((response) => {
+          const request = response.request();
+          return (
+            request.method() === "GET" &&
+            new RegExp(
+              `instagram.com/api/v1/friendships/${userId}/following/`
+            ).test(request.url())
+          );
+        }),
+        elementHandles.click(),
+        // page.waitForNavigation({ waitUntil: 'networkidle0' }),
+      ]);
+
+      const { users } = JSON.parse(await foundResponse.text());
+      if (users.length < 2) throw new Error("Unable to find user follows list");
+      // console.log(users, myUserId);
+      return users.some(
+        (user) =>
+          String(user.pk) === String(myUserId) || user.username === myUsername
+      ); // If they follow us, we will show at the top of the list
+    } catch (err) {
+      logger.error("Failed to check if user follows us", err);
+      return undefined;
+    }
+  }
 }

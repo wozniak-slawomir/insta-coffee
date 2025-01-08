@@ -8,6 +8,8 @@ import { App } from "./src/App.ts";
 import { OptionsRepository } from "./src/services/optionsRepository.ts";
 import { ChecksService } from "./src/services/checksService.ts";
 import { LanguageService } from "./src/services/LanguageService.ts";
+import { GeneratorsService } from "./src/services/GeneratorsService.ts";
+import { UserService } from "./src/services/userService.ts";
 
 const myContainer = new Container();
 myContainer
@@ -39,6 +41,14 @@ myContainer
 myContainer
   .bind<LanguageService>(TYPES.LanguageService)
   .to(LanguageService)
+  .inSingletonScope();
+myContainer
+  .bind<GeneratorsService>(TYPES.GeneratorsService)
+  .to(GeneratorsService)
+  .inSingletonScope();
+myContainer
+  .bind<UserService>(TYPES.UserService)
+  .to(UserService)
   .inSingletonScope();
 
 export { myContainer };

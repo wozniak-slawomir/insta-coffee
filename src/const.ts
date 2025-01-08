@@ -20,22 +20,6 @@ export const OPTIONS_DEFAULTS = {
   followUserMinFollowers: null,
   // Don't follow users who have more people following them than this:
   followUserMinFollowing: null,
-  // Custom logic filter for user follow
-  shouldFollowUser: null,
-  /* Example to skip bussiness accounts
-  shouldFollowUser: function (data) {
-    console.log('isBusinessAccount:', data.isBusinessAccount);
-    return !data.isBusinessAccount;
-  }, */
-  /* Example to skip accounts with 'crypto' & 'bitcoin' in their bio or username
-  shouldFollowUser: function (data) {
-    console.log('username:', data.username, 'biography:', data.biography);
-    var keywords = ['crypto', 'bitcoin'];
-    if (keywords.find(v => data.username.includes(v)) !== undefined || keywords.find(v => data.biography.includes(v)) !== undefined) {
-      return false;
-    }
-    return true;
-  }, */
 
   // Custom logic filter for liking media
   shouldLikeMedia: null,

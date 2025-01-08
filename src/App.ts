@@ -8,7 +8,7 @@ import {
   sleepFixed,
 } from "./utils.ts";
 import { PageService } from "./services/pageService.ts";
-import { DAY_MS, HOUR_MS, INSTAGRAM_URL } from "./const.ts";
+import { DAY_MS, HOUR_MS } from "./const.ts";
 import { CookieService } from "./services/cookieService.ts";
 import { Database } from "./services/db.ts";
 import { inject, injectable } from "inversify";
@@ -16,6 +16,8 @@ import { TYPES } from "./symbols.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
 import { ChecksService } from "./services/checksService.ts";
 import { LanguageService } from "./services/LanguageService.ts";
+import { GeneratorsService } from "./services/GeneratorsService.ts";
+import { UserService } from "./services/userService.ts";
 
 @injectable()
 export class App {
@@ -25,6 +27,8 @@ export class App {
   @inject(TYPES.OptionsRepository) private optionsRepository: OptionsRepository;
   @inject(TYPES.ChecksService) private checksService: ChecksService;
   @inject(TYPES.LanguageService) private languageService: LanguageService;
+  @inject(TYPES.GeneratorsService) private generatorsService: GeneratorsService;
+  @inject(TYPES.UserService) private userService: UserService;
 
   async run() {
     const {
@@ -40,89 +44,6 @@ export class App {
     } = this.optionsRepository.getOptions();
 
     const dailyLikedPhotos: string[] = [];
-
-    const graphqlQueryUsers = async function* ({
-      queryHash,
-      getResponseProp,
-      graphqlVariables: graphqlVariablesIn,
-    }) {
-      const graphqlUrl = `${INSTAGRAM_URL}/graphql/query/?query_hash=${queryHash}`;
-
-      const graphqlVariables = {
-        first: Deno.env.get("FOLLOWERS_BATCH_AMOUNT") ?? 20,
-        ...graphqlVariablesIn,
-      };
-
-      const outUsers = [];
-
-      let hasNextPage = true;
-      let i = 0;
-
-      while (hasNextPage) {
-        const url = `${graphqlUrl}&variables=${JSON.stringify(
-          graphqlVariables
-        )}`;
-        // logger.log(url);
-        await page.goto(url);
-        const json = await this.pageService.getPageJson();
-
-        const subProp = getResponseProp(json);
-        const pageInfo = subProp.page_info;
-        const { edges } = subProp;
-
-        const ret = [];
-        edges.forEach((e) => ret.push(e.node.username));
-
-        graphqlVariables.after = pageInfo.end_cursor;
-        hasNextPage = pageInfo.has_next_page;
-        i += 1;
-
-        if (hasNextPage) {
-          logger.log(`Has more pages (current ${i})`);
-          // await sleep(300);
-        }
-
-        yield ret;
-      }
-
-      return outUsers;
-    }.bind(this);
-
-    function getFollowersOrFollowingGenerator({
-      userId,
-      getFollowers = false,
-    }) {
-      return graphqlQueryUsers({
-        getResponseProp: (json) =>
-          json.data.user[getFollowers ? "edge_followed_by" : "edge_follow"],
-        graphqlVariables: { id: userId },
-        queryHash: getFollowers
-          ? "37479f2b8209594dde7facb0d904896a"
-          : "58712303d941c6855d4e888c5f0cd22f",
-      });
-    }
-
-    async function getFollowersOrFollowing({ userId, getFollowers = false }) {
-      let users = [];
-      for await (const usersBatch of getFollowersOrFollowingGenerator({
-        userId,
-        getFollowers,
-      })) {
-        users = [...users, ...usersBatch];
-      }
-      return users;
-    }
-
-    function getUsersWhoLikedContent({ contentId }) {
-      return graphqlQueryUsers({
-        getResponseProp: (json) => json.data.shortcode_media.edge_liked_by,
-        graphqlVariables: {
-          shortcode: contentId,
-          include_reel: true,
-        },
-        queryHash: "d5d763b1e2acf209d62d22d184488e57",
-      });
-    }
 
     /* eslint-disable no-undef */
     async function likeCurrentUserImagesPageCode({
@@ -334,10 +255,12 @@ export class App {
         username
       );
 
-      const followersBatch = await getFollowersOrFollowingGenerator({
-        userId,
-        getFollowers: true,
-      }).next();
+      const followersBatch = await this.generatorsService
+        .getFollowersOrFollowingGenerator({
+          userId,
+          getFollowers: true,
+        })
+        .next();
       logger.log("User followers batch", followersBatch.value);
 
       for (const follower of followersBatch.value) {
@@ -577,10 +500,11 @@ export class App {
       userId: myUserId,
       getFollowers: true,
     }); */
-      const allFollowingGenerator = getFollowersOrFollowingGenerator({
-        userId: myUserId,
-        getFollowers: false,
-      });
+      const allFollowingGenerator =
+        this.generatorsService.getFollowersOrFollowingGenerator({
+          userId: myUserId,
+          getFollowers: false,
+        });
 
       const condition = async (username: string) => {
         // if (allFollowers.includes(u)) return false; // Follows us
@@ -590,7 +514,7 @@ export class App {
           return false;
         }
 
-        const followsMe = await this.checksService.doesUserFollowMe(
+        const followsMe = await this.pageService.doesUserFollowMe(
           username,
           myUserId
         );
@@ -608,10 +532,11 @@ export class App {
     const unfollowAllUnknown = async ({ limit } = {}) => {
       logger.log("Unfollowing all except excludes and auto followed");
 
-      const unfollowUsersGenerator = getFollowersOrFollowingGenerator({
-        userId: myUserId,
-        getFollowers: false,
-      });
+      const unfollowUsersGenerator =
+        this.generatorsService.getFollowersOrFollowingGenerator({
+          userId: myUserId,
+          getFollowers: false,
+        });
 
       const condition = async (username: string) => {
         if (await this.db.getPrevFollowedUser(username)) return false; // we followed this user, so it's not unknown
@@ -633,10 +558,11 @@ export class App {
         `Unfollowing currently followed users who were auto-followed more than ${ageInDays} days ago (limit ${limit})...`
       );
 
-      const followingUsersGenerator = getFollowersOrFollowingGenerator({
-        userId: myUserId,
-        getFollowers: false,
-      });
+      const followingUsersGenerator =
+        this.generatorsService.getFollowersOrFollowingGenerator({
+          userId: myUserId,
+          getFollowers: false,
+        });
 
       const condition = async (username: string) => {
         return (
@@ -657,7 +583,7 @@ export class App {
     };
 
     const listManuallyFollowedUsers = async () => {
-      const allFollowing = await getFollowersOrFollowing({
+      const allFollowing = await this.userService.getFollowersOrFollowing({
         userId: myUserId,
         getFollowers: false,
       });
@@ -674,8 +600,6 @@ export class App {
       unfollowOldFollowed,
       likeUserImages,
       listManuallyFollowedUsers,
-      getFollowersOrFollowing,
-      getUsersWhoLikedContent,
       followUsersFollowers: processUsersFollowers,
       dailyLikedPhotos: () => dailyLikedPhotos,
     };
