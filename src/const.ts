@@ -1,5 +1,8 @@
 export const INSTAGRAM_URL = "https://www.instagram.com";
 
+export const DAY_MS = 24 * 60 * 60 * 1000;
+export const HOUR_MS = 60 * 60 * 1000;
+
 export const OPTIONS_DEFAULTS = {
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one day:
   maxFollowsPerDay: 150,

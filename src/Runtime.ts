@@ -67,7 +67,7 @@ export class Runtime {
       await sendMail({
         username: options.username,
         receiver: MY_EMAIL_SIGNATURE,
-        usersFollowed: instauto.dailyFollowedUsers(),
+        usersFollowed: this.pageService.dailyFollowedUsers,
         usersUnfollowed: instauto.dailyUnfollowedUsers(),
         postsLiked: instauto.dailyLikedPhotos(),
       });

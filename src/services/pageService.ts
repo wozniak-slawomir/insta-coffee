@@ -3,20 +3,28 @@ import { escapeXpathStr, getUserPageUrl, logger, sleep } from "../utils.ts";
 import { join } from "@std/path/join";
 import { INSTAGRAM_URL } from "../const.ts";
 import fs from "fs-extra";
-import { injectable } from "inversify";
+import { inject, injectable } from "inversify";
 import { Browser } from "./browser.ts";
 import { Browser as PuppetterBrowser } from "puppeteer";
+import { FollowedUser } from "../types.ts";
+import { TYPES } from "../symbols.ts";
+import { Database } from "./db.ts";
 
 @injectable()
 export class PageService {
+  @inject(TYPES.Database) db: Database;
   page: Page;
   browser: PuppetterBrowser;
   username: string;
+  userDataCache: Record<string, string> = {};
+  dailyFollowedUsers: string[] = [];
 
   async initPageService(username: string) {
     this.browser = await new Browser().init();
     this.page = await this.browser.newPage();
     this.username = username;
+    this.userDataCache = {};
+    this.dailyFollowedUsers = [];
 
     return this;
   }
@@ -279,5 +287,166 @@ export class PageService {
       await this.takeScreenshot();
       throw new Error("User not found");
     }
+  }
+
+  async navigateToUserAndGetData(username: string) {
+    const cachedUserData = this.userDataCache[username];
+
+    if (this.isAlreadyOnUserPage(username)) {
+      // assume we have data
+      return cachedUserData;
+    }
+
+    if (cachedUserData != null) {
+      // if we already have userData, just navigate
+      await this.navigateToUserWithCheck(username);
+      return cachedUserData;
+    }
+
+    const getUserDataFromPage = async () => {
+      // https://github.com/mifi/instauto/issues/115#issuecomment-1199335650
+      // to test in browser: document.getElementsByTagName('html')[0].innerHTML.split('\n');
+      try {
+        const body = await this.page.content();
+        for (let q of body.split(/\r?\n/)) {
+          if (q.includes("edge_followed_by")) {
+            // eslint-disable-next-line prefer-destructuring
+            q = q.split(",[],[")[1];
+            // eslint-disable-next-line prefer-destructuring
+            q = q.split("]]]")[0];
+            q = JSON.parse(q);
+            // eslint-disable-next-line no-underscore-dangle
+            q = q.data.__bbox.result.response;
+            q = q.replace(/\\/g, "");
+            q = JSON.parse(q);
+            return q.data.user;
+          }
+        }
+      } catch (err) {
+        logger.warn(
+          `Unable to get user data from page (${err.name}) - This is normal`
+        );
+      }
+      return undefined;
+    };
+
+    // intercept special XHR network request that fetches user's data and store it in a cache
+    // TODO fallback to DOM to get user ID if this request fails?
+    // https://github.com/mifi/SimpleInstaBot/issues/125#issuecomment-1145354294
+    const getUserDataFromInterceptedRequest = async () => {
+      const t = setTimeout(async () => {
+        logger.log("Unable to intercept request, will send manually");
+        try {
+          await this.page.evaluate(async (username2) => {
+            const response = await window.fetch(
+              `https://i.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(
+                username2.toLowerCase()
+              )}`,
+              {
+                mode: "cors",
+                credentials: "include",
+                headers: { "x-ig-app-id": "936619743392459" },
+              }
+            );
+            await response.json(); // else it will not finish the request
+          }, username);
+          // todo `https://i.instagram.com/api/v1/users/${userId}/info/`
+          // https://www.javafixing.com/2022/07/fixed-can-get-instagram-profile-picture.html?m=1
+        } catch (err) {
+          logger.error("Failed to manually send request", err);
+        }
+      }, 5000);
+
+      try {
+        const [foundResponse] = await Promise.all([
+          this.page.waitForResponse(
+            (response) => {
+              const request = response.request();
+              return (
+                request.method() === "GET" &&
+                new RegExp(
+                  `https:\\/\\/i\\.instagram\\.com\\/api\\/v1\\/users\\/web_profile_info\\/\\?username=${encodeURIComponent(
+                    username.toLowerCase()
+                  )}`
+                ).test(request.url())
+              );
+            },
+            { timeout: 30000 }
+          ),
+          this.navigateToUserWithCheck(username),
+          // page.waitForNavigation({ waitUntil: 'networkidle0' }),
+        ]);
+
+        const json = JSON.parse(await foundResponse.text());
+        return json.data.user;
+      } finally {
+        clearTimeout(t);
+      }
+    };
+
+    logger.log("Trying to get user data from HTML");
+
+    await this.navigateToUserWithCheck(username);
+    let userData = await getUserDataFromPage();
+    if (userData) {
+      this.userDataCache[username] = userData;
+      return userData;
+    }
+
+    logger.log("Need to intercept network request to get user data");
+
+    // works for old accounts only:
+    userData = await getUserDataFromInterceptedRequest();
+    if (userData) {
+      this.userDataCache[username] = userData;
+      return userData;
+    }
+
+    return undefined;
+  }
+
+  async followUser(username: string) {
+    await this.navigateToUserAndGetData(username);
+    const elementHandle = await this.findFollowButton();
+
+    if (!elementHandle) {
+      if (await this.findUnfollowButton()) {
+        logger.log("We are already following this user");
+        await sleep(5000);
+        return;
+      }
+
+      throw new Error("Follow button not found");
+    }
+
+    logger.log(`Following user ${username}`);
+
+    if (!Deno.env.get("DRY_RUN")) {
+      await elementHandle.click();
+      await sleep(5000);
+
+      await this.checkActionBlocked();
+
+      const elementHandle2 = await this.findUnfollowButton();
+
+      // Don't want to retry this user over and over in case there is an issue https://github.com/mifi/instauto/issues/33#issuecomment-723217177
+      const entry: FollowedUser = {
+        username,
+        time: new Date().getTime(),
+        failed: elementHandle2 ? 0 : 1,
+      };
+
+      await this.db.addPrevFollowedUser(entry);
+      this.dailyFollowedUsers.push(username);
+
+      if (!elementHandle2) {
+        logger.log("Button did not change state - Sleeping 1 min");
+        await this.takeScreenshot();
+        await sleep(60000);
+        throw new Error("Button did not change state");
+      }
+    }
+
+    await sleep(1000);
   }
 }

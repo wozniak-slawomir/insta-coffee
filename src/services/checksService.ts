@@ -3,9 +3,7 @@ import { TYPES } from "../symbols.ts";
 import { Database } from "./db.ts";
 import { logger } from "../utils.ts";
 import { OptionsRepository } from "./optionsRepository.ts";
-
-const dayMs = 24 * 60 * 60 * 1000;
-const hourMs = 60 * 60 * 1000;
+import { DAY_MS, HOUR_MS } from "../const.ts";
 
 @injectable()
 export class ChecksService {
@@ -15,7 +13,8 @@ export class ChecksService {
   async checkReachedFollowedUserDayLimit() {
     const { maxFollowsPerDay } = this.optionsRepository.getOptions();
     if (
-      (await this.db.getNumFollowedUsersThisTimeUnit(dayMs)) >= maxFollowsPerDay
+      (await this.db.getNumFollowedUsersThisTimeUnit(DAY_MS)) >=
+      maxFollowsPerDay
     ) {
       logger.log("Have reached daily follow/unfollow limit.");
       // await sleep(10 * 60 * 1000);
@@ -25,7 +24,7 @@ export class ChecksService {
   async checkReachedFollowedUserHourLimit() {
     const { maxFollowsPerHour } = this.optionsRepository.getOptions();
     if (
-      (await this.db.getNumFollowedUsersThisTimeUnit(hourMs)) >=
+      (await this.db.getNumFollowedUsersThisTimeUnit(HOUR_MS)) >=
       maxFollowsPerHour
     ) {
       logger.log("Have reached hourly follow rate limit.");
@@ -36,10 +35,21 @@ export class ChecksService {
   async checkReachedLikedUserDayLimit() {
     const { maxLikesPerDay } = this.optionsRepository.getOptions();
 
-    if ((await this.db.getNumLikesThisTimeUnit(dayMs)) >= maxLikesPerDay) {
+    if ((await this.db.getNumLikesThisTimeUnit(DAY_MS)) >= maxLikesPerDay) {
       logger.log("Have reached daily like rate limit.");
       // await sleep(10 * 60 * 1000);
     }
+  }
+
+  async haveRecentlyFollowedUser(username: string) {
+    const { dontUnfollowUntilTimeElapsed = 3 * 24 * 60 * 60 * 1000 } =
+      this.optionsRepository.getOptions();
+    const followedUserEntry = await this.db.getPrevFollowedUser(username);
+    if (!followedUserEntry) return false; // We did not previously follow this user, so don't know
+    return (
+      new Date().getTime() - followedUserEntry.time <
+      dontUnfollowUntilTimeElapsed
+    );
   }
 
   async throttle() {
