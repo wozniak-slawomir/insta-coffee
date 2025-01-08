@@ -1,15 +1,15 @@
 import { Container, interfaces } from "inversify";
-import { TYPES } from "./src/symbols.ts";
-import { CookieService } from "./src/services/cookieService.ts";
-import { PageService } from "./src/services/pageService.ts";
-import { Database } from "./src/services/db.ts";
-import { Runtime } from "./src/Runtime.ts";
-import { App } from "./src/App.ts";
-import { OptionsRepository } from "./src/services/optionsRepository.ts";
-import { ChecksService } from "./src/services/checksService.ts";
-import { LanguageService } from "./src/services/LanguageService.ts";
-import { GeneratorsService } from "./src/services/GeneratorsService.ts";
-import { UserService } from "./src/services/userService.ts";
+import { TYPES } from "./symbols.ts";
+import { CookieService } from "./services/cookieService.ts";
+import { PageService } from "./services/pageService.ts";
+import { Database } from "./services/db.ts";
+import { Runtime } from "./Runtime.ts";
+import { App } from "./App.ts";
+import { OptionsRepository } from "./services/optionsRepository.ts";
+import { ChecksService } from "./services/checksService.ts";
+import { LanguageService } from "./services/LanguageService.ts";
+import { GeneratorsService } from "./services/GeneratorsService.ts";
+import { UserService } from "./services/userService.ts";
 
 const myContainer = new Container();
 myContainer

@@ -10,6 +10,7 @@ import { PageService } from "./services/pageService.ts";
 import { InstagramBotOptions } from "./types.ts";
 import { botTests, logger, sleep } from "./utils.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
+import { UserService } from "./services/userService.ts";
 
 @injectable()
 export class Runtime {
@@ -18,6 +19,7 @@ export class Runtime {
   @inject(TYPES.CookieService) private cookieService: CookieService;
   @inject(TYPES["Factory<App>"]) private appFactory: () => App;
   @inject(TYPES.OptionsRepository) private optionsRepository: OptionsRepository;
+  @inject(TYPES.UserService) private userService: UserService;
 
   async run() {
     for (let i = 0; i < users.length; i++) {
@@ -42,7 +44,7 @@ export class Runtime {
       // Unfollow previously auto-followed users (regardless of whether or not they are following us back)
       // after a certain amount of days (2 weeks)
       // Leave room to do following after this too (unfollow 2/3 of maxFollowsPerDay)
-      const unfollowedCount = await instauto.unfollowOldFollowed({
+      const unfollowedCount = await this.userService.unfollowOldFollowed({
         ageInDays: 14,
         limit: options.maxFollowsPerDay * (2 / 3),
       });
@@ -52,10 +54,9 @@ export class Runtime {
       // List of usernames that we should follow the followers of, can be celebrities etc.
 
       // Now go through each of these and follow a certain amount of their followers
-      await instauto.followUsersFollowers({
+      await this.userService.processUsersFollowers({
         usersToFollowFollowersOf: options.usersToFollow,
         maxFollowsTotal: options.maxFollowsPerDay - unfollowedCount,
-        skipPrivate: true,
         enableLikeImages: true,
         likeImagesMax: 3,
       });
@@ -69,7 +70,7 @@ export class Runtime {
         receiver: MY_EMAIL_SIGNATURE,
         usersFollowed: this.pageService.dailyFollowedUsers,
         usersUnfollowed: this.pageService.dailyUnfollowedUsers,
-        postsLiked: instauto.dailyLikedPhotos(),
+        postsLiked: this.db.dailyLikedPhotos,
       });
     }
   }

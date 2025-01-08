@@ -26,7 +26,7 @@ export interface InstagramBotOptions {
   // After this time has passed, it will be able to unfollow them again.
   dontUnfollowUntilTimeElapsed?: number;
 
-  excludeUsers?: string[];
+  excludeUsers: string[];
   usersToFollow: string[];
 }
 

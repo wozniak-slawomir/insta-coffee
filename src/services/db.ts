@@ -9,9 +9,12 @@ import { injectable } from "inversify";
 export class Database {
   db!: sqlite3.Database;
   username!: string;
+  dailyLikedPhotos: string[] = [];
 
   initNewDb(username: string) {
     this.username = username;
+    this.dailyLikedPhotos = [];
+
     const dbDir = join(
       Deno.env.get("APP_BASE_PATH") as string,
       "data",

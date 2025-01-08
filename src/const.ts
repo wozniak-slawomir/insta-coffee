@@ -21,9 +21,6 @@ export const OPTIONS_DEFAULTS = {
   // Don't follow users who have more people following them than this:
   followUserMinFollowing: null,
 
-  // Custom logic filter for liking media
-  shouldLikeMedia: null,
-
   // Usernames that we should not touch, e.g. your friends and actual followings
   excludeUsers: [],
 };
