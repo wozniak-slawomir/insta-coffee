@@ -1,5 +1,4 @@
 import { join } from "@std/path/join";
-import { APP_BASE_PATH } from "../const.ts";
 import Database from "better-sqlite3";
 import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
 import { logger } from "../utils.ts";
