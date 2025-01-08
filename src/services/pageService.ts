@@ -6,18 +6,22 @@ import fs from "fs-extra";
 import { inject, injectable } from "inversify";
 import { Browser } from "./browser.ts";
 import { Browser as PuppetterBrowser } from "puppeteer";
-import { FollowedUser } from "../types.ts";
+import { FollowedUser, UnfollowedUser } from "../types.ts";
 import { TYPES } from "../symbols.ts";
 import { Database } from "./db.ts";
+import { ChecksService } from "./checksService.ts";
 
 @injectable()
 export class PageService {
   @inject(TYPES.Database) db: Database;
+  @inject(TYPES.ChecksService) checksService: ChecksService;
+
   page: Page;
   browser: PuppetterBrowser;
   username: string;
   userDataCache: Record<string, string> = {};
   dailyFollowedUsers: string[] = [];
+  dailyUnfollowedUsers: string[] = [];
 
   async initPageService(username: string) {
     this.browser = await new Browser().init();
@@ -25,6 +29,7 @@ export class PageService {
     this.username = username;
     this.userDataCache = {};
     this.dailyFollowedUsers = [];
+    this.dailyUnfollowedUsers = [];
 
     return this;
   }
@@ -449,4 +454,125 @@ export class PageService {
 
     await sleep(1000);
   }
+
+  // See https://github.com/timgrossmann/InstaPy/pull/2345
+  // https://github.com/timgrossmann/InstaPy/issues/2355
+  async unfollowUser(username: string) {
+    await this.navigateToUserAndGetData(username);
+    logger.log(`Unfollowing user ${username}`);
+
+    const res: UnfollowedUser = {
+      username,
+      time: new Date().getTime(),
+      no_action_taken: 0,
+    };
+
+    const elementHandle = await this.findUnfollowButton();
+    if (!elementHandle) {
+      const elementHandle2 = await this.findFollowButton();
+      if (elementHandle2) {
+        logger.log("User has been unfollowed already");
+        res.no_action_taken = 1;
+      } else {
+        logger.log("Failed to find unfollow button");
+        res.no_action_taken = 1;
+      }
+    }
+
+    if (!Deno.env.get("DRY_RUN")) {
+      if (elementHandle) {
+        await elementHandle.click();
+        await sleep(1000);
+        const confirmHandle = await this.findUnfollowConfirmButton();
+        if (confirmHandle) await confirmHandle.click();
+
+        await sleep(5000);
+
+        await this.checkActionBlocked();
+
+        const elementHandle2 = await this.findFollowButton();
+        if (!elementHandle2)
+          throw new Error("Unfollow button did not change state");
+      }
+
+      await this.db.addPrevUnfollowedUser(res);
+      this.dailyUnfollowedUsers.push(username);
+    }
+
+    await sleep(1000);
+
+    return res;
+  }
+
+  safelyUnfollowUserList = async (
+    usersToUnfollow: AsyncGenerator<string[]>,
+    limit: number,
+    condition = async (username: string) => await true
+  ) => {
+    logger.log("Unfollowing users, up to limit", limit);
+
+    let peopleProcessed = 0; // Number of people processed
+    let peopleUnfollowed = 0; // Number of people actually unfollowed (button pressed)
+
+    for await (const listOrUsername of usersToUnfollow) {
+      // backward compatible:
+      const list = Array.isArray(listOrUsername)
+        ? listOrUsername
+        : [listOrUsername];
+
+      for (const username of list) {
+        if (await condition(username)) {
+          try {
+            const userFound = await this.navigateToUser(username);
+
+            if (!userFound) {
+              // to avoid repeatedly unfollowing failed users, flag them as already unfollowed
+              logger.log("User not found for unfollow");
+              await this.db.addPrevUnfollowedUser({
+                username,
+                time: new Date().getTime(),
+                no_action_taken: 1,
+              });
+              this.dailyUnfollowedUsers.push(username);
+              await sleep(3000);
+            } else {
+              const { no_action_taken } = await this.unfollowUser(username);
+
+              if (no_action_taken) {
+                await sleep(3000);
+              } else {
+                await sleep(15000);
+                peopleUnfollowed += 1;
+
+                if (peopleUnfollowed % 10 === 0) {
+                  logger.log(
+                    "Have unfollowed 10 users since last break. Taking a break"
+                  );
+                  await sleep(10 * 60 * 1000, 0.1);
+                }
+              }
+            }
+
+            peopleProcessed += 1;
+            logger.log(
+              `Have now unfollowed (or tried to unfollow) ${peopleProcessed} users`
+            );
+
+            if (limit && peopleUnfollowed >= limit) {
+              logger.log(`Have unfollowed limit of ${limit}, stopping`);
+              return peopleUnfollowed;
+            }
+
+            await this.checksService.throttle();
+          } catch (err) {
+            logger.error("Failed to unfollow, continuing with next", err);
+          }
+        }
+      }
+    }
+
+    logger.log("Done with unfollowing", peopleProcessed, peopleUnfollowed);
+
+    return peopleUnfollowed;
+  };
 }

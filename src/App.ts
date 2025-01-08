@@ -15,7 +15,6 @@ import { inject, injectable } from "inversify";
 import { TYPES } from "./symbols.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
 import { ChecksService } from "./services/checksService.ts";
-import { UnfollowedUser } from "./types.ts";
 
 const botWorkShiftHours = 16;
 
@@ -58,57 +57,6 @@ export class App {
     );
 
     const dailyLikedPhotos: string[] = [];
-    const dailyUnfollowedUsers: string[] = [];
-
-    // See https://github.com/timgrossmann/InstaPy/pull/2345
-    // https://github.com/timgrossmann/InstaPy/issues/2355
-    const unfollowUser = async (username: string) => {
-      await this.pageService.navigateToUserAndGetData(username);
-      logger.log(`Unfollowing user ${username}`);
-
-      const res: UnfollowedUser = {
-        username,
-        time: new Date().getTime(),
-        no_action_taken: 0,
-      };
-
-      const elementHandle = await this.pageService.findUnfollowButton();
-      if (!elementHandle) {
-        const elementHandle2 = await this.pageService.findFollowButton();
-        if (elementHandle2) {
-          logger.log("User has been unfollowed already");
-          res.no_action_taken = 1;
-        } else {
-          logger.log("Failed to find unfollow button");
-          res.no_action_taken = 1;
-        }
-      }
-
-      if (!Deno.env.get("DRY_RUN")) {
-        if (elementHandle) {
-          await elementHandle.click();
-          await sleep(1000);
-          const confirmHandle =
-            await this.pageService.findUnfollowConfirmButton();
-          if (confirmHandle) await confirmHandle.click();
-
-          await sleep(5000);
-
-          await this.pageService.checkActionBlocked();
-
-          const elementHandle2 = await this.pageService.findFollowButton();
-          if (!elementHandle2)
-            throw new Error("Unfollow button did not change state");
-        }
-
-        await this.db.addPrevUnfollowedUser(res);
-        dailyUnfollowedUsers.push(username);
-      }
-
-      await sleep(1000);
-
-      return res;
-    };
 
     const graphqlQueryUsers = async function* ({
       queryHash,
@@ -461,7 +409,7 @@ export class App {
         return false;
       }
 
-      await followUser(username);
+      await this.pageService.followUser(username);
 
       await sleep(30000);
       await this.checksService.throttle();
@@ -585,78 +533,6 @@ export class App {
           await sleep(60 * 1000);
         }
       }
-    };
-
-    const safelyUnfollowUserList = async (
-      usersToUnfollow,
-      limit,
-      condition = async (username: string) => await true
-    ) => {
-      logger.log("Unfollowing users, up to limit", limit);
-
-      let i = 0; // Number of people processed
-      let j = 0; // Number of people actually unfollowed (button pressed)
-
-      for await (const listOrUsername of usersToUnfollow) {
-        // backward compatible:
-        const list = Array.isArray(listOrUsername)
-          ? listOrUsername
-          : [listOrUsername];
-
-        for (const username of list) {
-          if (await condition(username)) {
-            try {
-              const userFound = await this.pageService.navigateToUser(username);
-
-              if (!userFound) {
-                // to avoid repeatedly unfollowing failed users, flag them as already unfollowed
-                logger.log("User not found for unfollow");
-                await this.db.addPrevUnfollowedUser({
-                  username,
-                  time: new Date().getTime(),
-                  no_action_taken: 1,
-                });
-                dailyUnfollowedUsers.push(username);
-                await sleep(3000);
-              } else {
-                const { no_action_taken } = await unfollowUser(username);
-
-                if (no_action_taken) {
-                  await sleep(3000);
-                } else {
-                  await sleep(15000);
-                  j += 1;
-
-                  if (j % 10 === 0) {
-                    logger.log(
-                      "Have unfollowed 10 users since last break. Taking a break"
-                    );
-                    await sleep(10 * 60 * 1000, 0.1);
-                  }
-                }
-              }
-
-              i += 1;
-              logger.log(
-                `Have now unfollowed (or tried to unfollow) ${i} users`
-              );
-
-              if (limit && j >= limit) {
-                logger.log(`Have unfollowed limit of ${limit}, stopping`);
-                return j;
-              }
-
-              await this.checksService.throttle();
-            } catch (err) {
-              logger.error("Failed to unfollow, continuing with next", err);
-            }
-          }
-        }
-      }
-
-      logger.log("Done with unfollowing", i, j);
-
-      return j;
     };
 
     const safelyFollowUserList = async ({ users, skipPrivate, limit }) => {
@@ -974,7 +850,11 @@ export class App {
         return followsMe === false;
       };
 
-      return safelyUnfollowUserList(allFollowingGenerator, limit, condition);
+      return this.pageService.safelyUnfollowUserList(
+        allFollowingGenerator,
+        limit,
+        condition
+      );
     };
 
     const unfollowAllUnknown = async ({ limit } = {}) => {
@@ -991,7 +871,11 @@ export class App {
         return true;
       };
 
-      return safelyUnfollowUserList(unfollowUsersGenerator, limit, condition);
+      return this.pageService.safelyUnfollowUserList(
+        unfollowUsersGenerator,
+        limit,
+        condition
+      );
     };
 
     const unfollowOldFollowed = async ({ ageInDays, limit } = {}) => {
@@ -1017,7 +901,7 @@ export class App {
         );
       };
 
-      return await safelyUnfollowUserList(
+      return await this.pageService.safelyUnfollowUserList(
         followingUsersGenerator,
         limit,
         condition
@@ -1040,16 +924,13 @@ export class App {
       unfollowNonMutualFollowers,
       unfollowAllUnknown,
       unfollowOldFollowed,
-      unfollowUser,
       likeUserImages,
       listManuallyFollowedUsers,
       getFollowersOrFollowing,
       getUsersWhoLikedContent,
-      safelyUnfollowUserList,
       safelyFollowUserList,
       followUsersFollowers: processUsersFollowers,
       doesUserFollowMe,
-      dailyUnfollowedUsers: () => dailyUnfollowedUsers,
       dailyLikedPhotos: () => dailyLikedPhotos,
     };
   }
