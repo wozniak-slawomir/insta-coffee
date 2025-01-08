@@ -14,9 +14,12 @@ import { OptionsRepository } from "./optionsRepository.ts";
 
 @injectable()
 export class PageService {
-  @inject(TYPES.Database) db: Database;
-  @inject(TYPES.ChecksService) checksService: ChecksService;
-  @inject(TYPES.OptionsRepository) optionsRepository: OptionsRepository;
+  @inject(TYPES.Database)
+  db: Database;
+  @inject(TYPES.ChecksService)
+  checksService: ChecksService;
+  @inject(TYPES.OptionsRepository)
+  optionsRepository: OptionsRepository;
 
   page: Page;
   browser: PuppetterBrowser;
@@ -46,7 +49,7 @@ export class PageService {
     if (!Deno.env.get("TAKE_SCREENSHOTS")) return;
     try {
       fs.ensureDirSync(
-        join(Deno.env.get("SCREENSHOTS_PATH") as string, this.username)
+        join(Deno.env.get("SCREENSHOTS_PATH") as string, this.username),
       );
       const fileName = `${new Date().toUTCString()}.jpg`;
       logger.log("Taking screenshot", fileName);
@@ -54,7 +57,7 @@ export class PageService {
         path: join(
           Deno.env.get("SCREENSHOTS_PATH") as string,
           this.username,
-          fileName
+          fileName,
         ),
         type: "jpeg",
         quality: 30,
@@ -78,16 +81,18 @@ export class PageService {
     // https://sqa.stackexchange.com/questions/36918/xpath-text-buy-now-is-working-but-not-containstext-buy-now
     // https://github.com/mifi/SimpleInstaBot/issues/106
     const elementHandles = await this.page.$(
-      `header button::-p-text(${escapeXpathStr(text)})`
+      `header button::-p-text(${escapeXpathStr(text)})`,
     );
     return elementHandles ?? undefined;
   }
 
   async isActionBlocked() {
-    if (await this.page.$(`*::-p-text(${escapeXpathStr("Action Blocked")})`))
+    if (await this.page.$(`*::-p-text(${escapeXpathStr("Action Blocked")})`)) {
       return true;
-    if (await this.page.$(`*::-p-text(${escapeXpathStr("Try Again Later")})`))
+    }
+    if (await this.page.$(`*::-p-text(${escapeXpathStr("Try Again Later")})`)) {
       return true;
+    }
     return false;
   }
 
@@ -118,7 +123,7 @@ export class PageService {
   }
 
   async gotoWithRetry(url: string, maxAttempts = 3) {
-    for (let attempt = 1; ; attempt += 1) {
+    for (let attempt = 1;; attempt += 1) {
       logger.log(`Goto ${url}`);
       const response = await this.gotoUrl(url);
 
@@ -134,15 +139,16 @@ export class PageService {
 
       if (attempt >= maxAttempts) {
         throw new Error(
-          `Navigate to user failed after ${maxAttempts} attempts, last status: ${status}`
+          `Navigate to user failed after ${maxAttempts} attempts, last status: ${status}`,
         );
       }
 
       logger.info(`Got ${status} - Retrying request later...`);
-      if (status === 429)
+      if (status === 429) {
         logger.warn(
-          "429 Too Many Requests could mean that Instagram suspects you're using a bot. You could try to use the Instagram Mobile app from the same IP for a few days first"
+          "429 Too Many Requests could mean that Instagram suspects you're using a bot. You could try to use the Instagram Mobile app from the same IP for a few days first",
         );
+      }
       await sleep((attempt + 1) * 30 * 60 * 1000);
     }
   }
@@ -151,26 +157,26 @@ export class PageService {
   async tryAcceptCookies(): Promise<void> {
     await this.tryPressButton(
       await this.page.$(`button::-p-text(${escapeXpathStr("Accept")})`),
-      "Accept cookies dialog"
+      "Accept cookies dialog",
     );
     await this.tryPressButton(
       await this.page.$(`::-p-text(${escapeXpathStr("Allow all cookies")})`),
       "Accept cookies dialog 2 button 1",
-      10000
+      10000,
     );
     await this.tryPressButton(
       await this.page.$(
-        `::-p-text(${escapeXpathStr("Allow essential and optional cookies")})`
+        `::-p-text(${escapeXpathStr("Allow essential and optional cookies")})`,
       ),
       "Accept cookies dialog 2 button 2",
-      10000
+      10000,
     );
   }
 
   async tryPressButton(
     elementHandle: ElementHandle | null,
     name: string,
-    sleepMs = 3000
+    sleepMs = 3000,
   ) {
     try {
       if (!elementHandle) {
@@ -205,22 +211,22 @@ export class PageService {
     if (button) return button;
 
     let elementHandles = await this.page.$(
-      "header button span[aria-label='Following']"
+      "header button span[aria-label='Following']",
     );
     if (elementHandles) return elementHandles;
 
     elementHandles = await this.page.$(
-      "header button span[aria-label='Requested']"
+      "header button span[aria-label='Requested']",
     );
     if (elementHandles) return elementHandles;
 
     elementHandles = await this.page.$(
-      "header button svg[aria-label='Following']"
+      "header button svg[aria-label='Following']",
     );
     if (elementHandles) return elementHandles;
 
     elementHandles = await this.page.$(
-      "header button svg[aria-label='Requested']"
+      "header button svg[aria-label='Requested']",
     );
     if (elementHandles) return elementHandles;
 
@@ -229,13 +235,13 @@ export class PageService {
 
   async findUnfollowConfirmButton() {
     let elementHandles = await this.page.$(
-      `button::-p-text(${escapeXpathStr("Unfollow")})`
+      `button::-p-text(${escapeXpathStr("Unfollow")})`,
     );
     if (elementHandles) return elementHandles;
 
     // https://github.com/mifi/SimpleInstaBot/issues/191
     elementHandles = await this.page.$(
-      `button[role="button"]::-p-text(${escapeXpathStr("Unfollow")})`
+      `button[role="button"]::-p-text(${escapeXpathStr("Unfollow")})`,
     );
     return elementHandles;
   }
@@ -248,14 +254,18 @@ export class PageService {
       return true;
     };
 
-    if (await tryClickButton(`button::-p-text(${escapeXpathStr("Log In")})`))
+    if (await tryClickButton(`button::-p-text(${escapeXpathStr("Log In")})`)) {
       return true;
-    if (await tryClickButton(`button::-p-text(${escapeXpathStr("Log in")})`))
+    }
+    if (await tryClickButton(`button::-p-text(${escapeXpathStr("Log in")})`)) {
       return true;
-    if (await tryClickButton(`div::-p-text(${escapeXpathStr("Log in")})`))
+    }
+    if (await tryClickButton(`div::-p-text(${escapeXpathStr("Log in")})`)) {
       return true;
-    if (await tryClickButton(`div::-p-text(${escapeXpathStr("Log in")})`))
+    }
+    if (await tryClickButton(`div::-p-text(${escapeXpathStr("Log in")})`)) {
       return true;
+    }
     // https://github.com/mifi/instauto/pull/110 https://github.com/mifi/instauto/issues/109
     return false;
   }
@@ -280,7 +290,7 @@ export class PageService {
       // example: https://www.instagram.com/victorialarson__/
       // so we check if the page has the user's name on it
       const elementHandle = await this.page.$(
-        `span::-p-text(${escapeXpathStr(username)})`
+        `span::-p-text(${escapeXpathStr(username)})`,
       );
       if (!elementHandle) logger.warn(`Cannot find text "${username}" on page`);
       return !!elementHandle;
@@ -331,7 +341,7 @@ export class PageService {
         }
       } catch (err) {
         logger.warn(
-          `Unable to get user data from page (${err.name}) - This is normal`
+          `Unable to get user data from page (${err.name}) - This is normal`,
         );
       }
       return undefined;
@@ -346,14 +356,16 @@ export class PageService {
         try {
           await this.page.evaluate(async (username2) => {
             const response = await window.fetch(
-              `https://i.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(
-                username2.toLowerCase()
-              )}`,
+              `https://i.instagram.com/api/v1/users/web_profile_info/?username=${
+                encodeURIComponent(
+                  username2.toLowerCase(),
+                )
+              }`,
               {
                 mode: "cors",
                 credentials: "include",
                 headers: { "x-ig-app-id": "936619743392459" },
-              }
+              },
             );
             await response.json(); // else it will not finish the request
           }, username);
@@ -372,13 +384,15 @@ export class PageService {
               return (
                 request.method() === "GET" &&
                 new RegExp(
-                  `https:\\/\\/i\\.instagram\\.com\\/api\\/v1\\/users\\/web_profile_info\\/\\?username=${encodeURIComponent(
-                    username.toLowerCase()
-                  )}`
+                  `https:\\/\\/i\\.instagram\\.com\\/api\\/v1\\/users\\/web_profile_info\\/\\?username=${
+                    encodeURIComponent(
+                      username.toLowerCase(),
+                    )
+                  }`,
                 ).test(request.url())
               );
             },
-            { timeout: 30000 }
+            { timeout: 30000 },
           ),
           this.navigateToUserWithCheck(username),
           // page.waitForNavigation({ waitUntil: 'networkidle0' }),
@@ -493,8 +507,9 @@ export class PageService {
         await this.checkActionBlocked();
 
         const elementHandle2 = await this.findFollowButton();
-        if (!elementHandle2)
+        if (!elementHandle2) {
           throw new Error("Unfollow button did not change state");
+        }
       }
 
       await this.db.addPrevUnfollowedUser(res);
@@ -509,7 +524,7 @@ export class PageService {
   safelyUnfollowUserList = async (
     usersToUnfollow: AsyncGenerator<string[]>,
     limit: number,
-    condition = async (username: string) => await true
+    condition = async (username: string) => await true,
   ) => {
     logger.log("Unfollowing users, up to limit", limit);
 
@@ -548,7 +563,7 @@ export class PageService {
 
                 if (peopleUnfollowed % 10 === 0) {
                   logger.log(
-                    "Have unfollowed 10 users since last break. Taking a break"
+                    "Have unfollowed 10 users since last break. Taking a break",
                   );
                   await sleep(10 * 60 * 1000, 0.1);
                 }
@@ -557,7 +572,7 @@ export class PageService {
 
             peopleProcessed += 1;
             logger.log(
-              `Have now unfollowed (or tried to unfollow) ${peopleProcessed} users`
+              `Have now unfollowed (or tried to unfollow) ${peopleProcessed} users`,
             );
 
             if (limit && peopleUnfollowed >= limit) {
@@ -639,7 +654,7 @@ export class PageService {
         "followedByCount:",
         followedByCount,
         "followsCount:",
-        followsCount
+        followsCount,
       );
       return false;
     }
@@ -648,27 +663,27 @@ export class PageService {
       (followUserRatioMin != null && ratio < followUserRatioMin)
     ) {
       logger.log(
-        "User has too many followers compared to follows or opposite, skipping"
+        "User has too many followers compared to follows or opposite, skipping",
       );
       return false;
     }
     if (
       typeof shouldFollowUser === "function" &&
       shouldFollowUser({
-        username,
-        isVerified,
-        isBusinessAccount,
-        isProfessionalAccount,
-        fullName,
-        biography,
-        profilePicUrlHd,
-        externalUrl,
-        businessCategoryName,
-        categoryName,
-      }) === false
+          username,
+          isVerified,
+          isBusinessAccount,
+          isProfessionalAccount,
+          fullName,
+          biography,
+          profilePicUrlHd,
+          externalUrl,
+          businessCategoryName,
+          categoryName,
+        }) === false
     ) {
       logger.log(
-        `Custom follow logic returned false for ${username}, skipping`
+        `Custom follow logic returned false for ${username}, skipping`,
       );
       return false;
     }
@@ -715,7 +730,7 @@ export class PageService {
       const { id: userId } = await this.navigateToUserAndGetData(username);
 
       const elementHandles = await this.page.$(
-        `a::-p-text(${escapeXpathStr("following")})[href*='/following']`
+        `a::-p-text(${escapeXpathStr("following")})[href*='/following']`,
       );
       if (!elementHandles) throw new Error("Following button not found");
 
@@ -725,7 +740,7 @@ export class PageService {
           return (
             request.method() === "GET" &&
             new RegExp(
-              `instagram.com/api/v1/friendships/${userId}/following/`
+              `instagram.com/api/v1/friendships/${userId}/following/`,
             ).test(request.url())
           );
         }),
@@ -738,7 +753,7 @@ export class PageService {
       // console.log(users, myUserId);
       return users.some(
         (user) =>
-          String(user.pk) === String(myUserId) || user.username === myUsername
+          String(user.pk) === String(myUserId) || user.username === myUsername,
       ); // If they follow us, we will show at the top of the list
     } catch (err) {
       logger.error("Failed to check if user follows us", err);

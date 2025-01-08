@@ -27,7 +27,7 @@ Deno.test(
     assertSpyCalls(logSpy, 0);
 
     logSpy.restore();
-  }
+  },
 );
 
 Deno.test("Should take a screenshot", async () => {
@@ -76,7 +76,7 @@ Deno.test(
 
     errorSpy.restore();
     ensureDirStub.restore();
-  }
+  },
 );
 
 Deno.test("goto should navigate to a URL", async () => {
@@ -133,7 +133,7 @@ Deno.test("gotoWithRetry should navigate to a URL with retries", async () => {
   await assertRejects(
     async () => await pageService.gotoWithRetry(url, 2),
     Error,
-    "Navigate to user failed after 2 attempts, last status: 560"
+    "Navigate to user failed after 2 attempts, last status: 560",
   );
 
   assertSpyCalls(goToSpy, 2);
@@ -162,7 +162,7 @@ Deno.test(
     assertSpyCalls(goToSpy, 1);
 
     goToSpy.restore();
-  }
+  },
 );
 
 Deno.test("tryPressButton should press the button if it exists", async () => {
@@ -207,7 +207,7 @@ Deno.test(
     });
 
     warnSpy.restore();
-  }
+  },
 );
 
 Deno.test(
@@ -239,7 +239,7 @@ Deno.test(
     warnSpy.restore();
     clickSpy.restore();
     ensureDirStub.restore();
-  }
+  },
 );
 
 Deno.test(
@@ -258,7 +258,7 @@ Deno.test(
     const gotoStub = stub(
       pageService,
       "gotoWithRetry",
-      async () => await Promise.resolve(200)
+      async () => await Promise.resolve(200),
     );
 
     const result = await pageService.navigateToUser("username");
@@ -269,7 +269,7 @@ Deno.test(
     });
 
     gotoStub.restore();
-  }
+  },
 );
 
 Deno.test("navigateToUser - should return false for 404 status", async () => {
@@ -282,13 +282,13 @@ Deno.test("navigateToUser - should return false for 404 status", async () => {
   const gotoStub = stub(
     pageService,
     "gotoWithRetry",
-    async () => await Promise.reject(new Error("User page returned 404"))
+    async () => await Promise.reject(new Error("User page returned 404")),
   );
 
   await assertRejects(
     async () => await pageService.navigateToUser("username"),
     Error,
-    "User page returned 404"
+    "User page returned 404",
   );
   gotoStub.restore();
 });
@@ -306,7 +306,7 @@ Deno.test(
     stub(
       pageService,
       "gotoWithRetry",
-      async () => await Promise.reject(new Error("User not found"))
+      async () => await Promise.reject(new Error("User not found")),
     );
 
     await assertRejects(
@@ -314,9 +314,9 @@ Deno.test(
         await pageService.navigateToUserWithCheck("username");
       },
       Error,
-      "User not found"
+      "User not found",
     );
-  }
+  },
 );
 
 Deno.test(
@@ -328,17 +328,17 @@ Deno.test(
     const isActionBlockedStub = stub(
       pageService,
       "isActionBlocked",
-      async () => await Promise.resolve(true)
+      async () => await Promise.resolve(true),
     );
 
     await assertRejects(
       async () => await pageService.checkActionBlocked(),
       Error,
-      "Aborted session due to action blocked"
+      "Aborted session due to action blocked",
     );
 
     isActionBlockedStub.restore();
-  }
+  },
 );
 
 Deno.test(
@@ -350,11 +350,11 @@ Deno.test(
     const isActionBlockedStub = stub(
       pageService,
       "isActionBlocked",
-      async () => await Promise.resolve(false)
+      async () => await Promise.resolve(false),
     );
 
     await pageService.checkActionBlocked();
 
     isActionBlockedStub.restore();
-  }
+  },
 );

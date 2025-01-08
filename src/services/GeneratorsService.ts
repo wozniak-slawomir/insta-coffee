@@ -6,7 +6,8 @@ import { INSTAGRAM_URL } from "../const.ts";
 
 @injectable()
 export class GeneratorsService {
-  @inject(TYPES.PageService) private pageService: PageService;
+  @inject(TYPES.PageService)
+  private pageService: PageService;
 
   graphqlQueryUsers() {
     const pageService = this.pageService;
@@ -25,7 +26,8 @@ export class GeneratorsService {
         include_reel?: boolean;
       };
     }) {
-      const graphqlUrl = `${INSTAGRAM_URL}/graphql/query/?query_hash=${queryHash}`;
+      const graphqlUrl =
+        `${INSTAGRAM_URL}/graphql/query/?query_hash=${queryHash}`;
 
       const graphqlVariables = {
         first: Deno.env.get("FOLLOWERS_BATCH_AMOUNT") ?? 20,
@@ -38,9 +40,11 @@ export class GeneratorsService {
       let i = 0;
 
       while (hasNextPage) {
-        const url = `${graphqlUrl}&variables=${JSON.stringify(
-          graphqlVariables
-        )}`;
+        const url = `${graphqlUrl}&variables=${
+          JSON.stringify(
+            graphqlVariables,
+          )
+        }`;
         // logger.log(url);
         await pageService.page.goto(url);
         const json = await pageService.getPageJson();

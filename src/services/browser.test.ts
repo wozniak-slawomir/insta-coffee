@@ -9,14 +9,14 @@ Deno.test(
     const browserInstance = new Browser();
     const launchStub = stub(puppeteer, "launch", async () => {
       return await Promise.resolve(
-        "Launch works" as unknown as puppeteer.Browser
+        "Launch works" as unknown as puppeteer.Browser,
       );
     });
     const browser = await browserInstance.init();
     assertEquals(browser !== null, true);
 
     launchStub.restore(); // Restore original function
-  }
+  },
 );
 
 Deno.test(
@@ -32,5 +32,5 @@ Deno.test(
     }, "Launch failed");
 
     launchStub.restore(); // Restore original function
-  }
+  },
 );

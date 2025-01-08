@@ -7,7 +7,8 @@ import { PageService } from "./pageService.ts";
 
 @injectable()
 export class CookieService {
-  @inject(TYPES.PageService) private pageService: PageService;
+  @inject(TYPES.PageService)
+  private pageService: PageService;
 
   username: string;
 
@@ -21,12 +22,13 @@ export class CookieService {
         Deno.env.get("APP_BASE_PATH") as string,
         "/data",
         this.username,
-        "cookies.json"
+        "cookies.json",
       );
       const cookies = JSON.parse(await fs.readFile(cookiesPath));
       for (const cookie of cookies) {
-        if (cookie.name !== "ig_lang")
+        if (cookie.name !== "ig_lang") {
           await this.pageService.browser.setCookie(cookie);
+        }
       }
     } catch (err) {
       logger.error("No cookies found", err);
@@ -41,7 +43,7 @@ export class CookieService {
         Deno.env.get("APP_BASE_PATH") as string,
         "/data",
         this.username,
-        "cookies.json"
+        "cookies.json",
       );
 
       await fs.outputFile(cookiesPath, JSON.stringify(cookies, null, 2));
@@ -57,7 +59,7 @@ export class CookieService {
         Deno.env.get("APP_BASE_PATH") as string,
         "/data",
         this.username,
-        "cookies.json"
+        "cookies.json",
       );
       await fs.unlink(cookiesPath);
     } catch (err) {

@@ -34,8 +34,10 @@ Deno.test(
     const setCookieSpy = spy(browser, "setCookie");
     const errorSpy = spy(logger, "error");
 
-    const readFileStub = stub(fs, "readFile", () =>
-      JSON.stringify(cookies, null, 2)
+    const readFileStub = stub(
+      fs,
+      "readFile",
+      () => JSON.stringify(cookies, null, 2),
     );
 
     await cookieService.tryLoadCookies();
@@ -46,7 +48,7 @@ Deno.test(
           Deno.env.get("APP_BASE_PATH") as string,
           "data",
           "username",
-          "/cookies.json"
+          "/cookies.json",
         ),
       ],
     });
@@ -60,7 +62,7 @@ Deno.test(
 
     setCookieSpy.restore();
     errorSpy.restore();
-  }
+  },
 );
 
 Deno.test(
@@ -86,7 +88,7 @@ Deno.test(
     assertSpyCalls(errorSpy, 1);
 
     errorSpy.restore();
-  }
+  },
 );
 
 Deno.test("trySaveCookies should save cookies into filesystem", async () => {
@@ -116,7 +118,7 @@ Deno.test("trySaveCookies should save cookies into filesystem", async () => {
         Deno.env.get("APP_BASE_PATH") as string,
         "data",
         "username",
-        "/cookies.json"
+        "/cookies.json",
       ),
       stringifiedCookies,
     ],
@@ -147,7 +149,7 @@ Deno.test(
     assertSpyCalls(errorSpy, 1);
 
     errorSpy.restore();
-  }
+  },
 );
 
 Deno.test("tryDeleteCookies should delete cookies", async () => {
@@ -172,7 +174,7 @@ Deno.test("tryDeleteCookies should delete cookies", async () => {
         Deno.env.get("APP_BASE_PATH") as string,
         "data",
         "username",
-        "/cookies.json"
+        "/cookies.json",
       ),
     ],
   });
@@ -206,11 +208,11 @@ Deno.test(
           Deno.env.get("APP_BASE_PATH") as string,
           "data",
           "username",
-          "/cookies.json"
+          "/cookies.json",
         ),
       ],
     });
 
     errorSpy.restore();
-  }
+  },
 );

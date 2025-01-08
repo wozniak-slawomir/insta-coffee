@@ -15,7 +15,7 @@ Deno.test(
 
     assertEquals(result.username, "testuser");
     assertEquals(result.password, "testpass");
-  }
+  },
 );
 
 Deno.test(
@@ -37,5 +37,5 @@ Deno.test(
     const result = repository.getOptions();
     assertEquals(result.username, "newUser");
     assertEquals(result.password, "newPass");
-  }
+  },
 );

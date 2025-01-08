@@ -4,9 +4,9 @@ import {
   escapeXpathStr,
   logger,
   shuffleArray,
-  validateEnv,
-  sleepFixed,
   sleep,
+  sleepFixed,
+  validateEnv,
 } from "./utils.ts";
 import { EnvSchema } from "./types.ts";
 
@@ -18,8 +18,8 @@ const setRequiredEnv = (env: Map<string, string>) => {
   requiredEnvKeys.forEach((key) => env.set(key, "test"));
 };
 
-const amountOfOptionalEnvKeys =
-  Object.keys(EnvSchema).length - requiredEnvKeys.length;
+const amountOfOptionalEnvKeys = Object.keys(EnvSchema).length -
+  requiredEnvKeys.length;
 
 Deno.test("escapeXpathStr should escape single quotes in XPath string", () => {
   const input = "That's mine";
@@ -73,7 +73,7 @@ Deno.test(
     assertThrows(
       () => validateEnv(env as unknown as Deno.Env),
       Error,
-      "Missing required ENV key: MY_EMAIL. Did you fill the .env file?"
+      "Missing required ENV key: MY_EMAIL. Did you fill the .env file?",
     );
 
     env.set("MY_EMAIL", "testmail@ad.com");
@@ -82,9 +82,9 @@ Deno.test(
     assertThrows(
       () => validateEnv(env as unknown as Deno.Env),
       Error,
-      "Missing required ENV key: CHROME_PATH. Did you fill the .env file?"
+      "Missing required ENV key: CHROME_PATH. Did you fill the .env file?",
     );
-  }
+  },
 );
 
 Deno.test(
@@ -94,7 +94,7 @@ Deno.test(
     setRequiredEnv(env);
 
     validateEnv(env as unknown as Deno.Env);
-  }
+  },
 );
 
 Deno.test(
@@ -109,7 +109,7 @@ Deno.test(
 
     assertSpyCalls(warnSpy, amountOfOptionalEnvKeys); // optional keys missing
     warnSpy.restore();
-  }
+  },
 );
 
 Deno.test("sleepFixed should resolve after the specified time", async () => {
@@ -127,7 +127,7 @@ Deno.test(
     const end = Date.now();
     assertEquals(end - start >= 100, true);
     assertEquals(end - start <= 150, true);
-  }
+  },
 );
 
 Deno.test(
@@ -139,5 +139,5 @@ Deno.test(
     const end = Date.now();
     assertEquals(end - start <= 3100, true); // TODO: it might be a false check. Too random.
     Deno.env.delete("DRY_RUN");
-  }
+  },
 );

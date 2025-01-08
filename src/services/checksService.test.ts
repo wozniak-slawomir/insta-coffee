@@ -21,7 +21,7 @@ Deno.test(
     });
 
     loggerSpy.restore();
-  }
+  },
 );
 
 Deno.test(
@@ -44,7 +44,7 @@ Deno.test(
     assertSpyCalls(loggerSpy, 1);
 
     loggerSpy.restore();
-  }
+  },
 );
 
 Deno.test(
@@ -67,7 +67,7 @@ Deno.test(
     assertSpyCalls(loggerSpy, 1);
 
     loggerSpy.restore();
-  }
+  },
 );
 
 Deno.test("throttle checks all limits", async () => {

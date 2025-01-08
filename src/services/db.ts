@@ -18,7 +18,7 @@ export class Database {
     const dbDir = join(
       Deno.env.get("APP_BASE_PATH") as string,
       "data",
-      this.username
+      this.username,
     );
     const dbPath = join(dbDir, "database.db");
     fs.ensureDirSync(dbDir);
@@ -45,7 +45,7 @@ export class Database {
               resolve();
             }
           }
-        }
+        },
       );
       this.db.run(
         "CREATE TABLE IF NOT EXISTS unfollowed (username TEXT PRIMARY KEY, time INTEGER, no_action_taken INTEGER)",
@@ -60,7 +60,7 @@ export class Database {
               resolve();
             }
           }
-        }
+        },
       );
       this.db.run(
         "CREATE TABLE IF NOT EXISTS liked_photos (username TEXT, href TEXT PRIMARY KEY, time INTEGER)",
@@ -75,7 +75,7 @@ export class Database {
               resolve();
             }
           }
-        }
+        },
       );
     });
   }
@@ -92,7 +92,7 @@ export class Database {
           } else {
             resolve();
           }
-        }
+        },
       );
     });
   }
@@ -112,7 +112,7 @@ export class Database {
   async getLikedPhotosLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
     return (await this.getPrevLikedPhotos()).filter(
-      (u) => now - u.time < timeUnit
+      (u) => now - u.time < timeUnit,
     );
   }
 
@@ -134,7 +134,7 @@ export class Database {
           } else {
             resolve(rows);
           }
-        }
+        },
       );
     });
   }
@@ -146,7 +146,7 @@ export class Database {
   async getFollowedLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
     return (await this.getPrevFollowedUsers()).filter(
-      (u) => now - u.time < timeUnit
+      (u) => now - u.time < timeUnit,
     );
   }
 
@@ -161,7 +161,7 @@ export class Database {
           } else {
             resolve(row);
           }
-        }
+        },
       );
     });
   }
@@ -178,7 +178,7 @@ export class Database {
           } else {
             resolve();
           }
-        }
+        },
       );
     });
   }
@@ -210,7 +210,7 @@ export class Database {
   async getUnfollowedLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
     return (await this.getPrevUnfollowedUsers()).filter(
-      (u) => now - u.time < timeUnit
+      (u) => now - u.time < timeUnit,
     );
   }
 
@@ -226,7 +226,7 @@ export class Database {
           } else {
             resolve();
           }
-        }
+        },
       );
     });
   }
@@ -238,7 +238,7 @@ export class Database {
     return (
       followedUsers.filter((u) => now - u.time < timeUnit).length +
       unfollowedUsers.filter(
-        (u) => !u.no_action_taken && now - u.time < timeUnit
+        (u) => !u.no_action_taken && now - u.time < timeUnit,
       ).length
     );
   }

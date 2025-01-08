@@ -25,6 +25,8 @@ export const OPTIONS_DEFAULTS = {
   excludeUsers: [],
 };
 
-export const MY_EMAIL_SIGNATURE = `Slawomir Wozniak <${Deno.env.get(
-  "MY_EMAIL"
-)}>`;
+export const MY_EMAIL_SIGNATURE = `Slawomir Wozniak <${
+  Deno.env.get(
+    "MY_EMAIL",
+  )
+}>`;

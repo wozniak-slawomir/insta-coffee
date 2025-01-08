@@ -1,7 +1,7 @@
 import "@std/dotenv/load";
 import { TYPES } from "./symbols.ts";
 import { myContainer } from "./inversify.config.ts";
-import { validateEnv, logger } from "./utils.ts";
+import { logger, validateEnv } from "./utils.ts";
 import schedule from "node-schedule";
 import { Runtime } from "./Runtime.ts";
 

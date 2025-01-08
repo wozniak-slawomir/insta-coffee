@@ -7,21 +7,20 @@ import { Database } from "./services/db.ts";
 import { inject, injectable } from "inversify";
 import { TYPES } from "./symbols.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
-import { ChecksService } from "./services/checksService.ts";
 import { LanguageService } from "./services/LanguageService.ts";
-import { GeneratorsService } from "./services/GeneratorsService.ts";
-import { UserService } from "./services/userService.ts";
 
 @injectable()
 export class App {
-  @inject(TYPES.Database) private db: Database;
-  @inject(TYPES.PageService) private pageService: PageService;
-  @inject(TYPES.CookieService) private cookieService: CookieService;
-  @inject(TYPES.OptionsRepository) private optionsRepository: OptionsRepository;
-  @inject(TYPES.ChecksService) private checksService: ChecksService;
-  @inject(TYPES.LanguageService) private languageService: LanguageService;
-  @inject(TYPES.GeneratorsService) private generatorsService: GeneratorsService;
-  @inject(TYPES.UserService) private userService: UserService;
+  @inject(TYPES.Database)
+  private db: Database;
+  @inject(TYPES.PageService)
+  private pageService: PageService;
+  @inject(TYPES.CookieService)
+  private cookieService: CookieService;
+  @inject(TYPES.OptionsRepository)
+  private optionsRepository: OptionsRepository;
+  @inject(TYPES.LanguageService)
+  private languageService: LanguageService;
 
   async run() {
     const {
@@ -54,13 +53,13 @@ export class App {
       if (!myUsername || !password) {
         await this.cookieService.tryDeleteCookies();
         throw new Error(
-          "No longer logged in. Deleting cookies and aborting. Need to provide username/password"
+          "No longer logged in. Deleting cookies and aborting. Need to provide username/password",
         );
       }
 
       try {
         await this.pageService.page.click(
-          'a[href="/accounts/login/?source=auth_switcher"]'
+          'a[href="/accounts/login/?source=auth_switcher"]',
         );
         await sleep(1000);
       } catch (err) {
@@ -70,9 +69,9 @@ export class App {
       // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
       await this.pageService.tryPressButton(
         await this.pageService.page.$(
-          `button::-p-text(${escapeXpathStr("Log In")})`
+          `button::-p-text(${escapeXpathStr("Log In")})`,
         ),
-        "Login form button"
+        "Login form button",
       );
 
       await this.pageService.page.type('input[name="username"]', myUsername, {
@@ -89,7 +88,7 @@ export class App {
         await this.pageService.takeScreenshot();
         if (didClickLogin) break;
         logger.warn(
-          "Login button not found. Maybe you can help me click it? And also report an issue on github with a screenshot of what you're seeing :)"
+          "Login button not found. Maybe you can help me click it? And also report an issue on github with a screenshot of what you're seeing :)",
         );
         await sleep(6000);
       }
@@ -106,10 +105,11 @@ export class App {
 
       let warnedAboutLoginFail = false;
       while (!(await this.pageService.isLoggedIn())) {
-        if (!warnedAboutLoginFail)
+        if (!warnedAboutLoginFail) {
           logger.warn(
-            'WARNING: Login has not succeeded. This could be because of an incorrect username/password, or a "suspicious login attempt"-message. You need to manually complete the process, or if really logged in, click the Instagram logo in the top left to go to the Home page.'
+            'WARNING: Login has not succeeded. This could be because of an incorrect username/password, or a "suspicious login attempt"-message. You need to manually complete the process, or if really logged in, click the Instagram logo in the top left to go to the Home page.',
           );
+        }
         warnedAboutLoginFail = true;
         await this.pageService.takeScreenshot();
         await sleep(5000);
@@ -122,48 +122,48 @@ export class App {
       // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
       await this.pageService.tryPressButton(
         await this.pageService.page.$(
-          `button::-p-text(${escapeXpathStr("Save Info")})`
+          `button::-p-text(${escapeXpathStr("Save Info")})`,
         ),
-        "Login info dialog: Save Info"
+        "Login info dialog: Save Info",
       );
       // May sometimes be "Save info" too? https://github.com/mifi/instauto/pull/70
       await this.pageService.tryPressButton(
         await this.pageService.page.$(
-          `button::-p-text(${escapeXpathStr("Save info")})`
+          `button::-p-text(${escapeXpathStr("Save info")})`,
         ),
-        "Login info dialog: Save info"
+        "Login info dialog: Save info",
       );
     }
 
     await this.pageService.tryPressButton(
       await this.pageService.page.$(
-        `button::-p-text(${escapeXpathStr("Not Now")})`
+        `button::-p-text(${escapeXpathStr("Not Now")})`,
       ),
-      "Turn on Notifications dialog"
+      "Turn on Notifications dialog",
     );
 
     await this.cookieService.trySaveCookies();
 
     logger.log(
       `Have followed/unfollowed ${await this.db.getNumFollowedUsersThisTimeUnit(
-        HOUR_MS
-      )} in the last hour`
+        HOUR_MS,
+      )} in the last hour`,
     );
     logger.log(
       `Have followed/unfollowed ${await this.db.getNumFollowedUsersThisTimeUnit(
-        DAY_MS
-      )} in the last 24 hours`
+        DAY_MS,
+      )} in the last 24 hours`,
     );
     logger.log(
       `Have liked ${await this.db.getNumLikesThisTimeUnit(
-        DAY_MS
-      )} images in the last 24 hours`
+        DAY_MS,
+      )} images in the last 24 hours`,
     );
 
     try {
       // eslint-disable-next-line no-underscore-dangle
       const detectedUsername = await this.pageService.page.evaluate(
-        () => window._sharedData.config.viewer.username
+        () => window._sharedData.config.viewer.username,
       );
       if (detectedUsername) myUsername = detectedUsername;
     } catch (err) {

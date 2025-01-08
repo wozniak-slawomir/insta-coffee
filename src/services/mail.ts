@@ -26,12 +26,16 @@ export const sendMail = async ({
     from: Deno.env.get("SENDER_EMAIL"), // sender address
     to: receiver, // list of receivers
     subject: `Dzienne statystyki bota dla użytkownika ${username} 📈📆`, // Subject line
-    html: `<p>Users followed (${usersFollowed.length}): ${usersFollowed.join(
-      ", "
-    )}</p>
-    <p>Users unfollowed (${usersUnfollowed.length}): ${usersUnfollowed.join(
-      ", "
-    )}</p>
+    html: `<p>Users followed (${usersFollowed.length}): ${
+      usersFollowed.join(
+        ", ",
+      )
+    }</p>
+    <p>Users unfollowed (${usersUnfollowed.length}): ${
+      usersUnfollowed.join(
+        ", ",
+      )
+    }</p>
     <p>PostsLiked (${postsLiked.length}): ${postsLiked.join(", ")}</p>`, // html body
   });
 };

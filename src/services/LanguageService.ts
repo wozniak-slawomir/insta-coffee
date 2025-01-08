@@ -6,7 +6,8 @@ import { INSTAGRAM_URL } from "../const.ts";
 
 @injectable()
 export class LanguageService {
-  @inject(TYPES.PageService) private pageService: PageService;
+  @inject(TYPES.PageService)
+  private pageService: PageService;
 
   language: string;
 
@@ -37,7 +38,7 @@ export class LanguageService {
       await this.pageService.tryAcceptCookies();
 
       const elementHandle = await this.pageService.page.$(
-        `select option::-p-text(${escapeXpathStr(long)})[value='${short}']`
+        `select option::-p-text(${escapeXpathStr(long)})[value='${short}']`,
       );
       if (!elementHandle) {
         throw new Error("Language selector not found");
@@ -55,7 +56,7 @@ export class LanguageService {
           return false;
         },
         elementHandle,
-        short
+        short,
       );
 
       if (alreadyEnglish) {

@@ -1,6 +1,6 @@
 import { inject, injectable } from "inversify";
 import users from "../users.ts";
-import { OPTIONS_DEFAULTS, MY_EMAIL_SIGNATURE } from "./const.ts";
+import { MY_EMAIL_SIGNATURE, OPTIONS_DEFAULTS } from "./const.ts";
 import { App } from "./App.ts";
 import { CookieService } from "./services/cookieService.ts";
 import { Database } from "./services/db.ts";
@@ -14,12 +14,18 @@ import { UserService } from "./services/userService.ts";
 
 @injectable()
 export class Runtime {
-  @inject(TYPES.Database) private db: Database;
-  @inject(TYPES.PageService) private pageService: PageService;
-  @inject(TYPES.CookieService) private cookieService: CookieService;
-  @inject(TYPES["Factory<App>"]) private appFactory: () => App;
-  @inject(TYPES.OptionsRepository) private optionsRepository: OptionsRepository;
-  @inject(TYPES.UserService) private userService: UserService;
+  @inject(TYPES.Database)
+  private db: Database;
+  @inject(TYPES.PageService)
+  private pageService: PageService;
+  @inject(TYPES.CookieService)
+  private cookieService: CookieService;
+  @inject(TYPES["Factory<App>"])
+  private appFactory: () => App;
+  @inject(TYPES.OptionsRepository)
+  private optionsRepository: OptionsRepository;
+  @inject(TYPES.UserService)
+  private userService: UserService;
 
   async run() {
     for (let i = 0; i < users.length; i++) {
@@ -33,7 +39,7 @@ export class Runtime {
       };
       this.optionsRepository.setOptions(options);
       logger.log("Starting bot for:", options.username);
-      const instauto = await this.appFactory().run();
+      await this.appFactory().run();
 
       // This can be used to unfollow people:
       // Will unfollow auto-followed AND manually followed accounts who are not following us back, after some time has passed

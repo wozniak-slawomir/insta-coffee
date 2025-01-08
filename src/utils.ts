@@ -9,7 +9,7 @@ const log = (fn: keyof Console, ...args: any[]) => {
   fs.ensureFileSync(join(Deno.env.get("LOGS_PATH") as string, "logs.log"));
   fs.appendFileSync(
     join(Deno.env.get("LOGS_PATH") as string, "logs.log"),
-    `${new Date().toISOString()} ${args?.join(" ") ?? ""}\n`
+    `${new Date().toISOString()} ${args?.join(" ") ?? ""}\n`,
   );
   // @ts-ignore TODO
   return console[fn](new Date().toISOString(), ...args);
@@ -17,8 +17,8 @@ const log = (fn: keyof Console, ...args: any[]) => {
 export const logger = Object.fromEntries(
   ["log", "info", "debug", "error", "trace", "warn"].map(
     // @ts-ignore TODO
-    (fn: keyof Console) => [fn, (...args: any[]) => log(fn, ...args)]
-  )
+    (fn: keyof Console) => [fn, (...args: any[]) => log(fn, ...args)],
+  ),
 );
 
 // https://stackoverflow.com/questions/14822153/escape-single-quote-in-xpath-with-nokogiri
@@ -44,7 +44,7 @@ export const validateEnv = (env: Deno.Env) => {
   Object.entries(EnvSchema).forEach(([key, value]) => {
     if (value.required && !env.get(key)) {
       throw new Error(
-        `Missing required ENV key: ${key}. Did you fill the .env file?`
+        `Missing required ENV key: ${key}. Did you fill the .env file?`,
       );
     } else if (!env.get(key)) {
       logger.warn(`Missing optional ENV key: ${key}`);
@@ -84,13 +84,13 @@ export const rebrowserCheck = async (page: Page) => {
   await page.evaluate(() => document.getElementsByClassName("div"));
   const testResults = await page.evaluate(
     (element) => element.value,
-    await page.$("#detections-json")
+    await page.$("#detections-json"),
   );
   const parsedResults = JSON.parse(testResults);
   const finalRating = parsedResults.reduce(
     // @ts-ignore will exist
     (sum, { rating }) => sum - rating,
-    0
+    0,
   );
   if (finalRating < 3) {
     logger.error("Rebrowser bot detected, exiting");
@@ -123,7 +123,7 @@ export const sannySoftCheck = async (page: Page) => {
 export const fingerprintBotCheck = async (page: Page) => {
   await page.goto("https://fingerprint.com/products/bot-detection/");
   const result = await page.waitForSelector(
-    `::-p-text(${escapeXpathStr("You are not a bot")})`
+    `::-p-text(${escapeXpathStr("You are not a bot")})`,
   );
   if (!result) {
     logger.error("Fingerprint bot detected, exiting");
