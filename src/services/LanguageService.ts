@@ -99,7 +99,7 @@ export class LanguageService {
     }
   }
 
-  async setEnglishLang(assumeLoggedIn: boolean) {
+  async setEnglishLang({ assumeLoggedIn }: { assumeLoggedIn: boolean }) {
     await this.setLang("en", "English", assumeLoggedIn);
   }
 }

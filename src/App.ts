@@ -7,6 +7,7 @@ import { inject, injectable } from "inversify";
 import { TYPES } from "./symbols.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
 import { LanguageService } from "./services/LanguageService.ts";
+import { assert } from "@std/assert";
 
 @injectable()
 export class App {
@@ -25,11 +26,10 @@ export class App {
     const {
       username: myUsername,
       password,
-      enableCookies = true,
       userAgent,
     } = this.optionsRepository.getOptions();
 
-    /* eslint-enable no-undef */
+    assert(myUsername, password);
 
     // https://github.com/mifi/SimpleInstaBot/issues/118#issuecomment-1067883091
     await this.pageService.page.setExtraHTTPHeaders({
@@ -38,18 +38,10 @@ export class App {
 
     if (userAgent) await this.pageService.page.setUserAgent(userAgent);
 
-    if (enableCookies) await this.cookieService.tryLoadCookies();
-
-    await this.languageService.setEnglishLang(false);
+    await this.cookieService.tryLoadCookies();
+    await this.languageService.setEnglishLang({ assumeLoggedIn: false }); // Goes to main page too
 
     if (!(await this.pageService.isLoggedIn())) {
-      if (!myUsername || !password) {
-        await this.cookieService.tryDeleteCookies();
-        throw new Error(
-          "No longer logged in. Deleting cookies and aborting. Need to provide username/password",
-        );
-      }
-
       try {
         await this.pageService.page.click(
           'a[href="/accounts/login/?source=auth_switcher"]',
@@ -78,11 +70,11 @@ export class App {
 
       for (;;) {
         const didClickLogin = await this.pageService.tryClickLogin();
-        await this.pageService.takeScreenshot();
         if (didClickLogin) break;
         logger.warn(
           "Login button not found. Maybe you can help me click it? And also report an issue on github with a screenshot of what you're seeing :)",
         );
+        await this.pageService.takeScreenshot();
         await sleep(6000);
       }
 
@@ -110,7 +102,7 @@ export class App {
 
       // In case language gets reset after logging in
       // https://github.com/mifi/SimpleInstaBot/issues/118
-      await this.languageService.setEnglishLang(true);
+      await this.languageService.setEnglishLang({ assumeLoggedIn: true });
 
       // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
       await this.pageService.tryPressButton(
