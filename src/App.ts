@@ -15,8 +15,7 @@ import { inject, injectable } from "inversify";
 import { TYPES } from "./symbols.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
 import { ChecksService } from "./services/checksService.ts";
-
-const botWorkShiftHours = 16;
+import { LanguageService } from "./services/LanguageService.ts";
 
 @injectable()
 export class App {
@@ -25,6 +24,7 @@ export class App {
   @inject(TYPES.CookieService) private cookieService: CookieService;
   @inject(TYPES.OptionsRepository) private optionsRepository: OptionsRepository;
   @inject(TYPES.ChecksService) private checksService: ChecksService;
+  @inject(TYPES.LanguageService) private languageService: LanguageService;
 
   async run() {
     const {
@@ -34,9 +34,6 @@ export class App {
 
       randomizeUserAgent = true,
       userAgent,
-
-      maxFollowsPerHour = 20,
-      maxFollowsPerDay = 150,
 
       followUserRatioMin = 0.2,
       followUserRatioMax = 4.0,
@@ -50,11 +47,6 @@ export class App {
 
       excludeUsers = [],
     } = this.optionsRepository.getOptions();
-
-    assert(
-      maxFollowsPerHour * botWorkShiftHours >= maxFollowsPerDay,
-      "Max follows per hour too low compared to max follows per day"
-    );
 
     const dailyLikedPhotos: string[] = [];
 
@@ -564,96 +556,7 @@ export class App {
 
     if (enableCookies) await this.cookieService.tryLoadCookies();
 
-    // https://github.com/mifi/SimpleInstaBot/issues/28
-    const setLang = async (
-      short: string,
-      long: string,
-      assumeLoggedIn = false
-    ) => {
-      logger.log(`Setting language to ${long} (${short})`);
-
-      try {
-        await sleep(1000);
-
-        // when logged in, we need to go to account in order to be able to check/set language
-        // (need to see the footer)
-        if (assumeLoggedIn) {
-          await this.pageService.gotoUrl(
-            `${INSTAGRAM_URL}/language/preferences`
-          );
-        } else {
-          await this.pageService.goHome();
-        }
-
-        await sleep(3000);
-        await this.pageService.tryAcceptCookies();
-
-        const elementHandle = await this.pageService.page.$(
-          `select option::-p-text(${escapeXpathStr(long)})[value='${short}']`
-        );
-        if (!elementHandle) {
-          throw new Error("Language selector not found");
-        }
-        logger.log("Found language selector");
-
-        // https://stackoverflow.com/questions/45864516/how-to-select-an-option-from-dropdown-select
-        const alreadyEnglish = await this.pageService.page.evaluate(
-          (selectElem, short2) => {
-            if (selectElem.selected) return true; // already selected?
-            selectElem.selected = true;
-            // eslint-disable-next-line no-undef
-            const event = new Event("change", { bubbles: true });
-            selectElem.dispatchEvent(event);
-            return false;
-          },
-          elementHandle,
-          short
-        );
-
-        if (alreadyEnglish) {
-          logger.log("Already English language");
-          if (!assumeLoggedIn) {
-            await this.pageService.goHome(); // because we were on the settings page
-            await sleep(1000);
-          }
-          return;
-        }
-
-        logger.log("Selected language");
-        await sleep(3000);
-        await this.pageService.goHome();
-        await sleep(1000);
-      } catch (err) {
-        logger.error("Failed to set language, trying fallback (cookie)", err);
-        // This doesn't seem to always work, hence why it's just a fallback now
-        await this.pageService.takeScreenshot();
-        await this.pageService.goHome();
-        await sleep(1000);
-
-        await this.pageService.browser.setCookie({
-          name: "ig_lang",
-          value: "en",
-          domain: "www.instagram.com",
-          path: "/",
-          expires: -1,
-          size: 9,
-          httpOnly: false,
-          secure: true,
-          session: true,
-          priority: "Medium",
-          sameParty: false,
-          sourceScheme: "Secure",
-        });
-        await sleep(1000);
-        await this.pageService.goHome();
-        await sleep(3000);
-      }
-    };
-
-    const setEnglishLang = async (assumeLoggedIn: boolean) =>
-      await setLang("en", "English", assumeLoggedIn);
-
-    await setEnglishLang(false);
+    await this.languageService.setEnglishLang(false);
 
     if (!(await this.pageService.isLoggedIn())) {
       if (!myUsername || !password) {
@@ -722,7 +625,7 @@ export class App {
 
       // In case language gets reset after logging in
       // https://github.com/mifi/SimpleInstaBot/issues/118
-      await setEnglishLang(true);
+      await this.languageService.setEnglishLang(true);
 
       // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
       await this.pageService.tryPressButton(

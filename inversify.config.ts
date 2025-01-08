@@ -7,6 +7,7 @@ import { Runtime } from "./src/Runtime.ts";
 import { App } from "./src/App.ts";
 import { OptionsRepository } from "./src/services/optionsRepository.ts";
 import { ChecksService } from "./src/services/checksService.ts";
+import { LanguageService } from "./src/services/LanguageService.ts";
 
 const myContainer = new Container();
 myContainer
@@ -34,6 +35,10 @@ myContainer
 myContainer
   .bind<ChecksService>(TYPES.ChecksService)
   .to(ChecksService)
+  .inSingletonScope();
+myContainer
+  .bind<LanguageService>(TYPES.LanguageService)
+  .to(LanguageService)
   .inSingletonScope();
 
 export { myContainer };
