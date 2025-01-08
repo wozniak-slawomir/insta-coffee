@@ -85,162 +85,100 @@ export class DatabaseService {
 
   addLikedPhoto(photo: LikedPhoto) {
     logger.log(`Adding liked photo ${photo.href} to database`);
-    return new Promise<void>((resolve, reject) => {
-      this.db.run(
-        "INSERT INTO liked_photos (username, href, time) VALUES (?, ?, ?)",
-        [photo.username, photo.href, photo.time],
-        (err) => {
-          if (err) {
-            reject(err);
-          } else {
-            resolve();
-          }
-        },
-      );
-    });
+    return this.db.run<void>(
+      "INSERT INTO liked_photos (username, href, time) VALUES (?, ?, ?)",
+      [
+        photo.username,
+        photo.href,
+        photo.time,
+      ],
+    );
   }
 
   getPrevLikedPhotos() {
-    return new Promise<LikedPhoto[]>((resolve, reject) => {
-      this.db.all("SELECT * FROM liked_photos", (err, rows: LikedPhoto[]) => {
-        if (err) {
-          reject(err);
-        } else {
-          resolve(rows);
-        }
-      });
-    });
+    return this.db.all<LikedPhoto[]>("SELECT * FROM liked_photos");
   }
 
-  async getLikedPhotosLastTimeUnit(timeUnit: number) {
+  getLikedPhotosLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
-    return (await this.getPrevLikedPhotos()).filter((u) =>
+    return this.getPrevLikedPhotos().filter((u: LikedPhoto) =>
       now - u.time < timeUnit
     );
   }
 
-  async getTotalLikedPhotos() {
-    return (await this.getPrevLikedPhotos()).length;
+  getTotalLikedPhotos() {
+    return this.getPrevLikedPhotos().length;
   }
 
-  async getNumLikesThisTimeUnit(time: number) {
-    return (await this.getLikedPhotosLastTimeUnit(time)).length;
+  getNumLikesThisTimeUnit(time: number) {
+    return this.getLikedPhotosLastTimeUnit(time).length;
   }
 
-  async getPrevFollowedUsers() {
-    return new Promise<FollowedUser[]>((resolve, reject) => {
-      this.db.all(
-        "SELECT username FROM followed",
-        (err, rows: FollowedUser[]) => {
-          if (err) {
-            reject(err);
-          } else {
-            resolve(rows);
-          }
-        },
-      );
-    });
+  getPrevFollowedUsers() {
+    return this.db.all<FollowedUser[]>("SELECT username FROM followed");
   }
 
-  async getTotalFollowedUsers() {
-    return (await this.getPrevFollowedUsers()).length;
+  getTotalFollowedUsers() {
+    return this.getPrevFollowedUsers().length;
   }
 
-  async getFollowedLastTimeUnit(timeUnit: number) {
+  getFollowedLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
-    return (await this.getPrevFollowedUsers()).filter((u) =>
+    return this.getPrevFollowedUsers().filter((u: FollowedUser) =>
       now - u.time < timeUnit
     );
   }
 
-  async getPrevFollowedUser(username: string) {
-    return new Promise<FollowedUser>((resolve, reject) => {
-      this.db.get(
-        "SELECT * FROM followed WHERE username = ?",
-        [username],
-        (err, row: FollowedUser) => {
-          if (err) {
-            reject(err);
-          } else {
-            resolve(row);
-          }
-        },
-      );
-    });
+  getPrevFollowedUser(username: string) {
+    return this.db.prepare("SELECT * FROM followed WHERE username = ?").get(
+      username,
+    );
   }
 
   addPrevFollowedUser(user: FollowedUser) {
     logger.log(`Adding followed user ${user.username} to database`);
-    return new Promise<void>((resolve, reject) => {
-      this.db.run(
+    return this.db
+      .run<void>(
         "INSERT INTO followed (username, time, failed) VALUES (?, ?, ?)",
-        [user.username, user.time, user.failed],
-        (err) => {
-          if (err) {
-            reject(err);
-          } else {
-            resolve();
-          }
-        },
-      );
-    });
+      )
+      .get([user.username, user.time, user.failed]);
   }
 
   getPrevUnfollowedUsers() {
-    return new Promise<UnfollowedUser[]>((resolve, reject) => {
-      this.db.all("SELECT * FROM unfollowed", (err, rows: UnfollowedUser[]) => {
-        if (err) {
-          reject(err);
-        } else {
-          resolve(rows);
-        }
-      });
-    });
+    return this.db.all<UnfollowedUser>("SELECT * FROM unfollowed");
   }
 
   getTotalUnfollowedUsers() {
-    return new Promise<number>((resolve, reject) => {
-      this.db.all("SELECT COUNT(*) FROM unfollowed", (err, rows: number) => {
-        if (err) {
-          reject(err);
-        } else {
-          resolve(rows);
-        }
-      });
-    });
+    return this.db.all<UnfollowedUser[]>("SELECT COUNT(*) FROM unfollowed");
   }
 
-  async getUnfollowedLastTimeUnit(timeUnit: number) {
+  getUnfollowedLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
-    return (await this.getPrevUnfollowedUsers()).filter((u) =>
+    return this.getPrevUnfollowedUsers().filter((u: FollowedUser) =>
       now - u.time < timeUnit
     );
   }
 
   addPrevUnfollowedUser(user: UnfollowedUser) {
     logger.log(`Adding unfollowed user ${user.username} to database`);
-    return new Promise<void>((resolve, reject) => {
-      this.db.run(
-        "INSERT INTO unfollowed (username, time, no_action_taken) VALUES (?, ?, ?)",
-        [user.username, user.time, user.no_action_taken],
-        (err) => {
-          if (err) {
-            reject(err);
-          } else {
-            resolve();
-          }
-        },
-      );
-    });
+    return this.db.run(
+      "INSERT INTO unfollowed (username, time, no_action_taken) VALUES (?, ?, ?)",
+      [
+        user.username,
+        user.time,
+        user.no_action_taken,
+      ],
+    );
   }
 
-  async getNumFollowedUsersThisTimeUnit(timeUnit: number) {
+  getNumFollowedUsersThisTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
-    const followedUsers = await this.getPrevFollowedUsers();
-    const unfollowedUsers = await this.getPrevUnfollowedUsers();
+    const followedUsers = this.getPrevFollowedUsers();
+    const unfollowedUsers = this.getPrevUnfollowedUsers();
     return (
-      followedUsers.filter((u) => now - u.time < timeUnit).length +
-      unfollowedUsers.filter((u) =>
+      followedUsers.filter((u: FollowedUser) => now - u.time < timeUnit)
+        .length +
+      unfollowedUsers.filter((u: UnfollowedUser) =>
         !u.no_action_taken && now - u.time < timeUnit
       ).length
     );
