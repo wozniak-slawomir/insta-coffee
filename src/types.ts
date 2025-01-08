@@ -4,7 +4,6 @@ export interface InstagramBotOptions {
   enableCookies?: boolean;
   followersBatchAmount: number;
 
-  randomizeUserAgent?: boolean;
   userAgent?: string;
 
   maxFollowsPerHour: number;

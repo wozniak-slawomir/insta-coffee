@@ -1,4 +1,3 @@
-import UserAgent from "user-agents";
 import { escapeXpathStr, logger, sleep, sleepFixed } from "./utils.ts";
 import { PageService } from "./services/pageService.ts";
 import { DAY_MS, HOUR_MS } from "./const.ts";
@@ -27,8 +26,6 @@ export class App {
       username: myUsername,
       password,
       enableCookies = true,
-
-      randomizeUserAgent = true,
       userAgent,
     } = this.optionsRepository.getOptions();
 
@@ -39,10 +36,6 @@ export class App {
       "Accept-Language": "en",
     });
 
-    if (randomizeUserAgent) {
-      const userAgentGenerated = new UserAgent({ deviceCategory: "desktop" });
-      await this.pageService.page.setUserAgent(userAgentGenerated.toString());
-    }
     if (userAgent) await this.pageService.page.setUserAgent(userAgent);
 
     if (enableCookies) await this.cookieService.tryLoadCookies();
