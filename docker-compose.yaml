@@ -10,4 +10,5 @@ services:
           memory: 512M
     volumes:
       - ./screenshots:/app/instagram-bot/screenshots
+      - ./logs:/app/instagram-bot/logs
       - ./data:/app/instagram-bot/data
