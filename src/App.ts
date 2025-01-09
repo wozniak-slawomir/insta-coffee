@@ -3,8 +3,6 @@ import { PageService } from "./services/pageService.ts";
 import { DAY_MS, HOUR_MS } from "./const.ts";
 import { CookieService } from "./services/cookieService.ts";
 import { DatabaseService } from "./services/db.ts";
-import { FollowedUser } from "./types.ts";
-import { UnfollowedUser } from "./types.ts";
 import { inject, injectable } from "inversify";
 import { TYPES } from "./symbols.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
@@ -14,7 +12,7 @@ import { assert } from "@std/assert";
 @injectable()
 export class App {
   @inject(TYPES.Database)
-  private db: Database;
+  private db: DatabaseService;
   @inject(TYPES.PageService)
   private pageService: PageService;
   @inject(TYPES.CookieService)
