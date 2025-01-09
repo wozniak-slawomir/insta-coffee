@@ -7,7 +7,7 @@ import { DAY_MS, HOUR_MS } from "../const.ts";
 
 @injectable()
 export class ChecksService {
-  @inject(TYPES.Database)
+  @inject(TYPES.DatabaseService)
   private db: DatabaseService;
   @inject(TYPES.OptionsRepository)
   private optionsRepository: OptionsRepository;
