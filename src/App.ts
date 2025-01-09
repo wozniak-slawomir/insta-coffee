@@ -26,7 +26,6 @@ export class App {
     const {
       username: myUsername,
       password,
-      userAgent,
     } = this.optionsRepository.getOptions();
 
     assert(myUsername, password);
@@ -35,8 +34,6 @@ export class App {
     await this.pageService.page.setExtraHTTPHeaders({
       "Accept-Language": "en",
     });
-
-    if (userAgent) await this.pageService.page.setUserAgent(userAgent);
 
     await this.cookieService.tryLoadCookies();
     await this.languageService.setEnglishLang({ assumeLoggedIn: false }); // Goes to main page too

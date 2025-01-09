@@ -29,7 +29,13 @@ export class PageService {
   dailyUnfollowedUsers: string[] = [];
 
   async initPageService(username: string) {
-    this.browser = await new Browser().init();
+    let userAgent = await this.db.getSavedUserAgent();
+    if (!userAgent) {
+      userAgent = this.db.generateUserAgent();
+      await this.db.saveUserAgent(userAgent);
+    }
+
+    this.browser = await new Browser().init(userAgent);
     this.page = await this.browser.newPage();
     this.username = username;
     this.userDataCache = {};

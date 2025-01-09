@@ -1,11 +1,8 @@
 import puppeteer from "puppeteer";
-import UserAgent from "user-agents";
 export class Browser {
   browser: puppeteer.Browser | null = null;
 
-  async init() {
-    const userAgentGenerated = new UserAgent({ deviceCategory: "desktop" });
-
+  async init(userAgent: string) {
     this.browser = await puppeteer.launch({
       // set headless: false first if you need to debug and see how it works
       headless: true,
@@ -16,7 +13,7 @@ export class Browser {
         "--no-sandbox",
         "--disable-setuid-sandbox",
         "--disable-blink-features=AutomationControlled",
-        `--user-agent=${userAgentGenerated.toString()}`,
+        `--user-agent=${userAgent}`,
         // If you need to proxy: (see also https://www.chromium.org/developers/design-documents/network-settings)
         // '--proxy-server=127.0.0.1:9876',
       ],

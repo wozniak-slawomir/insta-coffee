@@ -4,6 +4,8 @@ import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
 import { logger } from "../utils.ts";
 import fs from "fs-extra";
 import { injectable } from "inversify";
+import { assert } from "@std/assert";
+import UserAgent from "user-agents";
 
 @injectable()
 export class Database {
@@ -77,7 +79,62 @@ export class Database {
           }
         },
       );
+      this.db.run(
+        "CREATE TABLE IF NOT EXISTS metadata (name TEXT PRIMARY KEY, value TEXT)",
+        (_result: sqlite3.RunResult, err: Error) => {
+          finishedCount++;
+          if (err) {
+            logger.error("Error creating metadata table");
+            logger.error(err);
+            reject(err);
+          } else {
+            if (finishedCount === 3) {
+              resolve();
+            }
+          }
+        },
+      );
     });
+  }
+
+  saveUserAgent(userAgent: string) {
+    logger.log(`Saving user agent ${userAgent} to database`);
+    assert(userAgent);
+
+    return new Promise<void>((resolve, reject) => {
+      this.db.run(
+        "INSERT INTO metadata (name, value) VALUES (?, ?)",
+        ["userAgent", userAgent],
+        (err) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve();
+          }
+        },
+      );
+    });
+  }
+
+  getSavedUserAgent() {
+    return new Promise<string | null>((resolve, reject) => {
+      this.db.get(
+        "SELECT value FROM metadata WHERE name = ?",
+        ["userAgent"],
+        (err, row: { value: string }) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve(row?.value ?? null);
+          }
+        },
+      );
+    });
+  }
+
+  generateUserAgent(): string {
+    logger.log("Generating user agent");
+    return new UserAgent({ deviceCategory: "desktop" }).toString();
   }
 
   addLikedPhoto(photo: LikedPhoto) {
