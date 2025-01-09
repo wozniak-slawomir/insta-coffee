@@ -11,6 +11,7 @@ import { TYPES } from "../symbols.ts";
 import { Database } from "./db.ts";
 import { ChecksService } from "./checksService.ts";
 import { OptionsRepository } from "./optionsRepository.ts";
+import { createCursor, GhostCursor } from "ghost-cursor";
 
 @injectable()
 export class PageService {
@@ -27,6 +28,7 @@ export class PageService {
   userDataCache: Record<string, string> = {};
   dailyFollowedUsers: string[] = [];
   dailyUnfollowedUsers: string[] = [];
+  cursor: GhostCursor;
 
   async initPageService(username: string) {
     let userAgent = await this.db.getSavedUserAgent();
@@ -37,6 +39,7 @@ export class PageService {
 
     this.browser = await new Browser().init(userAgent);
     this.page = await this.browser.newPage();
+    this.cursor = createCursor(this.page);
     this.username = username;
     this.userDataCache = {};
     this.dailyFollowedUsers = [];
@@ -190,7 +193,7 @@ export class PageService {
         return;
       }
       logger.log(`Pressing button: ${name}`);
-      await elementHandle.click();
+      await this.cursor.click(elementHandle);
       await sleep(sleepMs);
     } catch (err) {
       logger.warn(err);
