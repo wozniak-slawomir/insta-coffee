@@ -3,7 +3,7 @@ import users from "../users.ts";
 import { OPTIONS_DEFAULTS } from "./const.ts";
 import { App } from "./App.ts";
 import { CookieService } from "./services/cookieService.ts";
-import { Database } from "./services/db.ts";
+import { DatabaseService } from "./services/db.ts";
 import { sendMail } from "./services/mail.ts";
 import { TYPES } from "./symbols.ts";
 import { PageService } from "./services/pageService.ts";
@@ -14,8 +14,8 @@ import { UserService } from "./services/userService.ts";
 
 @injectable()
 export class Runtime {
-  @inject(TYPES.Database)
-  private db: Database;
+  @inject(TYPES.DatabaseService)
+  private db: DatabaseService;
   @inject(TYPES.PageService)
   private pageService: PageService;
   @inject(TYPES.CookieService)

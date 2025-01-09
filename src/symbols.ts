@@ -1,5 +1,5 @@
 const TYPES = {
-  Database: Symbol.for("Database"),
+  DatabaseService: Symbol.for("Database"),
   PageService: Symbol.for("PageService"),
   CookieService: Symbol.for("CookieService"),
   Runtime: Symbol.for("Runtime"),

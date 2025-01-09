@@ -11,7 +11,7 @@ import { assert } from "@std/assert";
 
 @injectable()
 export class App {
-  @inject(TYPES.Database)
+  @inject(TYPES.DatabaseService)
   private db: DatabaseService;
   @inject(TYPES.PageService)
   private pageService: PageService;

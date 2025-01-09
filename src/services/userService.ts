@@ -6,7 +6,7 @@ import { PageService } from "./pageService.ts";
 import { logger, shuffleArray, sleep } from "../utils.ts";
 import { assert } from "@std/assert";
 import { OptionsRepository } from "./optionsRepository.ts";
-import { Database } from "./db.ts";
+import { DatabaseService } from "./db.ts";
 
 @injectable()
 export class UserService {
@@ -18,26 +18,15 @@ export class UserService {
   private pageService: PageService;
   @inject(TYPES.OptionsRepository)
   private optionsRepository: OptionsRepository;
-  @inject(TYPES.Database)
-  private db: Database;
+  @inject(TYPES.DatabaseService)
+  private db: DatabaseService;
 
-  async getFollowersOrFollowing({
-    userId,
-    getFollowers = false,
-  }: {
-    userId: string;
-    getFollowers: boolean;
-  }) {
+  async getFollowersOrFollowing({ userId, getFollowers = false }: { userId: string; getFollowers: boolean }) {
     let users = [];
-    for await (
-      const usersBatch of this.generatorsService
-        .getFollowersOrFollowingGenerator(
-          {
-            userId,
-            getFollowers,
-          },
-        )
-    ) {
+    for await (const usersBatch of this.generatorsService.getFollowersOrFollowingGenerator({
+      userId,
+      getFollowers,
+    })) {
       users = [...users, ...usersBatch];
     }
     return users;
@@ -66,28 +55,22 @@ export class UserService {
       enableLikeImages?: boolean;
       likeImagesMin: number;
       likeImagesMax: number;
-    },
+    }
   ) {
     const enableFollow = maxFollowsPerUser > 0;
 
     if (enableFollow) {
-      logger.log(
-        `Following up to ${maxFollowsPerUser} followers of ${username}`,
-      );
+      logger.log(`Following up to ${maxFollowsPerUser} followers of ${username}`);
     }
     if (enableLikeImages) {
-      logger.log(
-        `Liking images of up to ${likeImagesMax} followers of ${username}`,
-      );
+      logger.log(`Liking images of up to ${likeImagesMax} followers of ${username}`);
     }
 
     await this.checksService.throttle();
 
     let numFollowedForThisUser = 0;
 
-    const { id: userId } = await this.pageService.navigateToUserAndGetData(
-      username,
-    );
+    const { id: userId } = await this.pageService.navigateToUserAndGetData(username);
 
     const followersBatch = await this.generatorsService
       .getFollowersOrFollowingGenerator({
@@ -108,10 +91,9 @@ export class UserService {
 
         let didActuallyFollow = false;
         if (enableFollow) {
-          didActuallyFollow = await this.pageService
-            .followUserRespectingRestrictions({
-              username: follower,
-            });
+          didActuallyFollow = await this.pageService.followUserRespectingRestrictions({
+            username: follower,
+          });
         }
         if (didActuallyFollow) numFollowedForThisUser += 1;
 
@@ -142,12 +124,7 @@ export class UserService {
     likeImagesMin: number;
     likeImagesMax: number;
   }) {
-    if (
-      !likeImagesMin ||
-      !likeImagesMax ||
-      likeImagesMax < likeImagesMin ||
-      likeImagesMin < 1
-    ) {
+    if (!likeImagesMin || !likeImagesMax || likeImagesMax < likeImagesMin || likeImagesMin < 1) {
       throw new Error("Invalid arguments");
     }
 
@@ -158,21 +135,15 @@ export class UserService {
     logger.log(`Liking ${likeImagesMin}-${likeImagesMax} user images`);
     try {
       await page.exposeFunction("instautoSleep", sleep);
-      await page.exposeFunction(
-        "instautoLog",
-        (...args) => console.log(...args),
-      );
-      await page.exposeFunction(
-        "instautoOnImageLiked",
-        async (href: string) => {
-          await this.db.addLikedPhoto({
-            username,
-            href,
-            time: new Date().getTime(),
-          });
-          dailyLikedPhotos.push(href);
-        },
-      );
+      await page.exposeFunction("instautoLog", (...args) => console.log(...args));
+      await page.exposeFunction("instautoOnImageLiked", async (href: string) => {
+        await this.db.addLikedPhoto({
+          username,
+          href,
+          time: new Date().getTime(),
+        });
+        dailyLikedPhotos.push(href);
+      });
     } catch (err) {
       // Ignore already exists error
     }
@@ -200,19 +171,14 @@ export class UserService {
     likeImagesMax?: number;
   }) {
     // If maxFollowsTotal turns out to be lower than the user list size, slice off the user list
-    const usersToFollowFollowersOfSliced = shuffleArray(
-      usersToFollowFollowersOf,
-    ).slice(0, maxFollowsTotal);
+    const usersToFollowFollowersOfSliced = shuffleArray(usersToFollowFollowersOf).slice(0, maxFollowsTotal);
 
     const maxFollowsPerUser =
       enableFollow && usersToFollowFollowersOfSliced.length > 0
         ? Math.floor(maxFollowsTotal / usersToFollowFollowersOfSliced.length)
         : 0;
 
-    if (
-      maxFollowsPerUser === 0 &&
-      (!enableLikeImages || likeImagesMin < 1 || likeImagesMax < 1)
-    ) {
+    if (maxFollowsPerUser === 0 && (!enableLikeImages || likeImagesMin < 1 || likeImagesMax < 1)) {
       logger.warn("Nothing to follow or like");
       return;
     }
@@ -228,11 +194,7 @@ export class UserService {
 
         await this.checksService.throttle();
       } catch (err) {
-        logger.error(
-          "Failed to process user followers, continuing",
-          username,
-          err,
-        );
+        logger.error("Failed to process user followers, continuing", username, err);
         await this.pageService.takeScreenshot();
         await sleep(60 * 1000);
       }
@@ -250,15 +212,11 @@ export class UserService {
   }) {
     return; // Don't use until fixed
 
-    const allImages = Array.from(document.getElementsByTagName("a")).filter(
-      (el) => /instagram.com\/p\//.test(el.href),
-    );
+    const allImages = Array.from(document.getElementsByTagName("a")).filter((el) => /instagram.com\/p\//.test(el.href));
 
     const imagesShuffled = shuffleArray(allImages);
 
-    const numImagesToLike = Math.floor(
-      Math.random() * (likeImagesMax + 1 - likeImagesMin) + likeImagesMin,
-    );
+    const numImagesToLike = Math.floor(Math.random() * (likeImagesMax + 1 - likeImagesMin) + likeImagesMin);
 
     instautoLog(`Liking ${numImagesToLike} image(s)`);
 
@@ -279,16 +237,12 @@ export class UserService {
       if (!dialog) throw new Error("Dialog not found");
 
       const section = Array.from(dialog.querySelectorAll("section")).find(
-        (s) =>
-          s.querySelectorAll('*[aria-label="Like"]')[0] &&
-          s.querySelectorAll('*[aria-label="Comment"]')[0],
+        (s) => s.querySelectorAll('*[aria-label="Like"]')[0] && s.querySelectorAll('*[aria-label="Comment"]')[0]
       );
 
       if (!section) throw new Error("Like button section not found");
 
-      const likeButtonChild = section.querySelectorAll(
-        '*[aria-label="Like"]',
-      )[0];
+      const likeButtonChild = section.querySelectorAll('*[aria-label="Like"]')[0];
 
       if (!likeButtonChild) {
         throw new Error("Like button not found (aria-label)");
@@ -314,18 +268,11 @@ export class UserService {
 
       // eslint-disable-next-line no-inner-declarations
       function likeImage() {
-        if (
-          shouldLikeMediaIn !== null &&
-          typeof shouldLikeMediaIn === "function"
-        ) {
-          const presentation = dialog.querySelector(
-            "article[role=presentation]",
-          );
+        if (shouldLikeMediaIn !== null && typeof shouldLikeMediaIn === "function") {
+          const presentation = dialog.querySelector("article[role=presentation]");
           const img = presentation.querySelector('img[alt^="Photo by "]');
           const video = presentation.querySelector('video[type="video/mp4"]');
-          const mediaDesc = presentation.querySelector(
-            "[role=menuitem] h2 ~ div",
-          ).textContent;
+          const mediaDesc = presentation.querySelector("[role=menuitem] h2 ~ div").textContent;
           let mediaType;
           let src;
           let alt;
@@ -343,9 +290,7 @@ export class UserService {
           }
 
           if (!shouldLikeMediaIn({ mediaType, mediaDesc, src, alt, poster })) {
-            instautoLog2(
-              `shouldLikeMedia returned false for ${image.href}, skipping`,
-            );
+            instautoLog2(`shouldLikeMedia returned false for ${image.href}, skipping`);
             return;
           }
         }
@@ -360,9 +305,7 @@ export class UserService {
 
       await window.instautoSleep(3000);
 
-      const closeButtonChild = document.querySelector(
-        'svg[aria-label="Close"]',
-      );
+      const closeButtonChild = document.querySelector('svg[aria-label="Close"]');
 
       if (!closeButtonChild) {
         throw new Error("Close button not found (aria-label)");
@@ -384,52 +327,39 @@ export class UserService {
     assert(ageInDays);
 
     logger.log(
-      `Unfollowing currently followed users who were auto-followed more than ${ageInDays} days ago (limit ${limit})...`,
+      `Unfollowing currently followed users who were auto-followed more than ${ageInDays} days ago (limit ${limit})...`
     );
     const { username, excludeUsers } = this.optionsRepository.getOptions();
-    const { id: userId } = await this.pageService.navigateToUserAndGetData(
-      username,
-    );
+    const { id: userId } = await this.pageService.navigateToUserAndGetData(username);
 
-    const followingUsersGenerator = this.generatorsService
-      .getFollowersOrFollowingGenerator({
-        userId,
-        getFollowers: false,
-      });
+    const followingUsersGenerator = this.generatorsService.getFollowersOrFollowingGenerator({
+      userId,
+      getFollowers: false,
+    });
 
     const condition = async (username: string) => {
       return (
         (await this.db.getPrevFollowedUser(username)) &&
         !excludeUsers.includes(username) &&
-        (new Date().getTime() -
-                (await this.db.getPrevFollowedUser(username)).time) /
-              (1000 * 60 * 60 * 24) >
-          ageInDays
+        (new Date().getTime() - (await this.db.getPrevFollowedUser(username)).time) / (1000 * 60 * 60 * 24) > ageInDays
       );
     };
 
-    return await this.pageService.safelyUnfollowUserList(
-      followingUsersGenerator,
-      limit,
-      condition,
-    );
+    return await this.pageService.safelyUnfollowUserList(followingUsersGenerator, limit, condition);
   }
 
   async unfollowNonMutualFollowers({ limit } = {}) {
     logger.log(`Unfollowing non-mutual followers (limit ${limit})...`);
     const { username, excludeUsers } = this.optionsRepository.getOptions();
-    const { id: userId } = await this.pageService.navigateToUserAndGetData(
-      username,
-    );
+    const { id: userId } = await this.pageService.navigateToUserAndGetData(username);
     /* const allFollowers = await getFollowersOrFollowing({
       userId: myUserId,
       getFollowers: true,
     }); */
-    const allFollowingGenerator = this.generatorsService
-      .getFollowersOrFollowingGenerator({
-        userId,
-        getFollowers: false,
-      });
+    const allFollowingGenerator = this.generatorsService.getFollowersOrFollowingGenerator({
+      userId,
+      getFollowers: false,
+    });
 
     const condition = async (username: string) => {
       // if (allFollowers.includes(u)) return false; // Follows us
@@ -439,18 +369,11 @@ export class UserService {
         return false;
       }
 
-      const followsMe = await this.pageService.doesUserFollowMe(
-        username,
-        userId,
-      );
+      const followsMe = await this.pageService.doesUserFollowMe(username, userId);
       logger.info("User follows us?", followsMe);
       return followsMe === false;
     };
 
-    return this.pageService.safelyUnfollowUserList(
-      allFollowingGenerator,
-      limit,
-      condition,
-    );
+    return this.pageService.safelyUnfollowUserList(allFollowingGenerator, limit, condition);
   }
 }
