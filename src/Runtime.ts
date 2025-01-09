@@ -78,6 +78,7 @@ export class Runtime {
         usersUnfollowed: this.pageService.dailyUnfollowedUsers,
         postsLiked: this.db.dailyLikedPhotos,
       });
+      await this.pageService.browser.close();
     }
   }
 }
