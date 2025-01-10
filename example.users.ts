@@ -15,5 +15,6 @@ export default [
       "paulina.hornik",
     ],
     followersBatchAmount: 3,
+    emailToNotify: "contact@slawomir-wozniak.pl",
   },
 ];

@@ -1,6 +1,6 @@
 import { inject, injectable } from "inversify";
 import users from "../users.ts";
-import { MY_EMAIL_SIGNATURE, OPTIONS_DEFAULTS } from "./const.ts";
+import { OPTIONS_DEFAULTS } from "./const.ts";
 import { App } from "./App.ts";
 import { CookieService } from "./services/cookieService.ts";
 import { Database } from "./services/db.ts";
@@ -71,13 +71,17 @@ export class Runtime {
 
       logger.log("Done running for: ", options.username);
 
-      await sendMail({
-        username: options.username,
-        receiver: MY_EMAIL_SIGNATURE,
-        usersFollowed: this.pageService.dailyFollowedUsers,
-        usersUnfollowed: this.pageService.dailyUnfollowedUsers,
-        postsLiked: this.db.dailyLikedPhotos,
-      });
+      try {
+        await sendMail({
+          username: options.username,
+          receiver: options.emailToNotify,
+          usersFollowed: this.pageService.dailyFollowedUsers,
+          usersUnfollowed: this.pageService.dailyUnfollowedUsers,
+          postsLiked: this.db.dailyLikedPhotos,
+        });
+      } catch (error) {
+        logger.error("Error sending mail", error);
+      }
       await this.pageService.browser.close();
     }
   }
