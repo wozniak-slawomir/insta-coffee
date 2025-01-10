@@ -24,63 +24,33 @@ export class DatabaseService {
     );
     const dbPath = join(dbDir, "database.db");
     fs.ensureDirSync(dbDir);
-    try {
-      this.db = new Database();
-      this.db.open(dbPath);
-    } catch (err: any) {
-      logger.error("Error connecting to database", err);
-      throw new Error(err?.message ?? "Database connection error");
-    }
+
+    this.db = new Database();
+    this.db.open(dbPath);
+
     logger.log("Initializing database");
 
-    return new Promise<void>((resolve, reject) => {
-      let finishedCount = 0;
-      this.db.run(
-        "CREATE TABLE IF NOT EXISTS followed (username TEXT PRIMARY KEY, time INTEGER, failed INTEGER)",
-        (_result: sqlite3.RunResult, err: Error) => {
-          finishedCount++;
-          if (err) {
-            logger.error("Error creating followed table");
-            logger.error(err);
-            reject(err);
-          } else {
-            if (finishedCount === 3) {
-              resolve();
-            }
-          }
-        },
-      );
-      this.db.run(
-        "CREATE TABLE IF NOT EXISTS unfollowed (username TEXT PRIMARY KEY, time INTEGER, no_action_taken INTEGER)",
-        (_result: sqlite3.RunResult, err: Error) => {
-          finishedCount++;
-          if (err) {
-            logger.error("Error creating unfollowed table");
-            logger.error(err);
-            reject(err);
-          } else {
-            if (finishedCount === 3) {
-              resolve();
-            }
-          }
-        },
-      );
-      this.db.run(
-        "CREATE TABLE IF NOT EXISTS liked_photos (username TEXT, href TEXT PRIMARY KEY, time INTEGER)",
-        (_result: sqlite3.RunResult, err: Error) => {
-          finishedCount++;
-          if (err) {
-            logger.error("Error creating liked_photos table");
-            logger.error(err);
-            reject(err);
-          } else {
-            if (finishedCount === 3) {
-              resolve();
-            }
-          }
-        },
-      );
-    });
+    this.db.exec(`
+        CREATE TABLE IF NOT EXISTS followed (
+          username TEXT PRIMARY KEY,
+          time INTEGER,
+          failed INTEGER
+        );
+      `);
+    this.db.exec(`
+        CREATE TABLE IF NOT EXISTS unfollowed (
+          username TEXT PRIMARY KEY,
+          time INTEGER,
+          no_action_taken INTEGER
+        );
+      `);
+    this.db.exec(`
+        CREATE TABLE IF NOT EXISTS some_other_table (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          data TEXT
+        );
+      `);
+    logger.log("Database initialized successfully");
   }
 
   addLikedPhoto(photo: LikedPhoto) {
