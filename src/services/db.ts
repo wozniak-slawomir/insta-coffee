@@ -53,6 +53,28 @@ export class DatabaseService {
     logger.log("Database initialized successfully");
   }
 
+  saveUserAgent(userAgent: string) {
+    logger.log(`Saving user agent ${userAgent} to database`);
+    assert(userAgent);
+
+    return this.db.run<void>(
+      "INSERT INTO metadata (name, value) VALUES (?, ?)",
+      ["userAgent", userAgent],
+    );
+  }
+
+  getSavedUserAgent() {
+    return this.db.get<string | null>(
+      "SELECT value FROM metadata WHERE name = ?",
+      ["userAgent"],
+    );
+  }
+
+  generateUserAgent(): string {
+    logger.log("Generating user agent");
+    return new UserAgent({ deviceCategory: "desktop" }).toString();
+  }
+
   addLikedPhoto(photo: LikedPhoto) {
     logger.log(`Adding liked photo ${photo.href} to database`);
     return this.db.run<void>(
