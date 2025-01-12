@@ -1,5 +1,11 @@
 import { ElementHandle, Page } from "puppeteer";
-import { escapeXpathStr, getUserPageUrl, logger, sleep } from "../utils.ts";
+import {
+  escapeXpathStr,
+  getUserPageUrl,
+  logger,
+  sleep,
+  sleepFixed,
+} from "../utils.ts";
 import { join } from "@std/path/join";
 import { INSTAGRAM_URL } from "../const.ts";
 // @ts-types="npm:@types/fs-extra"
@@ -769,5 +775,86 @@ export class PageService {
       logger.error("Failed to check if user follows us", err);
       return undefined;
     }
+  }
+
+  async tryLogin() {
+    if (!(await this.isLoggedIn())) {
+      const { username, password } = this.optionsRepository.getOptions();
+
+      try {
+        await this.page.click(
+          'a[href="/accounts/login/?source=auth_switcher"]',
+        );
+        await sleep(1000);
+      } catch (err) {
+        logger.info("No login page button, assuming we are on login form");
+      }
+
+      // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
+      await this.tryPressButton(
+        await this.page.$(
+          `button::-p-text(${escapeXpathStr("Log In")})`,
+        ),
+        "Login form button",
+      );
+
+      await this.page.type('input[name="username"]', username, {
+        delay: 50,
+      });
+      await sleep(1000);
+      await this.page.type('input[name="password"]', password, {
+        delay: 50,
+      });
+      await sleep(1000);
+
+      for (;;) {
+        const didClickLogin = await this.tryClickLogin();
+        if (didClickLogin) break;
+        logger.warn(
+          "Login button not found. Maybe you can help me click it? And also report an issue on github with a screenshot of what you're seeing :)",
+        );
+        await this.takeScreenshot();
+        await sleep(6000);
+      }
+
+      await sleepFixed(10000);
+
+      // Sometimes login button gets stuck with a spinner
+      // https://github.com/mifi/SimpleInstaBot/issues/25
+      if (!(await this.isLoggedIn())) {
+        logger.log("Still not logged in, trying to reload loading page");
+        await this.page.reload();
+        await sleep(5000);
+      }
+
+      let warnedAboutLoginFail = false;
+      while (!(await this.isLoggedIn())) {
+        if (!warnedAboutLoginFail) {
+          logger.warn(
+            'WARNING: Login has not succeeded. This could be because of an incorrect username/password, or a "suspicious login attempt"-message. You need to manually complete the process, or if really logged in, click the Instagram logo in the top left to go to the Home page.',
+          );
+        }
+        warnedAboutLoginFail = true;
+        await this.takeScreenshot();
+        await sleep(5000);
+      }
+    }
+  }
+
+  async trySaveLoginInfo() {
+    // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
+    await this.tryPressButton(
+      await this.page.$(
+        `button::-p-text(${escapeXpathStr("Save Info")})`,
+      ),
+      "Login info dialog: Save Info",
+    );
+    // May sometimes be "Save info" too? https://github.com/mifi/instauto/pull/70
+    await this.tryPressButton(
+      await this.page.$(
+        `button::-p-text(${escapeXpathStr("Save info")})`,
+      ),
+      "Login info dialog: Save info",
+    );
   }
 }

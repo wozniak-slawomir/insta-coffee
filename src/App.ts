@@ -39,84 +39,11 @@ export class App {
     await this.cookieService.restoreLocalStorage();
     await this.languageService.setEnglishLang({ assumeLoggedIn: false }); // Goes to main page too
 
-    if (!(await this.pageService.isLoggedIn())) {
-      try {
-        await this.pageService.page.click(
-          'a[href="/accounts/login/?source=auth_switcher"]',
-        );
-        await sleep(1000);
-      } catch (err) {
-        logger.info("No login page button, assuming we are on login form");
-      }
-
-      // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
-      await this.pageService.tryPressButton(
-        await this.pageService.page.$(
-          `button::-p-text(${escapeXpathStr("Log In")})`,
-        ),
-        "Login form button",
-      );
-
-      await this.pageService.page.type('input[name="username"]', myUsername, {
-        delay: 50,
-      });
-      await sleep(1000);
-      await this.pageService.page.type('input[name="password"]', password, {
-        delay: 50,
-      });
-      await sleep(1000);
-
-      for (;;) {
-        const didClickLogin = await this.pageService.tryClickLogin();
-        if (didClickLogin) break;
-        logger.warn(
-          "Login button not found. Maybe you can help me click it? And also report an issue on github with a screenshot of what you're seeing :)",
-        );
-        await this.pageService.takeScreenshot();
-        await sleep(6000);
-      }
-
-      await sleepFixed(10000);
-
-      // Sometimes login button gets stuck with a spinner
-      // https://github.com/mifi/SimpleInstaBot/issues/25
-      if (!(await this.pageService.isLoggedIn())) {
-        logger.log("Still not logged in, trying to reload loading page");
-        await this.pageService.page.reload();
-        await sleep(5000);
-      }
-
-      let warnedAboutLoginFail = false;
-      while (!(await this.pageService.isLoggedIn())) {
-        if (!warnedAboutLoginFail) {
-          logger.warn(
-            'WARNING: Login has not succeeded. This could be because of an incorrect username/password, or a "suspicious login attempt"-message. You need to manually complete the process, or if really logged in, click the Instagram logo in the top left to go to the Home page.',
-          );
-        }
-        warnedAboutLoginFail = true;
-        await this.pageService.takeScreenshot();
-        await sleep(5000);
-      }
-
-      // In case language gets reset after logging in
-      // https://github.com/mifi/SimpleInstaBot/issues/118
-      await this.languageService.setEnglishLang({ assumeLoggedIn: true });
-
-      // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
-      await this.pageService.tryPressButton(
-        await this.pageService.page.$(
-          `button::-p-text(${escapeXpathStr("Save Info")})`,
-        ),
-        "Login info dialog: Save Info",
-      );
-      // May sometimes be "Save info" too? https://github.com/mifi/instauto/pull/70
-      await this.pageService.tryPressButton(
-        await this.pageService.page.$(
-          `button::-p-text(${escapeXpathStr("Save info")})`,
-        ),
-        "Login info dialog: Save info",
-      );
-    }
+    await this.pageService.tryLogin();
+    // In case language gets reset after logging in
+    // https://github.com/mifi/SimpleInstaBot/issues/118
+    await this.languageService.setEnglishLang({ assumeLoggedIn: true });
+    await this.pageService.trySaveLoginInfo();
 
     await this.pageService.tryPressButton(
       await this.pageService.page.$(
