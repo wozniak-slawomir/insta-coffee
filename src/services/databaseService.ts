@@ -1,5 +1,6 @@
 import { join } from "@std/path/join";
-import Database from "better-sqlite3";
+// @ts-types="npm:@types/better-sqlite3"
+import sqlite3 from "better-sqlite3";
 import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
 import { logger } from "../utils.ts";
 import fs from "fs-extra";
@@ -9,7 +10,7 @@ import UserAgent from "user-agents";
 
 @injectable()
 export class DatabaseService {
-  db!: Database;
+  db!: sqlite3.Database;
   username!: string;
   dailyLikedPhotos: string[] = [];
 
@@ -25,8 +26,7 @@ export class DatabaseService {
     const dbPath = join(dbDir, "database.db");
     fs.ensureDirSync(dbDir);
 
-    this.db = new Database();
-    this.db.open(dbPath);
+    this.db = new sqlite3(dbPath);
 
     logger.log("Initializing database");
 
@@ -57,10 +57,9 @@ export class DatabaseService {
     logger.log(`Saving user agent ${userAgent} to database`);
     assert(userAgent);
 
-    return this.db.run<void>(
-      "INSERT INTO metadata (name, value) VALUES (?, ?)",
-      ["userAgent", userAgent],
-    );
+    return this.db.prepare<{ name: string; value: string }>(
+      "INSERT INTO metadata (name, value) VALUES (@name, @value)",
+    ).run({ name: "userAgent", value: userAgent });
   }
 
   getSavedUserAgent() {

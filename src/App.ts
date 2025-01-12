@@ -2,7 +2,7 @@ import { escapeXpathStr, logger, sleep, sleepFixed } from "./utils.ts";
 import { PageService } from "./services/pageService.ts";
 import { DAY_MS, HOUR_MS } from "./const.ts";
 import { CookieService } from "./services/cookieService.ts";
-import { DatabaseService } from "./services/db.ts";
+import { DatabaseService } from "./services/databaseService.ts";
 import { inject, injectable } from "inversify";
 import { TYPES } from "./symbols.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";

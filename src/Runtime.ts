@@ -3,7 +3,7 @@ import users from "../users.ts";
 import { OPTIONS_DEFAULTS } from "./const.ts";
 import { App } from "./App.ts";
 import { CookieService } from "./services/cookieService.ts";
-import { DatabaseService } from "./services/db.ts";
+import { DatabaseService } from "./services/databaseService.ts";
 import { sendMail } from "./services/mail.ts";
 import { TYPES } from "./symbols.ts";
 import { PageService } from "./services/pageService.ts";
