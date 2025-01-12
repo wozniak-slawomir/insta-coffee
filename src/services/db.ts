@@ -2,6 +2,7 @@ import { join } from "@std/path/join";
 import sqlite3 from "npm:sqlite3";
 import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
 import { logger } from "../utils.ts";
+// @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { injectable } from "inversify";
 import { assert } from "@std/assert";

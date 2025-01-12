@@ -4,6 +4,7 @@ import { logger } from "../utils.ts";
 import { ElementHandle, Page } from "puppeteer";
 import { INSTAGRAM_URL } from "../const.ts";
 import { assert, assertEquals, assertRejects } from "@std/assert";
+// @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 
 Deno.test(

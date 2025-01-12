@@ -1,4 +1,5 @@
 import { logger } from "../utils.ts";
+// @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { join } from "@std/path/join";
 import { inject, injectable } from "inversify";

@@ -2,6 +2,7 @@ import { ElementHandle, Page } from "puppeteer";
 import { escapeXpathStr, getUserPageUrl, logger, sleep } from "../utils.ts";
 import { join } from "@std/path/join";
 import { INSTAGRAM_URL } from "../const.ts";
+// @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { inject, injectable } from "inversify";
 import { Browser } from "./browser.ts";

@@ -10,6 +10,7 @@ import {
 import { CookieService } from "./cookieService.ts";
 import { logger } from "../utils.ts";
 import { Browser } from "puppeteer";
+// @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { join } from "@std/path/join";
 

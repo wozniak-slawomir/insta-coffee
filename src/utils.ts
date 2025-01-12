@@ -1,6 +1,7 @@
 import { Page } from "puppeteer";
 import { INSTAGRAM_URL } from "./const.ts";
 import { EnvSchema } from "./types.ts";
+// @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { join } from "@std/path/join";
 
