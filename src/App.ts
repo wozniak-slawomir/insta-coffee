@@ -71,20 +71,6 @@ export class App {
       )} images in the last 24 hours`,
     );
 
-    try {
-      // eslint-disable-next-line no-underscore-dangle
-      const detectedUsername = await this.pageService.page.evaluate(
-        () => window._sharedData.config.viewer.username,
-      );
-      if (detectedUsername) myUsername = detectedUsername;
-    } catch (err) {
-      logger.error("Failed to detect username", err);
-    }
-
-    if (!myUsername) {
-      throw new Error("Don't know what's my username");
-    }
-
     // --- END OF INITIALIZATION
   }
 }
