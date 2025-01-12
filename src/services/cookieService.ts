@@ -25,7 +25,7 @@ export class CookieService {
         this.username,
         "cookies.json",
       );
-      const cookies = JSON.parse(await fs.readFile(cookiesPath));
+      const cookies = JSON.parse(fs.readFileSync(cookiesPath));
       for (const cookie of cookies) {
         if (cookie.name !== "ig_lang") {
           await this.pageService.browser.setCookie(cookie);
@@ -65,6 +65,49 @@ export class CookieService {
       await fs.unlink(cookiesPath);
     } catch (err) {
       logger.error("No cookies to delete", err);
+    }
+  }
+
+  async saveLocalStorage() {
+    try {
+      const json = await this.pageService.page.evaluate(() => {
+        const json = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          // @ts-ignore
+          json[key] = localStorage.getItem(key as string);
+        }
+        return json;
+      });
+      const storagePath = join(
+        Deno.env.get("APP_BASE_PATH") as string,
+        "/data",
+        this.username,
+        "localStorage.json",
+      );
+      fs.outputFileSync(storagePath, JSON.stringify(json, null, 2));
+    } catch (err) {
+      logger.error("Failed to save local storage", err);
+    }
+  }
+
+  async restoreLocalStorage() {
+    try {
+      const storagePath = join(
+        Deno.env.get("APP_BASE_PATH") as string,
+        "/data",
+        this.username,
+        "localStorage.json",
+      );
+      const json = JSON.parse(fs.readFileSync(storagePath, "utf8"));
+      await this.pageService.page.evaluate((json) => {
+        localStorage.clear();
+        for (let key in json) {
+          localStorage.setItem(key, json[key]);
+        }
+      }, json);
+    } catch (err) {
+      logger.error("Failed to restore local storage", err);
     }
   }
 }

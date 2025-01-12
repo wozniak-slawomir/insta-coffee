@@ -36,6 +36,7 @@ export class App {
     });
 
     await this.cookieService.tryLoadCookies();
+    await this.cookieService.restoreLocalStorage();
     await this.languageService.setEnglishLang({ assumeLoggedIn: false }); // Goes to main page too
 
     if (!(await this.pageService.isLoggedIn())) {
@@ -125,6 +126,7 @@ export class App {
     );
 
     await this.cookieService.trySaveCookies();
+    await this.cookieService.saveLocalStorage();
 
     logger.log(
       `Have followed/unfollowed ${await this.db.getNumFollowedUsersThisTimeUnit(
