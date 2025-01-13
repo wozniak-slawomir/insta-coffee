@@ -194,18 +194,29 @@ export class PageService {
     name: string,
     sleepMs = 3000,
   ) {
+    if (!elementHandle) {
+      logger.warn(`Button not found: ${name}`);
+
+      return;
+    }
+    logger.log(`Pressing button: ${name}`);
+
     try {
-      if (!elementHandle) {
-        logger.warn(`Button not found: ${name}`);
-        return;
-      }
-      logger.log(`Pressing button: ${name}`);
       await this.cursor.click(elementHandle);
+      await sleep(sleepMs);
+
+      return;
+    } catch (err) {
+      logger.warn(err);
+      logger.warn(`Failed to ghost press button: ${name}`);
+    }
+    try {
+      await elementHandle?.click();
       await sleep(sleepMs);
     } catch (err) {
       logger.warn(err);
       await this.takeScreenshot();
-      logger.warn(`Failed to press button: ${name}`);
+      logger.warn(`Failed to click button: ${name}`);
     }
   }
 

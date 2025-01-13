@@ -12,6 +12,7 @@ import { GeneratorsService } from "./services/GeneratorsService.ts";
 import { UserService } from "./services/userService.ts";
 
 const myContainer = new Container();
+myContainer.bind<Database>(TYPES.Database).to(Database).inSingletonScope();
 myContainer
   .bind<CookieService>(TYPES.CookieService)
   .to(CookieService)
@@ -20,7 +21,6 @@ myContainer
   .bind<PageService>(TYPES.PageService)
   .to(PageService)
   .inSingletonScope();
-myContainer.bind<Database>(TYPES.Database).to(Database).inSingletonScope();
 myContainer.bind<Runtime>(TYPES.Runtime).to(Runtime).inSingletonScope();
 myContainer.bind<App>(TYPES.App).to(App).inTransientScope();
 myContainer

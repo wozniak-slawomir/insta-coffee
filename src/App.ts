@@ -1,4 +1,4 @@
-import { escapeXpathStr, logger, sleep, sleepFixed } from "./utils.ts";
+import { escapeXpathStr, logger } from "./utils.ts";
 import { PageService } from "./services/pageService.ts";
 import { DAY_MS, HOUR_MS } from "./const.ts";
 import { CookieService } from "./services/cookieService.ts";

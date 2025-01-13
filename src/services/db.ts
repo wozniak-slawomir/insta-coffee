@@ -44,7 +44,7 @@ export class Database {
             logger.error(err);
             reject(err);
           } else {
-            if (finishedCount === 3) {
+            if (finishedCount === 4) {
               resolve();
             }
           }
@@ -59,7 +59,7 @@ export class Database {
             logger.error(err);
             reject(err);
           } else {
-            if (finishedCount === 3) {
+            if (finishedCount === 4) {
               resolve();
             }
           }
@@ -74,7 +74,7 @@ export class Database {
             logger.error(err);
             reject(err);
           } else {
-            if (finishedCount === 3) {
+            if (finishedCount === 4) {
               resolve();
             }
           }
@@ -89,7 +89,7 @@ export class Database {
             logger.error(err);
             reject(err);
           } else {
-            if (finishedCount === 3) {
+            if (finishedCount === 4) {
               resolve();
             }
           }
@@ -140,6 +140,8 @@ export class Database {
 
   addLikedPhoto(photo: LikedPhoto) {
     logger.log(`Adding liked photo ${photo.href} to database`);
+    this.dailyLikedPhotos.push(photo.href);
+
     return new Promise<void>((resolve, reject) => {
       this.db.run(
         "INSERT INTO liked_photos (username, href, time) VALUES (?, ?, ?)",
