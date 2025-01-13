@@ -28,6 +28,7 @@ export interface InstagramBotOptions {
   excludeUsers: string[];
   usersToFollow: string[];
   emailToNotify: string;
+  skipPrivate?: boolean;
 }
 
 export interface ShouldFollowUserArgs {

@@ -622,10 +622,8 @@ export class PageService {
 
   async followUserRespectingRestrictions({
     username,
-    skipPrivate = false,
   }: {
     username: string;
-    skipPrivate?: boolean;
   }) {
     const {
       followUserMaxFollowers,
@@ -635,6 +633,7 @@ export class PageService {
       followUserRatioMax,
       followUserRatioMin,
       shouldFollowUser,
+      skipPrivate,
     } = this.optionsRepository.getOptions();
 
     if (await this.db.getPrevFollowedUser(username)) {
