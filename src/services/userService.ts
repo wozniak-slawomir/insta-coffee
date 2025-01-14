@@ -95,7 +95,7 @@ export class UserService {
         userId,
         getFollowers: true,
       })
-      .next();
+      .next(); // Temporary
     logger.log("User followers batch", followersBatch.value);
 
     for (const follower of followersBatch.value) {
@@ -152,7 +152,7 @@ export class UserService {
       throw new Error("Invalid arguments");
     }
 
-    this.pageService.gotoUrl(`${INSTAGRAM_URL}/${username}/`);
+    await this.pageService.gotoUrl(`${INSTAGRAM_URL}/${username}/`);
 
     const posts = await this.pageService.page.$$(
       `a[href^="/${username}/p/"]`,
