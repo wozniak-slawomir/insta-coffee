@@ -3,7 +3,7 @@ import { PageService } from "./pageService.ts";
 import { TYPES } from "../symbols.ts";
 import { logger } from "../utils.ts";
 import { INSTAGRAM_URL } from "../const.ts";
-import { SubProp } from "../types.ts";
+import { PageJson, SubProp } from "../types.ts";
 
 @injectable()
 export class GeneratorsService {
@@ -46,7 +46,7 @@ export class GeneratorsService {
         }`;
         // logger.log(url);
         await pageService.page.goto(url);
-        const json = await pageService.getPageJson();
+        const json: PageJson = await pageService.getPageJson();
 
         const subProp: SubProp = getResponseProp(json);
         const pageInfo = subProp.page_info;

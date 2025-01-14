@@ -134,6 +134,18 @@ export interface UnfollowedUser {
   no_action_taken: number;
 }
 
+export interface PageJson {
+  data: {
+    user: {
+      edge_followed_by: SubProp;
+    };
+  };
+  extensions: {
+    is_final: boolean;
+  };
+  status: string;
+}
+
 export interface SubProp {
   count: number;
   page_info: { has_next_page: boolean; end_cursor: string };
