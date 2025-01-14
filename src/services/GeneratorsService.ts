@@ -3,6 +3,7 @@ import { PageService } from "./pageService.ts";
 import { TYPES } from "../symbols.ts";
 import { logger } from "../utils.ts";
 import { INSTAGRAM_URL } from "../const.ts";
+import { SubProp } from "../types.ts";
 
 @injectable()
 export class GeneratorsService {
@@ -34,10 +35,8 @@ export class GeneratorsService {
         ...graphqlVariablesIn,
       };
 
-      const outUsers = [];
-
-      let hasNextPage = true;
-      let i = 0;
+      let hasNextPage: boolean = true;
+      let i: number = 0;
 
       while (hasNextPage) {
         const url = `${graphqlUrl}&variables=${
@@ -49,26 +48,24 @@ export class GeneratorsService {
         await pageService.page.goto(url);
         const json = await pageService.getPageJson();
 
-        const subProp = getResponseProp(json);
+        const subProp: SubProp = getResponseProp(json);
         const pageInfo = subProp.page_info;
         const { edges } = subProp;
 
-        const ret = [];
+        const ret: string[] = [];
         edges.forEach((e) => ret.push(e.node.username));
 
         graphqlVariables.after = pageInfo.end_cursor;
         hasNextPage = pageInfo.has_next_page;
         i += 1;
 
-        if (hasNextPage) {
+        if (hasNextPage as boolean) {
           logger.log(`Has more pages (current ${i})`);
           // await sleep(300);
         }
-
         yield ret;
       }
-
-      return outUsers;
+      return;
     };
   }
 

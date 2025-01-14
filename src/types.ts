@@ -133,3 +133,19 @@ export interface UnfollowedUser {
   time: number;
   no_action_taken: number;
 }
+
+export interface SubProp {
+  count: number;
+  page_info: { has_next_page: boolean; end_cursor: string };
+  edges: {
+    node: {
+      id: string;
+      username: string;
+      full_name: string;
+      profile_pic_url: string;
+      is_verified: boolean;
+      followed_by_viewer: boolean;
+      requested_by_viewer: boolean;
+    };
+  }[];
+}
