@@ -12,6 +12,7 @@ try {
   logger.log("Setting up cron");
   const rule = new schedule.RecurrenceRule();
   rule.hour = 8;
+  rule.minute = 0;
 
   const runtime = myContainer.get<Runtime>(TYPES.Runtime);
 
