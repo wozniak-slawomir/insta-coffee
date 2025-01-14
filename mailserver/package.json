@@ -1,0 +1,12 @@
+{
+  "name": "emailservice",
+  "type": "module",
+  "version": "1.0.0",
+  "main": "index.js",
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "nodemailer": "^6.9.16"
+  }
+}

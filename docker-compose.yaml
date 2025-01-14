@@ -3,6 +3,7 @@ services:
     build:
       context: ./
       dockerfile: ./Dockerfile
+    network_mode: host
     deploy:
       resources:
         limits:
@@ -12,3 +13,14 @@ services:
       - ./screenshots:/app/instagram-bot/screenshots
       - ./logs:/app/instagram-bot/logs
       - ./data:/app/instagram-bot/data
+  mailserver:
+    build:
+      context: ./mailserver
+      dockerfile: ./Dockerfile
+    network_mode: host
+    environment:
+      - MY_EMAIL=${MY_EMAIL}
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - SENDER_EMAIL=${SENDER_EMAIL}
+      - PORT=${MAILSERVER_PORT}

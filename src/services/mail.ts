@@ -1,14 +1,4 @@
-// @ts-types="npm:@types/nodemailer"
-import nodemailer from "nodemailer";
-
-const transporter = nodemailer.createTransport({
-  host: Deno.env.get("MAIL_HOST"),
-  port: 587,
-  auth: {
-    user: Deno.env.get("MY_EMAIL"),
-    pass: Deno.env.get("MAIL_PASSWORD"),
-  },
-});
+// Deno sucks at sending email - all sorts of protocol errors. For now, we will create a server in node.js to handle it for us
 
 export const sendMail = async ({
   receiver,
@@ -23,20 +13,17 @@ export const sendMail = async ({
   usersUnfollowed: string[];
   postsLiked: string[];
 }) => {
-  return await transporter.sendMail({
-    from: Deno.env.get("SENDER_EMAIL"), // sender address
-    to: receiver, // list of receivers
-    subject: `Dzienne statystyki bota dla użytkownika ${username} 📈📆`, // Subject line
-    html: `<p>Users followed (${usersFollowed.length}): ${
-      usersFollowed.join(
-        ", ",
-      )
-    }</p>
-    <p>Users unfollowed (${usersUnfollowed.length}): ${
-      usersUnfollowed.join(
-        ", ",
-      )
-    }</p>
-    <p>PostsLiked (${postsLiked.length}): ${postsLiked.join(", ")}</p>`, // html body
+  const url = `${Deno.env.get("MAILSERVER_HOST")}:${
+    Deno.env.get("MAILSERVER_PORT")
+  }`;
+  return await fetch(url, {
+    method: "POST",
+    body: JSON.stringify({
+      receiver,
+      usersFollowed,
+      usersUnfollowed,
+      postsLiked,
+      username,
+    }),
   });
 };
