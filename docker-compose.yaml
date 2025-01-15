@@ -1,5 +1,6 @@
 services:
   instagram-bot:
+    restart: unless-stopped
     build:
       context: ./
       dockerfile: ./Dockerfile
@@ -14,6 +15,7 @@ services:
       - ./logs:/app/instagram-bot/logs
       - ./data:/app/instagram-bot/data
   mailserver:
+    restart: always
     build:
       context: ./mailserver
       dockerfile: ./Dockerfile

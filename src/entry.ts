@@ -18,7 +18,9 @@ try {
 
   schedule.scheduleJob(rule, runtime.run);
 
-  runtime.run();
+  if (Deno.env.get("RUN_IMMEDIATELY") === "true") {
+    runtime.run();
+  }
 } catch (err) {
   console.error(err);
 }
