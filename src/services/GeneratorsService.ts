@@ -19,7 +19,7 @@ export class GeneratorsService {
       graphqlVariables: graphqlVariablesIn,
     }: {
       queryHash: string;
-      getResponseProp: (json: any) => any;
+      getResponseProp: (json: PageJson) => SubProp;
       graphqlVariables: {
         id?: string;
         after?: string;
@@ -35,8 +35,8 @@ export class GeneratorsService {
         ...graphqlVariablesIn,
       };
 
-      let hasNextPage: boolean = true;
-      let i: number = 0;
+      let hasNextPage = true;
+      let i = 0;
 
       while (hasNextPage) {
         const url = `${graphqlUrl}&variables=${
@@ -46,9 +46,9 @@ export class GeneratorsService {
         }`;
         // logger.log(url);
         await pageService.page.goto(url);
-        const json: PageJson = await pageService.getPageJson();
+        const json = await pageService.getPageJson();
 
-        const subProp: SubProp = getResponseProp(json);
+        const subProp = getResponseProp(json);
         const pageInfo = subProp.page_info;
         const { edges } = subProp;
 
@@ -59,7 +59,7 @@ export class GeneratorsService {
         hasNextPage = pageInfo.has_next_page;
         i += 1;
 
-        if (hasNextPage as boolean) {
+        if (hasNextPage) {
           logger.log(`Has more pages (current ${i})`);
           // await sleep(300);
         }
@@ -77,8 +77,15 @@ export class GeneratorsService {
     getFollowers?: boolean;
   }) {
     return this.graphqlQueryUsers()({
-      getResponseProp: (json) =>
-        json.data.user[getFollowers ? "edge_followed_by" : "edge_follow"],
+      getResponseProp: (json) => {
+        const subProp = getFollowers
+          ? json.data.user.edge_followed_by
+          : json.data.user.edge_follow;
+        if (!subProp) {
+          throw new Error("SubProp is undefined");
+        }
+        return subProp;
+      },
       graphqlVariables: { id: userId },
       queryHash: getFollowers
         ? "37479f2b8209594dde7facb0d904896a"

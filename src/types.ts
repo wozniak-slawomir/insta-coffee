@@ -137,7 +137,8 @@ export interface UnfollowedUser {
 export interface PageJson {
   data: {
     user: {
-      edge_followed_by: SubProp;
+      edge_followed_by?: SubProp;
+      edge_follow?: SubProp;
     };
   };
   extensions: {

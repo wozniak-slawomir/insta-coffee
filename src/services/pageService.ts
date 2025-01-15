@@ -13,7 +13,7 @@ import fs from "fs-extra";
 import { inject, injectable } from "inversify";
 import { Browser } from "./browser.ts";
 import { Browser as PuppetterBrowser } from "puppeteer";
-import { FollowedUser, UnfollowedUser } from "../types.ts";
+import { FollowedUser, PageJson, UnfollowedUser } from "../types.ts";
 import { TYPES } from "../symbols.ts";
 import { Database } from "./db.ts";
 import { ChecksService } from "./checksService.ts";
@@ -129,7 +129,7 @@ export class PageService {
     return await this.gotoUrl(`${INSTAGRAM_URL}/?hl=en`);
   }
 
-  async getPageJson() {
+  async getPageJson(): Promise<PageJson> {
     const pre = await this.page.$("pre");
     if (!pre) {
       logger.error("No pre element found");
