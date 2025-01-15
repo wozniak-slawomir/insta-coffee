@@ -8,22 +8,18 @@ import { Runtime } from "./Runtime.ts";
 
 validateEnv(Deno.env);
 
-try {
-  logger.log("Setting up cron");
-  const rule = new schedule.RecurrenceRule();
-  const dailyRun = 8;
-  rule.hour = dailyRun;
-  rule.minute = 0;
+logger.log("Setting up cron");
+const rule = new schedule.RecurrenceRule();
+const dailyRun = 8;
+rule.hour = dailyRun;
+rule.minute = 0;
 
-  const runtime = myContainer.get<Runtime>(TYPES.Runtime);
+const runtime = myContainer.get<Runtime>(TYPES.Runtime);
 
-  schedule.scheduleJob(rule, runtime.run);
+schedule.scheduleJob(rule, runtime.run);
 
-  logger.log(`Cron job scheduled. App will run every day at ${dailyRun}:00`);
+logger.log(`Cron job scheduled. App will run every day at ${dailyRun}:00`);
 
-  if (Deno.env.get("RUN_IMMEDIATELY") === "true") {
-    runtime.run();
-  }
-} catch (err) {
-  console.error(err);
+if (Deno.env.get("RUN_IMMEDIATELY") === "true") {
+  runtime.run();
 }
