@@ -2,19 +2,18 @@
   "version": "4",
   "specifiers": {
     "jsr:@eslint/core@~0.9.1": "0.9.1",
-    "jsr:@std/assert@*": "1.0.9",
     "jsr:@std/assert@^1.0.10": "1.0.10",
     "jsr:@std/assert@^1.0.9": "1.0.10",
     "jsr:@std/async@^1.0.9": "1.0.9",
     "jsr:@std/data-structures@^1.0.5": "1.0.5",
     "jsr:@std/dotenv@~0.225.3": "0.225.3",
-    "jsr:@std/fs@^1.0.7": "1.0.7",
+    "jsr:@std/fs@^1.0.8": "1.0.8",
     "jsr:@std/internal@^1.0.5": "1.0.5",
     "jsr:@std/path@^1.0.8": "1.0.8",
-    "jsr:@std/testing@^1.0.7": "1.0.7",
+    "jsr:@std/testing@^1.0.7": "1.0.8",
     "npm:@types/fs-extra@*": "11.0.4",
     "npm:@types/fs-extra@^11.0.4": "11.0.4",
-    "npm:@types/node-schedule@*": "2.1.7",
+    "npm:@types/lodash@^4.17.13": "4.17.14",
     "npm:@types/node-schedule@^2.1.7": "2.1.7",
     "npm:@types/node@*": "22.5.4",
     "npm:fs-extra@5": "5.0.0",
@@ -26,19 +25,13 @@
     "npm:reflect-metadata@~0.2.2": "0.2.2",
     "npm:sqlite3@*": "5.1.7",
     "npm:sqlite3@^5.1.7": "5.1.7",
-    "npm:user-agents@^1.1.392": "1.1.392"
+    "npm:user-agents@^1.1.392": "1.1.414"
   },
   "jsr": {
     "@eslint/core@0.9.1": {
       "integrity": "ee5209f4a5b5d2860de80506add81444f65d999bf65c3be339b4a5508c72df29",
       "dependencies": [
         "npm:json-schema"
-      ]
-    },
-    "@std/assert@1.0.9": {
-      "integrity": "a9f0c611a869cc791b26f523eec54c7e187aab7932c2c8e8bea0622d13680dcd",
-      "dependencies": [
-        "jsr:@std/internal"
       ]
     },
     "@std/assert@1.0.10": {
@@ -56,8 +49,8 @@
     "@std/dotenv@0.225.3": {
       "integrity": "a95e5b812c27b0854c52acbae215856d9cce9d4bbf774d938c51d212711e8d4a"
     },
-    "@std/fs@1.0.7": {
-      "integrity": "95ac7326e0e59089c979706e17bb28db03b5fb41c5a37c9c556788198b0662d6",
+    "@std/fs@1.0.8": {
+      "integrity": "161c721b6f9400b8100a851b6f4061431c538b204bb76c501d02c508995cffe0",
       "dependencies": [
         "jsr:@std/path"
       ]
@@ -68,8 +61,8 @@
     "@std/path@1.0.8": {
       "integrity": "548fa456bb6a04d3c1a1e7477986b6cffbce95102d0bb447c67c4ee70e0364be"
     },
-    "@std/testing@1.0.7": {
-      "integrity": "aa5f0507352449064b09eff70ac1b6da3f765ee66bcc20dad9e5e433776580d5",
+    "@std/testing@1.0.8": {
+      "integrity": "ceef535808fb7568e91b0f8263599bd29b1c5603ffb0377227f00a8ca9fe42a2",
       "dependencies": [
         "jsr:@std/assert@^1.0.10",
         "jsr:@std/async",
@@ -140,6 +133,9 @@
         "@types/node"
       ]
     },
+    "@types/lodash@4.17.14": {
+      "integrity": "sha512-jsxagdikDiDBeIRaPYtArcT8my4tN1og7MtMRquFT3XNA6axxyHDRUemqDz/taRDdOUn0GnGHRCuff4q48sW9A=="
+    },
     "@types/node-schedule@2.1.7": {
       "integrity": "sha512-G7Z3R9H7r3TowoH6D2pkzUHPhcJrDF4Jz1JOQ80AX0K2DWTHoN9VC94XzFAPNMdbW9TBzMZ3LjpFi7RYdbxtXA==",
       "dependencies": [
@@ -182,8 +178,8 @@
     "b4a@1.6.7": {
       "integrity": "sha512-OnAYlL5b7LEkALw87fUVafQw5rVR9RjwGd4KUwNQ6DrrNmaVaUCgLipfVlzrPQ4tWOR9P0IXGNOx50jYCCdSJg=="
     },
-    "bare-events@2.5.0": {
-      "integrity": "sha512-/E8dDe9dsbLyh2qrZ64PEPadOQ0F4gbl1sUJOrmph7xOiIxfY8vwab/4bFLh4Y88/Hk/ujKcrQKc+ps0mv873A=="
+    "bare-events@2.5.3": {
+      "integrity": "sha512-pCO3aoRJ0MBiRMu8B7vUga0qL3L7gO1+SW7ku6qlSsMLwuhaawnuvZDyzJY/kyC63Un0XAB0OPUcfF1eTO/V+Q=="
     },
     "bare-fs@2.3.5": {
       "integrity": "sha512-SlE9eTxifPDJrT6YgemQ1WGFleevzwY+XAP1Xqgl56HtcrisC2CHCZ2tq6dBpcH2TnNxwUEUGhweo+lrQtYuiw==",
@@ -891,8 +887,8 @@
     "urlpattern-polyfill@10.0.0": {
       "integrity": "sha512-H/A06tKD7sS1O1X2SshBVeA5FLycRpjqiBeqGKmBwBDBy28EnRjORxTNe269KSSr5un5qyWi1iL61wLxpd+ZOg=="
     },
-    "user-agents@1.1.392": {
-      "integrity": "sha512-GlAb7bA9eSiuAEJReN5+d5e9s6m5eOeCackr+UtD2j2tvNWKeL7TjVgVj+HKUMEofYeY3RCE5O13B6Q4LjtkWw==",
+    "user-agents@1.1.414": {
+      "integrity": "sha512-kRsWY0kAWAlnGFjvF7/HUJlgozxzgrAgi9bm0riCviFJ9Q8ijoHpdvbf8cznBBdh7Lvc+BaWGFVD2S9+5aQEaQ==",
       "dependencies": [
         "lodash.clonedeep"
       ]

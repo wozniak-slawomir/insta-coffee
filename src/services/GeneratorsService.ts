@@ -3,6 +3,7 @@ import { PageService } from "./pageService.ts";
 import { TYPES } from "../symbols.ts";
 import { logger } from "../utils.ts";
 import { INSTAGRAM_URL } from "../const.ts";
+import { PageJson, SubProp } from "../types.ts";
 
 @injectable()
 export class GeneratorsService {
@@ -18,7 +19,7 @@ export class GeneratorsService {
       graphqlVariables: graphqlVariablesIn,
     }: {
       queryHash: string;
-      getResponseProp: (json: any) => any;
+      getResponseProp: (json: PageJson) => SubProp;
       graphqlVariables: {
         id?: string;
         after?: string;
@@ -33,8 +34,6 @@ export class GeneratorsService {
         first: Deno.env.get("FOLLOWERS_BATCH_AMOUNT") ?? 20,
         ...graphqlVariablesIn,
       };
-
-      const outUsers = [];
 
       let hasNextPage = true;
       let i = 0;
@@ -53,7 +52,7 @@ export class GeneratorsService {
         const pageInfo = subProp.page_info;
         const { edges } = subProp;
 
-        const ret = [];
+        const ret: string[] = [];
         edges.forEach((e) => ret.push(e.node.username));
 
         graphqlVariables.after = pageInfo.end_cursor;
@@ -64,11 +63,9 @@ export class GeneratorsService {
           logger.log(`Has more pages (current ${i})`);
           // await sleep(300);
         }
-
         yield ret;
       }
-
-      return outUsers;
+      return;
     };
   }
 
@@ -80,8 +77,15 @@ export class GeneratorsService {
     getFollowers?: boolean;
   }) {
     return this.graphqlQueryUsers()({
-      getResponseProp: (json) =>
-        json.data.user[getFollowers ? "edge_followed_by" : "edge_follow"],
+      getResponseProp: (json) => {
+        const subProp = getFollowers
+          ? json.data.user.edge_followed_by
+          : json.data.user.edge_follow;
+        if (!subProp) {
+          throw new Error("SubProp is undefined");
+        }
+        return subProp;
+      },
       graphqlVariables: { id: userId },
       queryHash: getFollowers
         ? "37479f2b8209594dde7facb0d904896a"
