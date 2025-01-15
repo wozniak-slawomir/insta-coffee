@@ -186,41 +186,17 @@ export class UserService {
 
       if (!dialog) throw new Error("Dialog not found");
 
-      const potentialLikeButtons = await dialog.$$(
-        'div[role="button"]',
-      );
-      const childLikeButtons = await Promise.all(
-        potentialLikeButtons.map((el) => el.$('svg[aria-label="Like"]')),
-      );
-      const [likeButton] = potentialLikeButtons.filter((_el, index) => {
-        return !!childLikeButtons[index];
-      });
+      const clicked = await this.pageService.tryPressLikeButton(dialog);
 
-      if (!likeButton) {
-        logger.log("Like button not found, next photo");
-
-        await this.pageService.tryPressButton(
-          await this.pageService.page.$(
-            'svg[aria-label="Close"]',
-          ),
-          "close button",
-        );
-        continue;
-      }
-
-      if (!Deno.env.get("DRY_RUN")) {
-        await this.pageService.tryPressButton(likeButton, "like button");
-        const didButtonChangeState =
-          !!(await likeButton.$('svg[aria-label="Unlike"]'));
-        logger.log("Did button change state?", didButtonChangeState);
-        if (didButtonChangeState) {
-          this.db.addLikedPhoto({
-            username,
-            href: this.pageService.page.url(),
-            time: new Date().getTime(),
-          });
-        }
+      if (clicked) {
+        this.db.addLikedPhoto({
+          username,
+          href: this.pageService.page.url(),
+          time: new Date().getTime(),
+        });
         await sleep(3000);
+      } else {
+        logger.log("Like button not clicked, next photo");
       }
 
       await this.pageService.tryPressButton(

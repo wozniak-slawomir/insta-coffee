@@ -260,6 +260,79 @@ export class PageService {
     return undefined;
   }
 
+  async tryPressLikeButton(wrapper: ElementHandle | Page = this.page) {
+    const potentialLikeButtons = await wrapper.$$(
+      'div[role="button"]',
+    );
+    const childLikeButtons = await Promise.all(
+      potentialLikeButtons.map((el) => el.$('svg[aria-label="Like"]')),
+    );
+    const [likeButton] = potentialLikeButtons.filter((_el, index) => {
+      return !!childLikeButtons[index];
+    });
+
+    if (likeButton) {
+      logger.log("Like button found");
+      await this.tryPressButton(likeButton, "Like button");
+      const didButtonChangeState =
+        !!(await likeButton.$('svg[aria-label="Unlike"]'));
+      logger.warn("Did button change state?", didButtonChangeState);
+      return didButtonChangeState;
+    }
+    logger.log("Like button not found");
+    return false;
+  }
+
+  async clickStoryIfHas(
+    username: string,
+  ) {
+    if (username) {
+      await this.gotoUrl(`${INSTAGRAM_URL}/${username}`);
+    }
+
+    const potentialWrappers = await this.page.$$(
+      'div[role="button"]',
+    );
+    const potentialProfilePictures = await Promise.all(
+      potentialWrappers.map((el) => el.$('img[alt*="profile picture"]')),
+    );
+    const [profilePicture] = potentialWrappers.filter((_el, index) => {
+      return !!potentialProfilePictures[index];
+    });
+    const hasStory = await profilePicture?.$("canvas");
+
+    if (hasStory) {
+      logger.log("User has story, clicking");
+      await this.tryPressButton(profilePicture, "Story profile picture");
+      return true;
+    }
+    logger.log("User does not have story");
+    return false;
+  }
+
+  async pauseStory() {
+    const potentialPauseButtons = await this.page.$$(
+      'div[role="button"]',
+    );
+    const childPauseButtons = await Promise.all(
+      potentialPauseButtons.map((el) => el.$('svg[aria-label="Pause"]')),
+    );
+    const [likeButton] = potentialPauseButtons.filter((_el, index) => {
+      return !!childPauseButtons[index];
+    });
+
+    if (likeButton) {
+      logger.log("Pause button found");
+      await this.tryPressButton(likeButton, "Pause button");
+      const didButtonChangeState =
+        !!(await likeButton.$('svg[aria-label="Play"]'));
+      logger.warn("Did button change state?", didButtonChangeState);
+      return didButtonChangeState;
+    }
+    logger.log("Pause button not found");
+    return false;
+  }
+
   async findUnfollowConfirmButton() {
     let elementHandles = await this.page.$(
       `button::-p-text(${escapeXpathStr("Unfollow")})`,
