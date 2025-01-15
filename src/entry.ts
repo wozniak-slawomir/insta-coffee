@@ -11,12 +11,15 @@ validateEnv(Deno.env);
 try {
   logger.log("Setting up cron");
   const rule = new schedule.RecurrenceRule();
-  rule.hour = 8;
+  const dailyRun = 8;
+  rule.hour = dailyRun;
   rule.minute = 0;
 
   const runtime = myContainer.get<Runtime>(TYPES.Runtime);
 
   schedule.scheduleJob(rule, runtime.run);
+
+  logger.log(`Cron job scheduled. App will run every day at ${dailyRun}:00`);
 
   if (Deno.env.get("RUN_IMMEDIATELY") === "true") {
     runtime.run();
