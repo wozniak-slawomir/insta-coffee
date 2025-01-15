@@ -9,7 +9,7 @@ services:
       resources:
         limits:
           cpus: "1"
-          memory: 512M
+          memory: 1024M
     volumes:
       - ./screenshots:/app/instagram-bot/screenshots
       - ./logs:/app/instagram-bot/logs
