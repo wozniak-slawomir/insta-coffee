@@ -98,6 +98,55 @@ export class Database {
     });
   }
 
+  getPrevMidnight(): number {
+    return new Date(new Date().setHours(0, 0, 0, 0)).getTime();
+  }
+
+  getFollowedToday() {
+    return new Promise<FollowedUser[]>((resolve, reject) => {
+      this.db.all("SELECT * FROM followed WHERE time > ?", [
+        this.getPrevMidnight(),
+      ], (err, rows: FollowedUser[]) => {
+        if (err) {
+          logger.error("Error getting followed users today", err);
+          reject(err);
+        } else {
+          resolve(rows);
+        }
+      });
+    });
+  }
+
+  getUnfollowedToday() {
+    return new Promise<UnfollowedUser[]>((resolve, reject) => {
+      this.db.all("SELECT * FROM unfollowed WHERE time > ?", [
+        this.getPrevMidnight(),
+      ], (err, rows: UnfollowedUser[]) => {
+        if (err) {
+          logger.error("Error getting unfollowed users today", err);
+          reject(err);
+        } else {
+          resolve(rows);
+        }
+      });
+    });
+  }
+
+  getLikedToday() {
+    return new Promise<LikedPhoto[]>((resolve, reject) => {
+      this.db.all("SELECT * FROM liked_photos WHERE time > ?", [
+        this.getPrevMidnight(),
+      ], (err, rows: LikedPhoto[]) => {
+        if (err) {
+          logger.error("Error getting liked photos today", err);
+          reject(err);
+        } else {
+          resolve(rows);
+        }
+      });
+    });
+  }
+
   saveUserAgent(userAgent: string) {
     logger.log(`Saving user agent ${userAgent} to database`);
     assert(userAgent);

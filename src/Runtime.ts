@@ -72,13 +72,18 @@ export class Runtime {
       logger.log("Done running for: ", options.username);
 
       try {
+        const followedToday = await this.db.getFollowedToday();
+        const unfollowedToday = await this.db.getUnfollowedToday();
+        const likedToday = await this.db.getLikedToday();
+
         await sendMail({
           username: options.username,
           receiver: options.emailToNotify,
-          usersFollowed: this.pageService.dailyFollowedUsers,
-          usersUnfollowed: this.pageService.dailyUnfollowedUsers,
-          postsLiked: this.db.dailyLikedPhotos,
+          usersFollowed: followedToday.map((user) => user.username),
+          usersUnfollowed: unfollowedToday.map((user) => user.username),
+          postsLiked: likedToday.map((post) => post.href),
         });
+        logger.log("Daily summary sent to: ", options.emailToNotify);
       } catch (error) {
         logger.error("Error sending mail", error);
       }
