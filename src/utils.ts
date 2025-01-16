@@ -138,3 +138,7 @@ export const botTests = async (page: Page) => {
   await sannySoftCheck(page);
   await fingerprintBotCheck(page);
 };
+
+export const getPrevMidnight = () => {
+  return new Date(new Date().setHours(0, 0, 0, 0)).getTime();
+};

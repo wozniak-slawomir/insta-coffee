@@ -1,7 +1,7 @@
 import { join } from "@std/path/join";
 import sqlite3 from "npm:sqlite3";
 import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
-import { logger } from "../utils.ts";
+import { getPrevMidnight, logger } from "../utils.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { injectable } from "inversify";
@@ -95,6 +95,51 @@ export class Database {
           }
         },
       );
+    });
+  }
+
+  getFollowedToday() {
+    return new Promise<FollowedUser[]>((resolve, reject) => {
+      this.db.all("SELECT * FROM followed WHERE time > ?", [
+        getPrevMidnight(),
+      ], (err, rows: FollowedUser[]) => {
+        if (err) {
+          logger.error("Error getting followed users today", err);
+          reject(err);
+        } else {
+          resolve(rows);
+        }
+      });
+    });
+  }
+
+  getUnfollowedToday() {
+    return new Promise<UnfollowedUser[]>((resolve, reject) => {
+      this.db.all("SELECT * FROM unfollowed WHERE time > ?", [
+        getPrevMidnight(),
+      ], (err, rows: UnfollowedUser[]) => {
+        if (err) {
+          logger.error("Error getting unfollowed users today", err);
+          reject(err);
+        } else {
+          resolve(rows);
+        }
+      });
+    });
+  }
+
+  getLikedToday() {
+    return new Promise<LikedPhoto[]>((resolve, reject) => {
+      this.db.all("SELECT * FROM liked_photos WHERE time > ?", [
+        getPrevMidnight(),
+      ], (err, rows: LikedPhoto[]) => {
+        if (err) {
+          logger.error("Error getting liked photos today", err);
+          reject(err);
+        } else {
+          resolve(rows);
+        }
+      });
     });
   }
 
