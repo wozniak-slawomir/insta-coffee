@@ -1,7 +1,7 @@
 import { join } from "@std/path/join";
 import sqlite3 from "npm:sqlite3";
 import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
-import { logger } from "../utils.ts";
+import { getPrevMidnight, logger } from "../utils.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { injectable } from "inversify";
@@ -98,14 +98,10 @@ export class Database {
     });
   }
 
-  getPrevMidnight(): number {
-    return new Date(new Date().setHours(0, 0, 0, 0)).getTime();
-  }
-
   getFollowedToday() {
     return new Promise<FollowedUser[]>((resolve, reject) => {
       this.db.all("SELECT * FROM followed WHERE time > ?", [
-        this.getPrevMidnight(),
+        getPrevMidnight(),
       ], (err, rows: FollowedUser[]) => {
         if (err) {
           logger.error("Error getting followed users today", err);
@@ -120,7 +116,7 @@ export class Database {
   getUnfollowedToday() {
     return new Promise<UnfollowedUser[]>((resolve, reject) => {
       this.db.all("SELECT * FROM unfollowed WHERE time > ?", [
-        this.getPrevMidnight(),
+        getPrevMidnight(),
       ], (err, rows: UnfollowedUser[]) => {
         if (err) {
           logger.error("Error getting unfollowed users today", err);
@@ -135,7 +131,7 @@ export class Database {
   getLikedToday() {
     return new Promise<LikedPhoto[]>((resolve, reject) => {
       this.db.all("SELECT * FROM liked_photos WHERE time > ?", [
-        this.getPrevMidnight(),
+        getPrevMidnight(),
       ], (err, rows: LikedPhoto[]) => {
         if (err) {
           logger.error("Error getting liked photos today", err);
