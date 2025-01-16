@@ -16,9 +16,12 @@ rule.minute = 0;
 
 const runtime = myContainer.get<Runtime>(TYPES.Runtime);
 
-schedule.scheduleJob(rule, runtime.run);
+schedule.scheduleJob(rule, async () => {
+  await runtime.run();
+});
 
-logger.log(`Cron job scheduled. App will run every day at ${dailyRun}:00`);
+// TODO: Fix docker's timezone change
+logger.log(`Cron job scheduled. App will run every day at ${dailyRun - 1}:00`);
 
 if (Deno.env.get("RUN_IMMEDIATELY") === "true") {
   runtime.run();
