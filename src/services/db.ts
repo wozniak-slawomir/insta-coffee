@@ -143,6 +143,21 @@ export class Database {
     });
   }
 
+  getLikedCountToday() {
+    return new Promise<number>((resolve, reject) => {
+      this.db.all("SELECT COUNT(*) FROM liked_photos WHERE time > ?", [
+        getPrevMidnight(),
+      ], (err, rows: [{ "COUNT(*)": number }]) => {
+        if (err) {
+          logger.error("Error getting liked photos today", err);
+          reject(err);
+        } else {
+          resolve(rows[0]["COUNT(*)"]);
+        }
+      });
+    });
+  }
+
   saveUserAgent(userAgent: string) {
     logger.log(`Saving user agent ${userAgent} to database`);
     assert(userAgent);

@@ -189,7 +189,7 @@ export class UserService {
       const clicked = await this.pageService.tryPressLikeButton(dialog);
 
       if (clicked) {
-        this.db.addLikedPhoto({
+        await this.db.addLikedPhoto({
           username,
           href: this.pageService.page.url(),
           time: new Date().getTime(),
@@ -205,6 +205,17 @@ export class UserService {
         ),
         "close button",
       );
+
+      const { maxLikesPerDay } = this.optionsRepository.getOptions();
+      const likeAmount = await this.db.getLikedCountToday();
+      const exceededLikeLimit = likeAmount >= maxLikesPerDay;
+
+      console.log({ likeAmount, exceededLikeLimit });
+
+      if (exceededLikeLimit) {
+        logger.log("Have reached daily like limit, skipping liking images");
+        return;
+      }
     }
 
     logger.log("Done liking images");
