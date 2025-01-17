@@ -70,6 +70,7 @@ export class UserService {
     },
   ) {
     const enableFollow = maxFollowsPerUser > 0;
+    const { maxFollowsPerDay } = this.optionsRepository.getOptions();
 
     if (enableFollow) {
       logger.log(
@@ -90,46 +91,52 @@ export class UserService {
       username,
     );
 
-    const followersBatch = await this.generatorsService
+    const generator = await this.generatorsService
       .getFollowersOrFollowingGenerator({
         userId,
         getFollowers: true,
-      })
-      .next(); // Temporary
-    logger.log("User followers batch", followersBatch.value);
+      });
 
-    for (const follower of followersBatch.value) {
-      await this.checksService.throttle();
+    for await (const followers of generator) {
+      for (const follower of followers) {
+        await this.checksService.throttle();
 
-      try {
-        if (enableFollow && numFollowedForThisUser >= maxFollowsPerUser) {
-          logger.log("Have reached followed limit for this user, stopping");
+        try {
+          if (enableFollow && numFollowedForThisUser >= maxFollowsPerUser) {
+            logger.log("Have reached followed limit for this user, stopping");
+            return;
+          }
+
+          let didActuallyFollow = false;
+          if (enableFollow) {
+            didActuallyFollow = await this.pageService
+              .followUserRespectingRestrictions({
+                username: follower,
+              });
+          }
+          if (didActuallyFollow) numFollowedForThisUser += 1;
+
+          const didFailToFollow = enableFollow && !didActuallyFollow;
+
+          if (enableLikeImages && !didFailToFollow) {
+            // Note: throws error if user isPrivate
+            await this.likeUserImages({
+              username: follower,
+              likeImagesMin,
+              likeImagesMax,
+            });
+          }
+        } catch (err) {
+          logger.error(`Failed to process follower ${follower}`, err);
+          await this.pageService.takeScreenshot();
+          await sleep(20000);
+        }
+
+        const allFollowedNum = await this.db.getFollowedCountToday();
+        if (allFollowedNum >= maxFollowsPerDay) {
+          logger.log("Have reached daily follow limit, stopping");
           return;
         }
-
-        let didActuallyFollow = false;
-        if (enableFollow) {
-          didActuallyFollow = await this.pageService
-            .followUserRespectingRestrictions({
-              username: follower,
-            });
-        }
-        if (didActuallyFollow) numFollowedForThisUser += 1;
-
-        const didFailToFollow = enableFollow && !didActuallyFollow;
-
-        if (enableLikeImages && !didFailToFollow) {
-          // Note: throws error if user isPrivate
-          await this.likeUserImages({
-            username: follower,
-            likeImagesMin,
-            likeImagesMax,
-          });
-        }
-      } catch (err) {
-        logger.error(`Failed to process follower ${follower}`, err);
-        await this.pageService.takeScreenshot();
-        await sleep(20000);
       }
     }
   }
@@ -236,6 +243,7 @@ export class UserService {
     likeImagesMin?: number;
     likeImagesMax?: number;
   }) {
+    const { maxFollowsPerDay } = this.optionsRepository.getOptions();
     // If maxFollowsTotal turns out to be lower than the user list size, slice off the user list
     const usersToFollowFollowersOfSliced = shuffleArray(
       usersToFollowFollowersOf,
@@ -263,7 +271,11 @@ export class UserService {
           likeImagesMax,
         });
 
-        await this.checksService.throttle();
+        const allFollowedNum = await this.db.getFollowedCountToday();
+        if (allFollowedNum >= maxFollowsPerDay) {
+          logger.log("Have reached daily follow limit, stopping");
+          return;
+        }
       } catch (err) {
         logger.error(
           "Failed to process user followers, continuing",

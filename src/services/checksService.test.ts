@@ -47,29 +47,6 @@ Deno.test(
   },
 );
 
-Deno.test(
-  "checkReachedLikedUserDayLimit logs if daily like limit reached",
-  async () => {
-    const mockDb = { getNumLikesThisTimeUnit: () => 12 };
-    const mockOptions = { getOptions: () => ({ maxLikesPerDay: 10 }) };
-    const loggerSpy = spy(logger, "log");
-
-    const checksService = new ChecksService();
-    // @ts-expect-error
-    checksService.db = mockDb;
-    // @ts-expect-error
-    checksService.optionsRepository = mockOptions;
-
-    await checksService.checkReachedLikedUserDayLimit();
-    assertSpyCall(loggerSpy, 0, {
-      args: ["Have reached daily like rate limit."],
-    });
-    assertSpyCalls(loggerSpy, 1);
-
-    loggerSpy.restore();
-  },
-);
-
 Deno.test("throttle checks all limits", async () => {
   const mockDb = {
     getNumFollowedUsersThisTimeUnit: () => 0,

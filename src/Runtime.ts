@@ -69,7 +69,7 @@ export class Runtime {
 
       await sleep(60 * 1000);
 
-      logger.log("Done running for: ", options.username);
+      logger.log("Done running for:", options.username);
 
       try {
         const followedToday = await this.db.getFollowedToday();
@@ -83,7 +83,7 @@ export class Runtime {
           usersUnfollowed: unfollowedToday.map((user) => user.username),
           postsLiked: likedToday.map((post) => post.href),
         });
-        logger.log("Daily summary sent to: ", options.emailToNotify);
+        logger.log("Daily summary sent to:", options.emailToNotify);
       } catch (error) {
         logger.error("Error sending mail", error);
       }

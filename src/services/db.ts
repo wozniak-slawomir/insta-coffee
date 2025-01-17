@@ -113,6 +113,21 @@ export class Database {
     });
   }
 
+  getFollowedCountToday() {
+    return new Promise<number>((resolve, reject) => {
+      this.db.all("SELECT COUNT(*) FROM followed WHERE time > ?", [
+        getPrevMidnight(),
+      ], (err, rows: [{ "COUNT(*)": number }]) => {
+        if (err) {
+          logger.error("Error getting followed users today", err);
+          reject(err);
+        } else {
+          resolve(rows[0]["COUNT(*)"]);
+        }
+      });
+    });
+  }
+
   getUnfollowedToday() {
     return new Promise<UnfollowedUser[]>((resolve, reject) => {
       this.db.all("SELECT * FROM unfollowed WHERE time > ?", [

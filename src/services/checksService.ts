@@ -34,15 +34,6 @@ export class ChecksService {
     }
   }
 
-  async checkReachedLikedUserDayLimit() {
-    const { maxLikesPerDay } = this.optionsRepository.getOptions();
-
-    if ((await this.db.getNumLikesThisTimeUnit(DAY_MS)) >= maxLikesPerDay) {
-      logger.log("Have reached daily like rate limit.");
-      // await sleep(10 * 60 * 1000);
-    }
-  }
-
   async haveRecentlyFollowedUser(username: string) {
     const { dontUnfollowUntilTimeElapsed = 3 * 24 * 60 * 60 * 1000 } = this
       .optionsRepository.getOptions();
@@ -57,6 +48,5 @@ export class ChecksService {
   async throttle() {
     await this.checkReachedFollowedUserDayLimit();
     await this.checkReachedFollowedUserHourLimit();
-    await this.checkReachedLikedUserDayLimit();
   }
 }
