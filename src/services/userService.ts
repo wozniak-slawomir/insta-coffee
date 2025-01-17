@@ -185,6 +185,15 @@ export class UserService {
     const images = imagesShuffled.slice(0, numImagesToLike);
 
     for (const image of images) {
+      const { maxLikesPerDay } = this.optionsRepository.getOptions();
+      const likeAmount = await this.db.getLikedCountToday();
+      const exceededLikeLimit = likeAmount >= maxLikesPerDay;
+
+      if (exceededLikeLimit) {
+        logger.log("Have reached daily like limit, skipping liking images");
+        return;
+      }
+
       await this.pageService.tryPressButton(image, "post");
 
       await sleep(3000);
@@ -212,17 +221,6 @@ export class UserService {
         ),
         "close button",
       );
-
-      const { maxLikesPerDay } = this.optionsRepository.getOptions();
-      const likeAmount = await this.db.getLikedCountToday();
-      const exceededLikeLimit = likeAmount >= maxLikesPerDay;
-
-      console.log({ likeAmount, exceededLikeLimit });
-
-      if (exceededLikeLimit) {
-        logger.log("Have reached daily like limit, skipping liking images");
-        return;
-      }
     }
 
     logger.log("Done liking images");
@@ -264,18 +262,18 @@ export class UserService {
 
     for (const username of usersToFollowFollowersOfSliced) {
       try {
+        const allFollowedNum = await this.db.getFollowedCountToday();
+        if (allFollowedNum >= maxFollowsPerDay) {
+          logger.log("Have reached daily follow limit, stopping");
+          return;
+        }
+
         await this.processUserFollowers(username, {
           maxFollowsPerUser,
           enableLikeImages,
           likeImagesMin,
           likeImagesMax,
         });
-
-        const allFollowedNum = await this.db.getFollowedCountToday();
-        if (allFollowedNum >= maxFollowsPerDay) {
-          logger.log("Have reached daily follow limit, stopping");
-          return;
-        }
       } catch (err) {
         logger.error(
           "Failed to process user followers, continuing",
