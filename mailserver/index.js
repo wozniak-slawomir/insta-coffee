@@ -1,5 +1,9 @@
 import nodemailer from "nodemailer";
 import http from "http";
+import Handlebars from "handlebars";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 
 // Deno sucks at sending email - all sorts of protocol errors. For now, we will create a server in node.js to handle it for us
 const transporter = nodemailer.createTransport({
@@ -11,6 +15,15 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+// Load and compile the Handlebars template
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const templatePath = path.resolve(__dirname, "emailTemplate.hbs");
+const templateSource = fs.readFileSync(templatePath, "utf8");
+const template = Handlebars.compile(templateSource);
+
+const imagesPath = path.join(__dirname, "assets");
+
 const sendMail = async ({
   receiver,
   usersFollowed,
@@ -19,6 +32,14 @@ const sendMail = async ({
   username,
   stats,
 }) => {
+  // Render the email template with the provided data
+  const html = template({
+    usersFollowed,
+    usersUnfollowed,
+    postsLiked,
+    username,
+  });
+
   const [stats90days, stats30days, stats7days, statsToday] = stats;
   const diff90days = statsToday.followers - stats90days.followers;
   const diff30days = statsToday.followers - stats30days.followers;
@@ -32,22 +53,18 @@ const sendMail = async ({
   return await transporter.sendMail({
     from: process.env.SENDER_EMAIL, // sender address
     to: receiver, // list of receivers
-    cc: "contact@slawomir-wozniak.pl",
+    // cc: "contact@slawomir-wozniak.pl",
     subject: `Dzienne statystyki bota dla użytkownika ${username} 📈📆`, // Subject line
-    html: `<p>Użytkownicy zaobserwowani (${usersFollowed.length}): ${
-      usersFollowed.join(
-        ", ",
-      )
-    }</p>
-    <p>Użytkownicy odobserwowani (${usersUnfollowed.length}): ${
-      usersUnfollowed.join(
-        ", ",
-      )
-    }</p>
-    <p>Posty polajkowane (${postsLiked.length}): ${postsLiked.join(", ")}</p>
-    <p>Przyrost obserwujących 90 dni: ${percentage90days}% (${diff90days})</p>
-    <p>Przyrost obserwujących 30 dni: ${percentage30days}% (${diff30days})</p>
-    <p>Przyrost obserwujących 7 dni: ${percentage7days}% (${diff7days})</p>`, // html body
+    attachments: [{
+      filename: "logo.png",
+      path: path.join(imagesPath, "logo.png"),
+      cid: "logo",
+    }, {
+      filename: "nie-jestes-immortal.png",
+      path: path.join(imagesPath, "nie-jestes-immortal.png"),
+      cid: "nie-jestes-immortal",
+    }],
+    html, // html body
   });
 };
 
@@ -95,6 +112,7 @@ const server = http.createServer((req, res) => {
   }
 });
 
-server.listen(process.env.PORT, "localhost", () => {
-  console.log(`Mail server running at http://localhost:${process.env.PORT}/`);
+const PORT = process.env.MAILSERVER_PORT || 4000;
+server.listen(PORT, "localhost", () => {
+  console.log(`Mail server running at http://localhost:${PORT}/`);
 });
