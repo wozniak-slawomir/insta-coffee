@@ -13,6 +13,7 @@ import {
   getBackXDays,
   getPrevMidnight,
   logger,
+  shuffleArray,
   sleep,
 } from "./utils.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
@@ -34,7 +35,9 @@ export class Runtime {
   private userService: UserService;
 
   async run() {
-    for (let i = 0; i < users.length; i++) {
+    const shuffledUsers = shuffleArray(users);
+
+    for (let i = 0; i < shuffledUsers.length; i++) {
       await this.db.initNewDb(users[i].username);
       await this.pageService.initPageService(users[i].username);
       await botTests(this.pageService.page);
@@ -68,12 +71,12 @@ export class Runtime {
       // List of usernames that we should follow the followers of, can be celebrities etc.
 
       // Now go through each of these and follow a certain amount of their followers
-      // await this.userService.processUsersFollowers({
-      //   usersToFollowFollowersOf: options.usersToFollow,
-      //   maxFollowsTotal: options.maxFollowsPerDay,
-      //   enableLikeImages: true,
-      //   likeImagesMax: 3,
-      // });
+      await this.userService.processUsersFollowers({
+        usersToFollowFollowersOf: options.usersToFollow,
+        maxFollowsTotal: options.maxFollowsPerDay,
+        enableLikeImages: true,
+        likeImagesMax: 3,
+      });
 
       await sleep(60 * 1000);
 
