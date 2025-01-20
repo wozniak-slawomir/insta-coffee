@@ -162,3 +162,8 @@ export interface SubProp {
     };
   }[];
 }
+
+export interface Stats {
+  followers: number;
+  date: number;
+}

@@ -142,3 +142,7 @@ export const botTests = async (page: Page) => {
 export const getPrevMidnight = () => {
   return new Date(new Date().setHours(0, 0, 0, 0)).getTime();
 };
+
+export const getBackXDays = (days: number) => {
+  return getPrevMidnight() - days * 24 * 60 * 60 * 1000; // days * hours * minutes * seconds * milliseconds
+};

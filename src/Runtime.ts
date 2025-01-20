@@ -8,7 +8,13 @@ import { sendMail } from "./services/mail.ts";
 import { TYPES } from "./symbols.ts";
 import { PageService } from "./services/pageService.ts";
 import { InstagramBotOptions } from "./types.ts";
-import { botTests, logger, sleep } from "./utils.ts";
+import {
+  botTests,
+  getBackXDays,
+  getPrevMidnight,
+  logger,
+  sleep,
+} from "./utils.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
 import { UserService } from "./services/userService.ts";
 
@@ -62,12 +68,12 @@ export class Runtime {
       // List of usernames that we should follow the followers of, can be celebrities etc.
 
       // Now go through each of these and follow a certain amount of their followers
-      await this.userService.processUsersFollowers({
-        usersToFollowFollowersOf: options.usersToFollow,
-        maxFollowsTotal: options.maxFollowsPerDay,
-        enableLikeImages: true,
-        likeImagesMax: 3,
-      });
+      // await this.userService.processUsersFollowers({
+      //   usersToFollowFollowersOf: options.usersToFollow,
+      //   maxFollowsTotal: options.maxFollowsPerDay,
+      //   enableLikeImages: true,
+      //   likeImagesMax: 3,
+      // });
 
       await sleep(60 * 1000);
 
@@ -77,6 +83,12 @@ export class Runtime {
         const followedToday = await this.db.getFollowedToday();
         const unfollowedToday = await this.db.getUnfollowedToday();
         const likedToday = await this.db.getLikedToday();
+        const stats = await Promise.all([
+          this.db.getOldestStats(getBackXDays(90)),
+          this.db.getOldestStats(getBackXDays(30)),
+          this.db.getOldestStats(getBackXDays(7)),
+          this.db.getOldestStats(getPrevMidnight()),
+        ]);
 
         await sendMail({
           username: options.username,
@@ -84,6 +96,7 @@ export class Runtime {
           usersFollowed: followedToday.map((user) => user.username),
           usersUnfollowed: unfollowedToday.map((user) => user.username),
           postsLiked: likedToday.map((post) => post.href),
+          stats,
         });
         logger.log("Daily summary sent to:", options.emailToNotify);
       } catch (error) {

@@ -17,7 +17,18 @@ const sendMail = async ({
   usersUnfollowed,
   postsLiked,
   username,
+  stats,
 }) => {
+  const [stats90days, stats30days, stats7days, statsToday] = stats;
+  const diff90days = statsToday.followers - stats90days.followers;
+  const diff30days = statsToday.followers - stats30days.followers;
+  const diff7days = statsToday.followers - stats7days.followers;
+  const percentage90days = (diff90days / stats90days.followers).toFixed(2) *
+    100;
+  const percentage30days = (diff30days / stats30days.followers).toFixed(2) *
+    100;
+  const percentage7days = (diff7days / stats7days.followers).toFixed(2) * 100;
+
   return await transporter.sendMail({
     from: process.env.SENDER_EMAIL, // sender address
     to: receiver, // list of receivers
@@ -33,7 +44,10 @@ const sendMail = async ({
         ", ",
       )
     }</p>
-    <p>Posty polajkowane (${postsLiked.length}): ${postsLiked.join(", ")}</p>`, // html body
+    <p>Posty polajkowane (${postsLiked.length}): ${postsLiked.join(", ")}</p>
+    <p>Przyrost obserwujących 90 dni: ${percentage90days}% (${diff90days})</p>
+    <p>Przyrost obserwujących 30 dni: ${percentage30days}% (${diff30days})</p>
+    <p>Przyrost obserwujących 7 dni: ${percentage7days}% (${diff7days})</p>`, // html body
   });
 };
 
@@ -55,6 +69,7 @@ const server = http.createServer((req, res) => {
         usersUnfollowed,
         postsLiked,
         username,
+        stats,
       } = JSON.parse(body);
 
       try {
@@ -64,6 +79,7 @@ const server = http.createServer((req, res) => {
           usersUnfollowed,
           postsLiked,
           username,
+          stats,
         });
         res.writeHead(200);
         res.end("Email sent successfully");

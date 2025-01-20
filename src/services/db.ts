@@ -1,6 +1,6 @@
 import { join } from "@std/path/join";
 import sqlite3 from "npm:sqlite3";
-import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
+import { FollowedUser, LikedPhoto, Stats, UnfollowedUser } from "../types.ts";
 import { getPrevMidnight, logger } from "../utils.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
@@ -96,6 +96,24 @@ export class Database {
         },
       );
     });
+  }
+
+  getOldestStats(upTo: number) {
+    return new Promise<Stats>(
+      (resolve, reject) => {
+        this.db.get(
+          "SELECT followers, date FROM stats WHERE date > ? ORDER BY date ASC LIMIT 1",
+          [upTo],
+          (err, row: Stats) => {
+            if (err) {
+              reject(err);
+            } else {
+              resolve(row);
+            }
+          },
+        );
+      },
+    );
   }
 
   getFollowedToday() {
