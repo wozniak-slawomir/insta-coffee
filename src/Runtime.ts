@@ -106,6 +106,7 @@ export class Runtime {
         logger.error("Error sending mail", error);
       }
       await this.pageService.browser.close();
+      await sleep(60 * 1000 * 5);
     }
   }
 }
