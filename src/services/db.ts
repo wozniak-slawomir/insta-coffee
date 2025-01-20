@@ -58,6 +58,11 @@ export class Database {
           query:
             "CREATE TABLE IF NOT EXISTS metadata (name TEXT PRIMARY KEY, value TEXT)",
         },
+        {
+          table: "stats",
+          query:
+            "CREATE TABLE IF NOT EXISTS stats (date INTEGER PRIMARY KEY, followers INTEGER)",
+        },
       ];
 
       queries.forEach((q) => {
@@ -74,6 +79,22 @@ export class Database {
           }
         });
       });
+    });
+  }
+
+  saveStats(followers: number) {
+    return new Promise<void>((resolve, reject) => {
+      this.db.run(
+        "INSERT INTO stats (date, followers) VALUES (?, ?)",
+        [new Date().getTime(), followers],
+        (err) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve();
+          }
+        },
+      );
     });
   }
 

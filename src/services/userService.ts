@@ -29,7 +29,7 @@ export class UserService {
     userId: string;
     getFollowers: boolean;
   }) {
-    let users = [];
+    let users: string[] = [];
     for await (
       const usersBatch of this.generatorsService
         .getFollowersOrFollowingGenerator(
@@ -139,6 +139,37 @@ export class UserService {
         }
       }
     }
+  }
+
+  async saveStats() {
+    const { username } = this.optionsRepository.getOptions();
+    const isOnUserPage = this.pageService.page.url().includes(
+      `${INSTAGRAM_URL}/${username}`,
+    );
+    if (!isOnUserPage) {
+      await this.pageService.gotoUrl(`${INSTAGRAM_URL}/${username}/`);
+    }
+
+    const followersValue = await this.pageService.page.$eval(
+      `a[href="/${username}/followers/"]`,
+      (el) => el.innerText,
+    );
+
+    if (!followersValue) {
+      logger.error("Followers value not found");
+      return;
+    }
+
+    const followers = parseInt(followersValue, 10);
+
+    if (isNaN(followers)) {
+      logger.error("Failed to parse followers value");
+      return;
+    }
+
+    logger.log(`Saving stats: ${followers} followers`);
+    await this.db.saveStats(followers);
+    await sleep(3000);
   }
 
   async likeUserImages({

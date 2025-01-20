@@ -50,19 +50,21 @@ export class Runtime {
       // Unfollow previously auto-followed users (regardless of whether or not they are following us back)
       // after a certain amount of days (2 weeks)
       // Leave room to do following after this too (unfollow 2/3 of maxFollowsPerDay)
-      const unfollowedCount = await this.userService.unfollowOldFollowed({
-        ageInDays: 14,
-        limit: options.maxFollowsPerDay * (2 / 3),
-      });
 
-      if (unfollowedCount > 0) await sleep(10 * 60 * 1000);
+      // TODO: Not yet implemented
+      // const unfollowedCount = await this.userService.unfollowOldFollowed({
+      //   ageInDays: 14,
+      //   limit: options.maxFollowsPerDay * (2 / 3),
+      // });
+
+      // if (unfollowedCount > 0) await sleep(10 * 60 * 1000);
 
       // List of usernames that we should follow the followers of, can be celebrities etc.
 
       // Now go through each of these and follow a certain amount of their followers
       await this.userService.processUsersFollowers({
         usersToFollowFollowersOf: options.usersToFollow,
-        maxFollowsTotal: options.maxFollowsPerDay - unfollowedCount,
+        maxFollowsTotal: options.maxFollowsPerDay,
         enableLikeImages: true,
         likeImagesMax: 3,
       });

@@ -1,6 +1,5 @@
 import { escapeXpathStr, logger } from "./utils.ts";
 import { PageService } from "./services/pageService.ts";
-import { DAY_MS, HOUR_MS } from "./const.ts";
 import { CookieService } from "./services/cookieService.ts";
 import { Database } from "./services/db.ts";
 import { inject, injectable } from "inversify";
@@ -8,6 +7,7 @@ import { TYPES } from "./symbols.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
 import { LanguageService } from "./services/LanguageService.ts";
 import { assert } from "@std/assert";
+import { UserService } from "./services/userService.ts";
 
 @injectable()
 export class App {
@@ -21,6 +21,8 @@ export class App {
   private optionsRepository: OptionsRepository;
   @inject(TYPES.LanguageService)
   private languageService: LanguageService;
+  @inject(TYPES.UserService)
+  private userService: UserService;
 
   async run() {
     const {
@@ -54,21 +56,15 @@ export class App {
 
     await this.cookieService.trySaveCookies();
     await this.cookieService.saveLocalStorage();
+    await this.userService.saveStats();
 
     logger.log(
-      `Have followed/unfollowed ${await this.db.getNumFollowedUsersThisTimeUnit(
-        HOUR_MS,
-      )} in the last hour`,
+      `Have followed/unfollowed ${await this.db
+        .getFollowedCountToday()} in the last 24 hours`,
     );
     logger.log(
-      `Have followed/unfollowed ${await this.db.getNumFollowedUsersThisTimeUnit(
-        DAY_MS,
-      )} in the last 24 hours`,
-    );
-    logger.log(
-      `Have liked ${await this.db.getNumLikesThisTimeUnit(
-        DAY_MS,
-      )} images in the last 24 hours`,
+      `Have liked ${await this.db
+        .getLikedCountToday()} images in the last 24 hours`,
     );
 
     // --- END OF INITIALIZATION
