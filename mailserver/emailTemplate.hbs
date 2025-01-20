@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IgManager - Dzienne statystyki</title>
+    <title>IgManager - Dzienne statystyki dla użytkownika {{ username }}</title>
     <link
         href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&display=swap"
         rel="stylesheet">
@@ -16,7 +16,6 @@
 
         .card {
             max-width: 800px;
-            font-family: 'Roboto', sans-serif;
             margin: 0 auto;
         }
 
@@ -47,6 +46,7 @@
 
         ul {
             padding: 0;
+            list-style: none;
         }
 
         .bg-dark {
@@ -120,20 +120,20 @@
             </table>
         </div>
     </div>
-            <div class="bg-dark">
-            <div class="footer">
-                <h2>Pozdrawiam</h2>
-                <a href="https://slawomir-wozniak.pl">
-                    <img src="cid:logo" alt="logo" class="logo-img">
+    <div class="bg-dark">
+        <div class="footer">
+            <h2>Pozdrawiam</h2>
+            <a href="https://slawomir-wozniak.pl">
+                <img src="cid:logo" alt="slawomir-wozniak" class="logo-img">
+            </a>
+            <div class="partners">
+                <p>Partnerzy</p>
+                <a href="https://www.piotrchojankowski.pl">
+                    <img src="cid:nie-jestes-immortal" alt="nie-jestes-immortal-logo" class="partner-img">
                 </a>
-                <div class="partners">
-                    <p>Partnerzy</p>
-                    <a href="https://www.piotrchojankowski.pl">
-                        <img src="cid:nie-jestes-immortal" alt="nie-jestes-immortal-logo" class="partner-img">
-                    </a>
-                </div>
             </div>
         </div>
+    </div>
 </body>
 
 </html>
