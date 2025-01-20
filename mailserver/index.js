@@ -1,3 +1,5 @@
+// Deno sucks at sending email - all sorts of protocol errors. For now, we will create a server in node.js to handle it for us
+
 import nodemailer from "nodemailer";
 import http from "http";
 import Handlebars from "handlebars";
@@ -5,7 +7,11 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-// Deno sucks at sending email - all sorts of protocol errors. For now, we will create a server in node.js to handle it for us
+// Register a custom Handlebars helper to compare two values
+Handlebars.registerHelper("gt", function (a, b) {
+  return a > b;
+});
+
 const transporter = nodemailer.createTransport({
   host: process.env.MAIL_HOST,
   port: 587,
@@ -32,28 +38,40 @@ const sendMail = async ({
   username,
   stats,
 }) => {
+  if (!Array.isArray(stats) || stats.length < 4) {
+    throw new Error("Invalid stats data");
+  }
+
+  const [stats90days, stats30days, stats7days, statsToday] = stats;
+  const diff90days = statsToday.followers - stats90days.followers;
+  const diff30days = statsToday.followers - stats30days.followers;
+  const diff7days = statsToday.followers - stats7days.followers;
+  const percentage90days = ((diff90days / stats90days.followers) * 100).toFixed(
+    2,
+  );
+  const percentage30days = ((diff30days / stats30days.followers) * 100).toFixed(
+    2,
+  );
+  const percentage7days = ((diff7days / stats7days.followers) * 100).toFixed(2);
+
   // Render the email template with the provided data
   const html = template({
     usersFollowed,
     usersUnfollowed,
     postsLiked,
     username,
+    diff90days,
+    diff30days,
+    diff7days,
+    percentage90days,
+    percentage30days,
+    percentage7days,
   });
-
-  const [stats90days, stats30days, stats7days, statsToday] = stats;
-  const diff90days = statsToday.followers - stats90days.followers;
-  const diff30days = statsToday.followers - stats30days.followers;
-  const diff7days = statsToday.followers - stats7days.followers;
-  const percentage90days = (diff90days / stats90days.followers).toFixed(2) *
-    100;
-  const percentage30days = (diff30days / stats30days.followers).toFixed(2) *
-    100;
-  const percentage7days = (diff7days / stats7days.followers).toFixed(2) * 100;
 
   return await transporter.sendMail({
     from: process.env.SENDER_EMAIL, // sender address
     to: receiver, // list of receivers
-    cc: "contact@slawomir-wozniak.pl",
+    // ?cc: "contact@slawomir-wozniak.pl",
     subject: `Dzienne statystyki bota dla użytkownika ${username} 📈📆`, // Subject line
     attachments: [{
       filename: "logo.png",
