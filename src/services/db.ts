@@ -6,6 +6,7 @@ import { getPrevMidnight, logger } from "../utils.ts";
 import fs from "fs-extra";
 import { injectable } from "inversify";
 import { assert } from "@std/assert";
+// @ts-types="npm:@types/user-agents"
 import UserAgent from "user-agents";
 
 @injectable()
@@ -228,7 +229,12 @@ export class Database {
 
   generateUserAgent(): string {
     logger.log("Generating user agent");
-    return new UserAgent({ deviceCategory: "desktop" }).toString();
+    return new UserAgent({
+      deviceCategory: "desktop",
+      "platform": "Linux x86_64",
+      userAgent:
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3",
+    }).toString();
   }
 
   addLikedPhoto(photo: LikedPhoto) {
