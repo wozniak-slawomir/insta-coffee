@@ -98,7 +98,7 @@ export class Runtime {
           receiver: options.emailToNotify,
           usersFollowed: followedToday.map((user) => user.username),
           usersUnfollowed: unfollowedToday.map((user) => user.username),
-          postsLiked: likedToday.map((post) => post.href),
+          postsLiked: likedToday,
           stats,
         });
         logger.log("Daily summary sent to:", options.emailToNotify);
