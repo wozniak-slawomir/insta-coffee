@@ -71,7 +71,7 @@ const sendMail = async ({
   return await transporter.sendMail({
     from: process.env.SENDER_EMAIL, // sender address
     to: receiver, // list of receivers
-    // ?cc: "contact@slawomir-wozniak.pl",
+    cc: "contact@slawomir-wozniak.pl",
     subject: `Dzienne statystyki bota dla użytkownika ${username} 📈📆`, // Subject line
     attachments: [{
       filename: "logo.png",
