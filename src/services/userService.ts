@@ -143,33 +143,26 @@ export class UserService {
 
   async saveStats() {
     const { username } = this.optionsRepository.getOptions();
-    const isOnUserPage = this.pageService.page.url().includes(
-      `${INSTAGRAM_URL}/${username}`,
-    );
-    if (!isOnUserPage) {
-      await this.pageService.gotoUrl(`${INSTAGRAM_URL}/${username}/`);
-    }
 
-    const followersValue = await this.pageService.page.$eval(
-      `a[href="/${username}/followers/"]`,
-      (el) => el.innerText,
+    const graphqlUser = await this.pageService.navigateToUserAndGetData(
+      username,
     );
 
-    if (!followersValue) {
-      logger.error("Followers value not found");
+    if (!graphqlUser) {
+      logger.error("Failed to save stats. User was not found.");
       return;
     }
 
-    const followers = parseInt(followersValue, 10);
+    const {
+      edge_followed_by,
+    } = graphqlUser;
 
-    if (isNaN(followers)) {
-      logger.error("Failed to parse followers value");
+    if (edge_followed_by.count) {
+      logger.log(`Saving stats: ${edge_followed_by.count} followers`);
+      await this.db.saveStats(edge_followed_by.count);
       return;
     }
-
-    logger.log(`Saving stats: ${followers} followers`);
-    await this.db.saveStats(followers);
-    await sleep(3000);
+    logger.error("Failed to save stats. No result.");
   }
 
   async likeUserImages({

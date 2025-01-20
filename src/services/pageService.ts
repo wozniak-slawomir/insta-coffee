@@ -13,7 +13,7 @@ import fs from "fs-extra";
 import { inject, injectable } from "inversify";
 import { Browser } from "./browser.ts";
 import { Browser as PuppetterBrowser } from "puppeteer";
-import { FollowedUser, PageJson, UnfollowedUser } from "../types.ts";
+import { FollowedUser, PageJson, UnfollowedUser, UserData } from "../types.ts";
 import { TYPES } from "../symbols.ts";
 import { Database } from "./db.ts";
 import { ChecksService } from "./checksService.ts";
@@ -32,7 +32,7 @@ export class PageService {
   page: Page;
   browser: PuppetterBrowser;
   username: string;
-  userDataCache: Record<string, string> = {};
+  userDataCache: Record<string, UserData> = {};
   dailyFollowedUsers: string[] = [];
   dailyUnfollowedUsers: string[] = [];
   cursor: GhostCursor;
@@ -436,7 +436,7 @@ export class PageService {
             q = q.data.__bbox.result.response;
             q = q.replace(/\\/g, "");
             q = JSON.parse(q);
-            return q.data.user;
+            return q.data.user as UserData;
           }
         }
       } catch (err) {
@@ -499,7 +499,7 @@ export class PageService {
         ]);
 
         const json = JSON.parse(await foundResponse.text());
-        return json.data.user;
+        return json.data.user as UserData;
       } finally {
         clearTimeout(t);
       }
@@ -527,7 +527,7 @@ export class PageService {
   }
 
   async followUser(username: string) {
-    await this.navigateToUserAndGetData(username);
+    await this.navigateToUserWithCheck(username);
     const elementHandle = await this.findFollowButton();
 
     if (!elementHandle) {
@@ -574,7 +574,7 @@ export class PageService {
   // See https://github.com/timgrossmann/InstaPy/pull/2345
   // https://github.com/timgrossmann/InstaPy/issues/2355
   async unfollowUser(username: string) {
-    await this.navigateToUserAndGetData(username);
+    await this.navigateToUserWithCheck(username);
     logger.log(`Unfollowing user ${username}`);
 
     const res: UnfollowedUser = {
