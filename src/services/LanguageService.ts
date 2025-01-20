@@ -100,6 +100,13 @@ export class LanguageService {
   }
 
   async setEnglishLang({ assumeLoggedIn }: { assumeLoggedIn: boolean }) {
+    await this.pageService.takeScreenshot();
+    if (
+      await this.pageService.page.$("[aria-label='Switch Display Language'")
+    ) {
+      logger.log("Already English");
+      return;
+    }
     await this.setLang("en", "English", assumeLoggedIn);
   }
 }

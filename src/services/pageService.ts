@@ -125,7 +125,15 @@ export class PageService {
     });
   }
 
+  async homeLogoHandler() {
+    return await this.page.$('a[href="/"]');
+  }
+
   async goHome() {
+    await this.tryPressButton(await this.homeLogoHandler(), "Home logo");
+    if (this.page.url() === `${INSTAGRAM_URL}/`) return;
+
+    logger.warn("Failed to go home, retrying");
     return await this.gotoUrl(`${INSTAGRAM_URL}/?hl=en`);
   }
 

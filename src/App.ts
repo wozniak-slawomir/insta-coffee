@@ -8,6 +8,7 @@ import { OptionsRepository } from "./services/optionsRepository.ts";
 import { LanguageService } from "./services/LanguageService.ts";
 import { assert } from "@std/assert";
 import { UserService } from "./services/userService.ts";
+import { INSTAGRAM_URL } from "./const.ts";
 
 @injectable()
 export class App {
@@ -39,7 +40,8 @@ export class App {
 
     await this.cookieService.tryLoadCookies();
     await this.cookieService.restoreLocalStorage();
-    await this.languageService.setEnglishLang({ assumeLoggedIn: false }); // Goes to main page too
+    await this.pageService.gotoUrl(INSTAGRAM_URL);
+    await this.languageService.setEnglishLang({ assumeLoggedIn: false });
 
     await this.pageService.tryLogin();
     // In case language gets reset after logging in
