@@ -35,66 +35,45 @@ export class Database {
 
     return new Promise<void>((resolve, reject) => {
       let finishedCount = 0;
-      this.db.run(
-        "CREATE TABLE IF NOT EXISTS followed (username TEXT PRIMARY KEY, time INTEGER, failed INTEGER)",
-        (_result: sqlite3.RunResult, err: Error) => {
+      const totalFinished = 4;
+
+      const queries = [
+        {
+          table: "followed",
+          query:
+            "CREATE TABLE IF NOT EXISTS followed (username TEXT PRIMARY KEY, time INTEGER, failed INTEGER)",
+        },
+        {
+          table: "unfollowed",
+          query:
+            "CREATE TABLE IF NOT EXISTS unfollowed (username TEXT PRIMARY KEY, time INTEGER, no_action_taken INTEGER)",
+        },
+        {
+          table: "liked_photos",
+          query:
+            "CREATE TABLE IF NOT EXISTS liked_photos (username TEXT, href TEXT PRIMARY KEY, time INTEGER)",
+        },
+        {
+          table: "metadata",
+          query:
+            "CREATE TABLE IF NOT EXISTS metadata (name TEXT PRIMARY KEY, value TEXT)",
+        },
+      ];
+
+      queries.forEach((q) => {
+        this.db.run(q.query, (_result: sqlite3.RunResult, err: Error) => {
           finishedCount++;
           if (err) {
-            logger.error("Error creating followed table");
+            logger.error(`Error creating ${q.table} table`);
             logger.error(err);
             reject(err);
           } else {
-            if (finishedCount === 4) {
+            if (finishedCount === totalFinished) {
               resolve();
             }
           }
-        },
-      );
-      this.db.run(
-        "CREATE TABLE IF NOT EXISTS unfollowed (username TEXT PRIMARY KEY, time INTEGER, no_action_taken INTEGER)",
-        (_result: sqlite3.RunResult, err: Error) => {
-          finishedCount++;
-          if (err) {
-            logger.error("Error creating unfollowed table");
-            logger.error(err);
-            reject(err);
-          } else {
-            if (finishedCount === 4) {
-              resolve();
-            }
-          }
-        },
-      );
-      this.db.run(
-        "CREATE TABLE IF NOT EXISTS liked_photos (username TEXT, href TEXT PRIMARY KEY, time INTEGER)",
-        (_result: sqlite3.RunResult, err: Error) => {
-          finishedCount++;
-          if (err) {
-            logger.error("Error creating liked_photos table");
-            logger.error(err);
-            reject(err);
-          } else {
-            if (finishedCount === 4) {
-              resolve();
-            }
-          }
-        },
-      );
-      this.db.run(
-        "CREATE TABLE IF NOT EXISTS metadata (name TEXT PRIMARY KEY, value TEXT)",
-        (_result: sqlite3.RunResult, err: Error) => {
-          finishedCount++;
-          if (err) {
-            logger.error("Error creating metadata table");
-            logger.error(err);
-            reject(err);
-          } else {
-            if (finishedCount === 4) {
-              resolve();
-            }
-          }
-        },
-      );
+        });
+      });
     });
   }
 
