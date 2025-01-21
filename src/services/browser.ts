@@ -6,7 +6,7 @@ export class Browser {
     this.browser = await puppeteer.launch({
       // set headless: false first if you need to debug and see how it works
       headless: true,
-      defaultViewport: null,
+      defaultViewport: { width: 1680, height: 1050 },
       executablePath: Deno.env.get("CHROME_PATH"),
       args: [
         // Needed for docker

@@ -13,6 +13,7 @@ import {
   getBackXDays,
   getPrevMidnight,
   logger,
+  shouldSendMailToday,
   shuffleArray,
   sleep,
 } from "./utils.ts";
@@ -80,33 +81,53 @@ export class Runtime {
 
       await sleep(60 * 1000);
 
+      await this.collectDataAndSendMail();
+
       logger.log("Done running for:", options.username);
 
-      try {
-        const followedToday = await this.db.getFollowedToday();
-        const unfollowedToday = await this.db.getUnfollowedToday();
-        const likedToday = await this.db.getLikedToday();
-        const stats = await Promise.all([
-          this.db.getOldestStats(getBackXDays(90)),
-          this.db.getOldestStats(getBackXDays(30)),
-          this.db.getOldestStats(getBackXDays(7)),
-          this.db.getOldestStats(getPrevMidnight()),
-        ]);
-
-        await sendMail({
-          username: options.username,
-          receiver: options.emailToNotify,
-          usersFollowed: followedToday.map((user) => user.username),
-          usersUnfollowed: unfollowedToday.map((user) => user.username),
-          postsLiked: likedToday,
-          stats,
-        });
-        logger.log("Daily summary sent to:", options.emailToNotify);
-      } catch (error) {
-        logger.error("Error sending mail", error);
-      }
       await this.pageService.browser.close();
       await sleep(60 * 1000 * 5);
+    }
+  }
+
+  async collectDataAndSendMail() {
+    const options = this.optionsRepository.getOptions();
+
+    try {
+      const lastMailSentTime = await this.db.getLastMailSentTime();
+      if (
+        lastMailSentTime &&
+        shouldSendMailToday(lastMailSentTime) === false
+      ) {
+        logger.log("Not sending mail today. Already sent one.");
+        return;
+      }
+
+      const [followedToday, unfollowedToday, likedToday] = await Promise.all([
+        this.db.getFollowedToday(),
+        this.db.getUnfollowedToday(),
+        this.db.getLikedToday(),
+      ]);
+
+      const stats = await Promise.all([
+        this.db.getOldestStats(getBackXDays(90)),
+        this.db.getOldestStats(getBackXDays(30)),
+        this.db.getOldestStats(getBackXDays(7)),
+        this.db.getOldestStats(getPrevMidnight()),
+      ]);
+
+      await sendMail({
+        username: options.username,
+        receiver: options.emailToNotify,
+        usersFollowed: followedToday.map((user) => user.username),
+        usersUnfollowed: unfollowedToday.map((user) => user.username),
+        postsLiked: likedToday,
+        stats,
+      });
+      await this.db.saveLastMailSentTime();
+      logger.log("Daily summary sent to:", options.emailToNotify);
+    } catch (error) {
+      logger.error("Error sending mail", error);
     }
   }
 }

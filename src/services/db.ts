@@ -192,6 +192,40 @@ export class Database {
     });
   }
 
+  saveLastMailSentTime() {
+    logger.log("Saving last mail metadata to database");
+
+    return new Promise<void>((resolve, reject) => {
+      this.db.run(
+        "INSERT INTO metadata (name, value) VALUES (?, ?)",
+        ["lastMailSent", new Date().getTime()],
+        (err) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve();
+          }
+        },
+      );
+    });
+  }
+
+  getLastMailSentTime() {
+    return new Promise<number | null>((resolve, reject) => {
+      this.db.get(
+        "SELECT value FROM metadata WHERE name = ?",
+        ["lastMailSent"],
+        (err, row: { value: number }) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve(row?.value ?? null);
+          }
+        },
+      );
+    });
+  }
+
   saveUserAgent(userAgent: string) {
     logger.log(`Saving user agent ${userAgent} to database`);
     assert(userAgent);

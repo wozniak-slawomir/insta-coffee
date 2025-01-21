@@ -146,3 +146,7 @@ export const getPrevMidnight = () => {
 export const getBackXDays = (days: number) => {
   return getPrevMidnight() - days * 24 * 60 * 60 * 1000; // days * hours * minutes * seconds * milliseconds
 };
+
+export const shouldSendMailToday = (lastMailSent: number) => {
+  return lastMailSent < getPrevMidnight();
+};
