@@ -87,9 +87,16 @@ export class UserService {
 
     let numFollowedForThisUser = 0;
 
-    const { id: userId } = await this.pageService.navigateToUserAndGetData(
+    const userData = await this.pageService.navigateToUserAndGetData(
       username,
     );
+
+    if (!userData) {
+      logger.error("Failed to process user followers. User was not found.");
+      return;
+    }
+
+    const { id: userId } = userData;
 
     const generator = await this.generatorsService
       .getFollowersOrFollowingGenerator({
@@ -119,6 +126,8 @@ export class UserService {
           const didFailToFollow = enableFollow && !didActuallyFollow;
 
           if (enableLikeImages && !didFailToFollow) {
+            await this.pageService.processStories(follower);
+
             // Note: throws error if user isPrivate
             await this.likeUserImages({
               username: follower,

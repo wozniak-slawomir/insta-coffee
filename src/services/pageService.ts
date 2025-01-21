@@ -228,6 +228,20 @@ export class PageService {
     }
   }
 
+  async processStories(follower: string) {
+    await this.clickStoryIfHas(follower);
+    await this.pauseStory();
+    const liked = await this.tryPressLikeButton();
+    if (liked) {
+      this.db.addLikedPhoto({
+        username: follower,
+        time: new Date().getTime(),
+        href: this.page.url(),
+      });
+    }
+    await this.tryPressCloseButton();
+  }
+
   async findFollowButton() {
     let button = await this.findButtonWithText("Follow");
     if (button) return button;
@@ -285,16 +299,27 @@ export class PageService {
       const didButtonChangeState =
         !!(await likeButton.$('svg[aria-label="Unlike"]'));
       logger.warn("Did button change state?", didButtonChangeState);
+      await sleep(2000);
       return didButtonChangeState;
     }
     logger.log("Like button not found");
     return false;
   }
 
+  async tryPressCloseButton() {
+    await this.tryPressButton(
+      await this.page.$(
+        'svg[aria-label="Close"]',
+      ),
+      "close button",
+    );
+    await sleep(4000);
+  }
+
   async clickStoryIfHas(
     username: string,
   ) {
-    if (username) {
+    if (username && !this.isAlreadyOnUserPage(username)) {
       await this.gotoUrl(`${INSTAGRAM_URL}/${username}`);
     }
 
@@ -335,6 +360,8 @@ export class PageService {
       const didButtonChangeState =
         !!(await likeButton.$('svg[aria-label="Play"]'));
       logger.warn("Did button change state?", didButtonChangeState);
+
+      await sleep(5000);
       return didButtonChangeState;
     }
     logger.log("Pause button not found");
@@ -724,6 +751,11 @@ export class PageService {
 
     const graphqlUser = await this.navigateToUserAndGetData(username);
 
+    if (!graphqlUser) {
+      logger.error("Failed to get user data, skipping", username);
+      return false;
+    }
+
     const {
       edge_followed_by: { count: followedByCount },
       edge_follow: { count: followsCount },
@@ -738,8 +770,6 @@ export class PageService {
       business_category_name: businessCategoryName,
       category_name: categoryName,
     } = graphqlUser;
-
-    // logger.log('followedByCount:', followedByCount, 'followsCount:', followsCount);
 
     const ratio = followedByCount / (followsCount || 1);
 
