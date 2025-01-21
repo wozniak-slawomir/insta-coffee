@@ -869,6 +869,8 @@ export class PageService {
   }
 
   async tryLogin() {
+    await this.tryAcceptCookies();
+
     if (!(await this.isLoggedIn())) {
       const { username, password } = this.optionsRepository.getOptions();
 
