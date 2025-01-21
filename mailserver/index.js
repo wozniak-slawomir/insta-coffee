@@ -9,7 +9,7 @@ import { fileURLToPath } from "url";
 
 // Register a custom Handlebars helper to compare two values
 Handlebars.registerHelper("gt", function (a, b) {
-  return a > b;
+  return a >= b;
 });
 
 const transporter = nodemailer.createTransport({
