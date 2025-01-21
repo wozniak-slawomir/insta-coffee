@@ -983,4 +983,63 @@ export class PageService {
       "Login info dialog: Save info",
     );
   }
+
+  async sendMessageToUser(username: string): Promise<boolean> {
+    try {
+      // Navigate to the user's account
+      await this.page.goto(`https://www.instagram.com/${username}/`);
+      logger.log(`Navigated to ${username}'s account`);
+
+      // Wait for the page to load and locate the "Message" button
+      await this.page.waitForSelector(
+        `div::-p-text(${escapeXpathStr("Message")})`,
+      );
+      const writeButton = await this.page.$(
+        `div::-p-text(${escapeXpathStr("Message")})`,
+      );
+      await this.tryPressButton(writeButton, "Write button");
+      logger.log("Entered the message page for", username);
+
+      // Turning off notifications
+      await this.page.waitForSelector(
+        `button::-p-text(${escapeXpathStr("Not Now")})`,
+      );
+      const notNowButton = await this.page.$(
+        `button::-p-text(${escapeXpathStr("Not Now")})`,
+      );
+      await this.tryPressButton(notNowButton, "Not now");
+      logger.log("Turned off notifications");
+
+      // Wait for the message input to appear
+      await this.page.waitForSelector(
+        `div[aria-label=${escapeXpathStr("Message")}]`,
+      );
+      const messageInput = await this.page.$(
+        `div[aria-label=${escapeXpathStr("Message")}]`,
+      );
+      if (!messageInput) {
+        throw new Error("Message input not found");
+      }
+      await this.tryPressButton(messageInput, "Message input");
+
+      // Type the message
+      const message = this.optionsRepository.getMessage();
+      await messageInput.type(message);
+
+      // Locate and click the send button
+      const sendButton = await this.page.$(
+        `div::-p-text(${escapeXpathStr("Send")})`,
+      );
+      if (!sendButton) {
+        throw new Error("Send button not found");
+      }
+      await sendButton.click();
+      logger.log("Message sent successfully");
+
+      return false;
+    } catch (error) {
+      console.error("Error sending message:", error);
+      return false;
+    }
+  }
 }
