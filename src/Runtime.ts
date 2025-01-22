@@ -39,15 +39,12 @@ export class Runtime {
     const shuffledUsers = shuffleArray(users);
 
     for (let i = 0; i < shuffledUsers.length; i++) {
-      await this.db.initNewDb(users[i].username);
-      await this.pageService.initPageService(users[i].username);
+      // @ts-ignore user will be moved to a database either way
+      await this.initServices(shuffledUsers[i]);
       await botTests(this.pageService.page);
-      this.cookieService.initCookieService(users[i].username);
-      const options: InstagramBotOptions = {
-        ...OPTIONS_DEFAULTS,
-        ...users[i],
-      };
-      this.optionsRepository.setOptions(options);
+
+      const options = this.optionsRepository.getOptions();
+
       logger.log("Starting bot for:", options.username);
       await this.appFactory().run();
 
@@ -90,7 +87,18 @@ export class Runtime {
     }
   }
 
-  async collectDataAndSendMail() {
+  private async initServices(user: InstagramBotOptions) {
+    await this.db.initNewDb(user.username);
+    await this.pageService.initPageService(user.username);
+    this.cookieService.initCookieService(user.username);
+    const options: InstagramBotOptions = {
+      ...OPTIONS_DEFAULTS,
+      ...user,
+    };
+    this.optionsRepository.setOptions(options);
+  }
+
+  private async collectDataAndSendMail() {
     const options = this.optionsRepository.getOptions();
 
     try {
