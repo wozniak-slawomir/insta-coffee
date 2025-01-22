@@ -1079,4 +1079,75 @@ export class PageService {
       return false;
     }
   }
+
+  async likeHomePagePosts(numberOfPostsToLike: number): Promise<void> {
+    try {
+      // Navigate to the homepage
+      await this.page.goto("https://www.instagram.com/");
+
+      // Wait for the homepage to load
+      await this.page.waitForSelector("article");
+
+      let likedPosts = 0;
+
+      while (likedPosts < numberOfPostsToLike) {
+        if (likedPosts >= numberOfPostsToLike) break;
+
+        // Randomly like posts (e.g., in 40% of cases)
+        // ! For testing purposes, we will like all posts
+        if (Math.random() <= 1) {
+          // Like the post
+          const likeButton = await this.page.$(
+            `svg[aria-label=${escapeXpathStr("Like")}]`,
+          );
+          await this.tryPressButton(likeButton, "Like button");
+          logger.log("Liked a post!");
+          likedPosts++;
+
+          logger.log("Entering a post");
+          const commentButton = await this.page.$(
+            `svg[aria-label=${escapeXpathStr("Comment")}]`,
+          );
+          await this.tryPressButton(commentButton, "View all button");
+
+          const usernameContainer = await this.page.$(
+            "div[aria-describedby]",
+          );
+
+          try {
+            const username = await this.page.evaluate(
+              (el) => el.innerText,
+              usernameContainer,
+            );
+
+            logger.log("Username:", username);
+
+            // Add liked photo to the database
+            this.db.addLikedPhoto({
+              username: username,
+              time: new Date().getTime(),
+              href: this.page.url(),
+            });
+          } catch (error) {
+            logger.error("Error getting username:", error);
+          }
+          await sleep(2000); // Sleep for 2 seconds between likes
+
+          const closePostButton = await this.page.$(
+            `svg[aria-label=${escapeXpathStr("Close")}]`,
+          );
+          await this.tryPressButton(closePostButton, "Close post button");
+        }
+      }
+
+      // Scroll down to load more posts
+      await this.page.evaluate(() => {
+        (window as any).scrollBy(0, (window as any).innerHeight);
+      });
+
+      await sleep(3000); // Sleep for 3 seconds after scrolling
+    } catch (error) {
+      logger.error("Error liking homepage posts:", error);
+    }
+  }
 }
