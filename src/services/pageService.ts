@@ -229,8 +229,11 @@ export class PageService {
   }
 
   async processStories(follower: string) {
-    await this.clickStoryIfHas(follower);
+    const hasStory = await this.clickStoryIfHas(follower);
+    if (!hasStory) return;
+
     await this.pauseStory();
+
     const liked = await this.tryPressLikeButton();
     if (liked) {
       this.db.addLikedPhoto({
