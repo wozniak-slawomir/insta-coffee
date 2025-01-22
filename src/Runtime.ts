@@ -48,8 +48,6 @@ export class Runtime {
       logger.log("Starting bot for:", options.username);
       await this.appFactory().run();
 
-      await this.pageService.likeHomePagePosts(1);
-
       // This can be used to unfollow people:
       // Will unfollow auto-followed AND manually followed accounts who are not following us back, after some time has passed
       // The time is specified by config option dontUnfollowUntilTimeElapsed
