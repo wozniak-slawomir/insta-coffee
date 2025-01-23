@@ -1111,7 +1111,7 @@ export class PageService {
           await this.tryPressButton(commentButton, "View all button");
 
           const usernameContainer = await this.page.$(
-            "div[aria-describedby]",
+            'div[role="presentation"] a',
           );
 
           try {
