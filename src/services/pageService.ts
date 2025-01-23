@@ -1091,20 +1091,13 @@ export class PageService {
       let likedPosts = 0;
 
       while (likedPosts < numberOfPostsToLike) {
-        if (likedPosts >= numberOfPostsToLike) break;
-
         // Randomly like posts (e.g., in 40% of cases)
-        // ! For testing purposes, we will like all posts
-        if (Math.random() <= 1) {
+        if (Math.random() <= 0.4) {
           // Like the post
-          const likeButton = await this.page.$(
-            `svg[aria-label=${escapeXpathStr("Like")}]`,
-          );
-          await this.tryPressButton(likeButton, "Like button");
-          logger.log("Liked a post!");
+          await this.tryPressLikeButton();
           likedPosts++;
 
-          logger.log("Entering a post");
+          logger.log("Entering a post to get post information");
           const commentButton = await this.page.$(
             `svg[aria-label=${escapeXpathStr("Comment")}]`,
           );
@@ -1119,8 +1112,6 @@ export class PageService {
               (el) => el.innerText,
               usernameContainer,
             );
-
-            logger.log("Username:", username);
 
             // Add liked photo to the database
             this.db.addLikedPhoto({
