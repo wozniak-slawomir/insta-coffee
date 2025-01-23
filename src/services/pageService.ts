@@ -229,19 +229,39 @@ export class PageService {
     }
   }
 
-  async processStories(follower: string) {
+  async processStories(follower: string, numberOfStoriesToLike: number) {
+    let likedStories = 0;
+    let storiesViewed = 0;
+
     const hasStory = await this.clickStoryIfHas(follower);
     if (!hasStory) return;
 
-    await this.pauseStory();
+    while (likedStories < numberOfStoriesToLike || storiesViewed < 10) {
+      await this.pauseStory();
 
-    const liked = await this.tryPressLikeButton();
-    if (liked) {
-      this.db.addLikedPhoto({
-        username: follower,
-        time: new Date().getTime(),
-        href: this.page.url(),
-      });
+      // Randomly like stories (e.g., in 20% of cases)
+      if (Math.random() < 0.2) {
+        const liked = await this.tryPressLikeButton();
+        if (liked) {
+          this.db.addLikedPhoto({
+            username: follower,
+            time: new Date().getTime(),
+            href: this.page.url(),
+          });
+          likedStories++;
+        }
+      }
+      // Skip story
+      const rightButton = await this.page.$(
+        'div[role="button"] svg[aria-label="Next"]',
+      );
+      if (rightButton) {
+        await this.tryPressButton(rightButton, "Right button");
+      } else {
+        logger.log("No more stories, breaking");
+        break;
+      }
+      storiesViewed++;
     }
     await this.tryPressCloseButton();
   }
