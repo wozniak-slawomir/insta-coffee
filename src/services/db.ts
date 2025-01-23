@@ -117,7 +117,7 @@ export class Database {
     logger.log("Saving last mail metadata to database");
 
     await this.db.run(
-      "INSERT INTO metadata (name, value) VALUES (?, ?)",
+      "INSERT OR REPLACE INTO metadata (name, value) VALUES (?, ?)",
       ["lastMailSent", new Date().getTime()],
     );
   }
