@@ -123,12 +123,13 @@ export class Database {
   }
 
   async getLastMailSentTime() {
-    const result = await this.db.get<number | string>(
+    const result = await this.db.get<{ value: number | string | null }>(
       "SELECT value FROM metadata WHERE name = ?",
       ["lastMailSent"],
     );
 
-    return result ? parseInt(result, 10) : null;
+    // @ts-ignore if it's a number it will pass still
+    return result?.value ? parseInt(result.value, 10) : null;
   }
 
   async saveUserAgent(userAgent: string) {
