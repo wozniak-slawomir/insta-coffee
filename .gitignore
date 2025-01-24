@@ -1,7 +1,4 @@
 node_modules
-cookies.json
-followed.json
-following.json
 run.js
 screenshots
 .env
@@ -9,3 +6,4 @@ screenshots
 data
 logs
 users.ts
+config/users.json

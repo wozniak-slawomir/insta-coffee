@@ -1,5 +1,4 @@
 import { inject, injectable } from "inversify";
-import users from "../users.ts";
 import { OPTIONS_DEFAULTS } from "./const.ts";
 import { App } from "./App.ts";
 import { CookieService } from "./services/cookieService.ts";
@@ -36,6 +35,7 @@ export class Runtime {
   private userService: UserService;
 
   async run() {
+    const users = this.optionsRepository.getUsers();
     const shuffledUsers = shuffleArray(users);
 
     for (let i = 0; i < shuffledUsers.length; i++) {

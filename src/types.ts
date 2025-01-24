@@ -1,6 +1,6 @@
 export interface InstagramBotOptions {
   username: string;
-  password: string;
+  password?: string;
   enableCookies?: boolean;
   followersBatchAmount: number;
 

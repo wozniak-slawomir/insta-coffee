@@ -14,6 +14,7 @@ services:
       - ./screenshots:/app/instagram-bot/screenshots
       - ./logs:/app/instagram-bot/logs
       - ./data:/app/instagram-bot/data
+      - ./config:/app/instagram-bot/config
   mailserver:
     restart: always
     build:

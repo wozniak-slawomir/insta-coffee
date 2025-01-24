@@ -8,6 +8,10 @@ import { assert } from "@std/assert";
 import { OptionsRepository } from "./optionsRepository.ts";
 import { Database } from "./db.ts";
 import { INSTAGRAM_URL } from "../const.ts";
+import { join } from "@std/path/join";
+// @ts-types="npm:@types/fs-extra"
+import fs from "fs-extra";
+import { InstagramBotOptions } from "../types.ts";
 
 @injectable()
 export class UserService {
@@ -21,6 +25,35 @@ export class UserService {
   private optionsRepository: OptionsRepository;
   @inject(TYPES.Database)
   private db: Database;
+
+  async removeUserSensitiveData() {
+    const options = this.optionsRepository.getOptions();
+    logger.log(`Removing sensitive data for user ${options.username}`);
+
+    if (!options.password) {
+      logger.log("No sensitive data to remove");
+      return;
+    }
+
+    const filePath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "config/users.json",
+    );
+    const result = await fs.readFile(filePath);
+    const users: InstagramBotOptions[] = JSON.parse(result.toString());
+
+    const user = users.find((u) => u.username === options.username);
+
+    if (!user) {
+      throw new Error("User not found in users.json");
+    }
+
+    delete user.password;
+    delete options.password;
+
+    await fs.writeFile(filePath, JSON.stringify(users, null, 2));
+    logger.log("Sensitive data removed");
+  }
 
   async getFollowersOrFollowing({
     userId,
