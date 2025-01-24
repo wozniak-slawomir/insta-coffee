@@ -7,13 +7,19 @@ import { join } from "@std/path/join";
 
 // Optional: Custom logger with timestamps
 const log = (fn: keyof Console, ...args: any[]) => {
-  fs.ensureFileSync(join(Deno.env.get("LOGS_PATH") as string, "logs.log"));
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth() + 1;
+  const day = today.getDate();
+  const date = `${year}-${month}-${day}`;
+
+  fs.ensureFileSync(join(Deno.env.get("LOGS_PATH") as string, `${date}.log`));
   fs.appendFileSync(
-    join(Deno.env.get("LOGS_PATH") as string, "logs.log"),
-    `${new Date().toISOString()} ${args?.join(" ") ?? ""}\n`,
+    join(Deno.env.get("LOGS_PATH") as string, `${date}.log`),
+    `${today.toISOString()} ${args?.join(" ") ?? ""}\n`,
   );
   // @ts-ignore TODO
-  return console[fn](new Date().toISOString(), ...args);
+  return console[fn](today.toISOString(), ...args);
 };
 export const logger = Object.fromEntries(
   ["log", "info", "debug", "error", "trace", "warn"].map(
