@@ -998,13 +998,14 @@ export class PageService {
 
     await this.goHome();
 
-    const searchButton = await this.page.waitForSelector(`
-      svg[aria-label=${escapeXpathStr("Search")}]`);
+    const searchButton = await this.page.waitForSelector(
+      'svg[aria-label="Search"]',
+    );
     await this.tryPressButton(searchButton, "Search button");
 
     // Wait for the search input to appear and type the username
     const searchInput = await this.page.waitForSelector(
-      `input[aria-label=${escapeXpathStr("Search input")}]`,
+      'input[aria-label="Search input"]',
     );
     if (!searchInput) {
       throw new Error("Search input not found");
@@ -1039,7 +1040,7 @@ export class PageService {
 
       // Wait for the message input to appear
       const messageInput = await this.page.waitForSelector(
-        `div[aria-label=${escapeXpathStr("Message")}]`,
+        'div[aria-label="Message"]',
       );
       if (!messageInput) {
         throw new Error("Message input not found");
