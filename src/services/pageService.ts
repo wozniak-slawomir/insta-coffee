@@ -1061,7 +1061,7 @@ export class PageService {
       await this.tryPressButton(sendButton, "Send button");
       logger.log("Message sent successfully");
 
-      return false;
+      return true;
     } catch (error) {
       console.error("Error sending message:", error);
       return false;
