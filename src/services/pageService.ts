@@ -1080,28 +1080,57 @@ export class PageService {
     }
   }
 
-  async likeHomePagePosts(numberOfPostsToLike: number): Promise<void> {
-    try {
-      // Navigate to the homepage
-      await this.page.goto("https://www.instagram.com/");
+  async likeHomePagePosts(
+    numberOfPostsToLike: number,
+    likeRatio: number,
+  ): Promise<void> {
+    // Navigate to the homepage
+    await this.goHome();
 
-      // Wait for the homepage to load
-      await this.page.waitForSelector("article");
+    // Wait for the homepage to load
+    await this.page.waitForSelector("article");
 
-      let likedPosts = 0;
+    let likedPosts = 0;
 
-      while (likedPosts < numberOfPostsToLike) {
-        // Randomly like posts (e.g., in 40% of cases)
-        if (Math.random() <= 0.4) {
+    while (likedPosts < numberOfPostsToLike) {
+      // Detect posts
+      const posts = await this.page.$$("article");
+
+      for (const post of posts) {
+        if (likedPosts >= numberOfPostsToLike) break;
+
+        // Scroll to the post
+        await this.page.evaluate((post) => {
+          post.scrollIntoView();
+        }, post);
+
+        // Randomly like posts based on the like ratio
+        if (Math.random() <= likeRatio) {
           // Like the post
           await this.tryPressLikeButton();
           likedPosts++;
 
           logger.log("Entering a post to get post information");
-          const commentButton = await this.page.$(
-            `svg[aria-label=${escapeXpathStr("Comment")}]`,
+
+          // Click on the comment button to get the username and href
+          const potentialCommentButtons = await post.$$('div[role="button"]');
+          const childCommentButtons = await Promise.all(
+            potentialCommentButtons.map((el) =>
+              el.$('svg[aria-label="Comment"]')
+            ),
           );
-          await this.tryPressButton(commentButton, "View all button");
+          const [commentButton] = potentialCommentButtons.filter(
+            (_el, index) => {
+              return !!childCommentButtons[index];
+            },
+          );
+          if (commentButton) {
+            logger.log("Comment button found");
+            await this.tryPressButton(commentButton, "Comment button");
+            await sleep(2000);
+          } else {
+            throw new Error("Comment button not found, cannot continue");
+          }
 
           const usernameContainer = await this.page.$(
             'div[role="presentation"] a',
@@ -1130,15 +1159,13 @@ export class PageService {
           await this.tryPressButton(closePostButton, "Close post button");
         }
       }
-
-      // Scroll down to load more posts
-      await this.page.evaluate(() => {
-        (window as any).scrollBy(0, (window as any).innerHeight);
-      });
-
-      await sleep(3000); // Sleep for 3 seconds after scrolling
-    } catch (error) {
-      logger.error("Error liking homepage posts:", error);
     }
+
+    // Scroll down to load more posts
+    await this.page.evaluate(() => {
+      (window as any).scrollBy(0, (window as any).innerHeight);
+    });
+
+    await sleep(3000); // Sleep for 3 seconds after scrolling
   }
 }
