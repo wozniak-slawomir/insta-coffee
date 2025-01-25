@@ -5,7 +5,6 @@ import { logger, validateEnv } from "./utils.ts";
 // @ts-types="npm:@types/node-schedule"
 import schedule from "node-schedule";
 import { Runtime } from "./Runtime.ts";
-import { sendSMS } from "./services/sms.ts";
 
 validateEnv(Deno.env);
 
@@ -19,12 +18,7 @@ rule.minute = 0;
 const runtime = myContainer.get<Runtime>(TYPES.Runtime);
 
 schedule.scheduleJob(rule, async () => {
-  try {
-    await runtime.run();
-  } catch (e) {
-    logger.error("App critical error:", e);
-    await sendSMS(new Error(`App critical error: ${e}`));
-  }
+  await runtime.run();
 });
 
 logger.log(`Cron job scheduled. App will run every day at ${dailyRun}:00`);
