@@ -1,6 +1,12 @@
 import { join } from "@std/path/join";
 import sqlite3 from "npm:sqlite3";
-import { FollowedUser, LikedPhoto, Stats, UnfollowedUser } from "../types.ts";
+import {
+  FollowedUser,
+  LikedPhoto,
+  LikedStory,
+  Stats,
+  UnfollowedUser,
+} from "../types.ts";
 import { getPrevMidnight, logger } from "../utils.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
@@ -39,6 +45,9 @@ export class Database {
     );
     await this.db.run(
       "CREATE TABLE IF NOT EXISTS liked_photos (username TEXT, href TEXT PRIMARY KEY, time INTEGER)",
+    );
+    await this.db.run(
+      "CREATE TABLE IF NOT EXISTS liked_stories (username TEXT, time INTEGER, PRIMARY KEY (username, time))",
     );
     await this.db.run(
       "CREATE TABLE IF NOT EXISTS metadata (name TEXT PRIMARY KEY, value TEXT)",
@@ -92,9 +101,18 @@ export class Database {
     );
   }
 
-  async getLikedToday() {
+  async getLikedPhotosToday() {
     return await this.db.all<LikedPhoto[]>(
       "SELECT * FROM liked_photos WHERE time > ?",
+      [
+        getPrevMidnight(),
+      ],
+    );
+  }
+
+  async getLikedStoriesToday() {
+    return await this.db.all<LikedStory[]>(
+      "SELECT * FROM liked_stories WHERE time > ?",
       [
         getPrevMidnight(),
       ],
@@ -151,6 +169,15 @@ export class Database {
     logger.log("Generating user agent");
     return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
     // TODO: Maybe improve generating?
+  }
+
+  async addLikedStory(story: LikedStory) {
+    logger.log(`Adding liked story of ${story.username} to database`);
+
+    await this.db.run(
+      "INSERT INTO liked_stories (username, time) VALUES (?, ?)",
+      [story.username, story.time],
+    );
   }
 
   async addLikedPhoto(photo: LikedPhoto) {

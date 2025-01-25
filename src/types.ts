@@ -125,6 +125,11 @@ export type EnvValues = {
   LOGS_PATH: string;
 };
 
+export interface LikedStory {
+  username: string;
+  time: number;
+}
+
 export interface LikedPhoto {
   username: string;
   href: string;

@@ -229,24 +229,27 @@ export class PageService {
     }
   }
 
-  async processStories(follower: string, numberOfStoriesToLike: number) {
+  async processStories(
+    follower: string,
+    numberOfStoriesToLike: number,
+    likeRatio: number,
+  ) {
     let likedStories = 0;
     let storiesViewed = 0;
 
     const hasStory = await this.clickStoryIfHas(follower);
     if (!hasStory) return;
 
-    while (likedStories < numberOfStoriesToLike || storiesViewed < 10) {
+    while (likedStories < numberOfStoriesToLike || storiesViewed < 5) {
       await this.pauseStory();
 
-      // Randomly like stories (e.g., in 20% of cases)
-      if (Math.random() < 0.2) {
+      // Randomly like stories based on likeRatio
+      if (Math.random() < likeRatio) {
         const liked = await this.tryPressLikeButton();
         if (liked) {
-          this.db.addLikedPhoto({
+          this.db.addLikedStory({
             username: follower,
             time: new Date().getTime(),
-            href: this.page.url(),
           });
           likedStories++;
         }
