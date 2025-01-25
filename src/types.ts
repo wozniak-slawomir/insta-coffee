@@ -98,6 +98,14 @@ export const EnvSchema = {
     type: Boolean,
     required: false,
   },
+  SMS_RECEIVER: {
+    type: String,
+    required: false,
+  },
+  SMS_API_TOKEN: {
+    type: String,
+    required: false,
+  },
 } as const;
 
 export type EnvSchemaKey = keyof typeof EnvSchema;

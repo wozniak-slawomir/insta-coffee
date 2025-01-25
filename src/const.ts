@@ -1,4 +1,5 @@
 export const INSTAGRAM_URL = "https://www.instagram.com";
+export const SMS_API_URL = "https://api2.smsplanet.pl/sms";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const HOUR_MS = 60 * 60 * 1000;
