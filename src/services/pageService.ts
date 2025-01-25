@@ -1012,9 +1012,21 @@ export class PageService {
     }
     await searchInput.type(username, { delay: 100 });
 
-    const userLink = await this.page.waitForSelector(`a[href="/${username}/"]`);
+    await sleep(2000);
+
+    const userLink = await this.page.waitForSelector(
+      `a[role="link"][href="/${username}/"]`,
+    );
     if (userLink) {
       await this.tryPressButton(userLink, "User link");
+    } else {
+      logger.log("User link not found for" + username);
+      logger.log("navigating to " + username + " using url");
+      await this.page.goto(`https://www.instagram.com/${username}/`);
+    }
+
+    if (this.page.url() === `${INSTAGRAM_URL}/${username}/`) {
+      logger.log("Successfully navigated to", username);
     } else {
       logger.log("User link not found for" + username);
       logger.log("navigating to " + username + " using url");
@@ -1040,7 +1052,7 @@ export class PageService {
 
       // Wait for the message input to appear
       const messageInput = await this.page.waitForSelector(
-        'div[aria-label="Message"]',
+        'div[role="textbox"]',
       );
       if (!messageInput) {
         throw new Error("Message input not found");
