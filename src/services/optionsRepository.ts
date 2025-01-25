@@ -24,4 +24,8 @@ export class OptionsRepository {
   setOptions(options: AppTypes.InstagramBotOptions): void {
     this.options = options;
   }
+
+  getMessage(): string {
+    return this.options.message;
+  }
 }
