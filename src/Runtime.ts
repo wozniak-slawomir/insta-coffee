@@ -10,7 +10,6 @@ import { botTests, logger, shuffleArray, sleep } from "./utils.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
 import { UserService } from "./services/userService.ts";
 import { NotificationService } from "./services/notificationService.ts";
-import { sendSMS } from "./services/sms.ts";
 
 @injectable()
 export class Runtime {
@@ -86,7 +85,9 @@ export class Runtime {
       }
     } catch (e) {
       logger.error("App critical error:", e);
-      await sendSMS(new Error(`App critical error: ${e}`));
+      await this.notificationService.sendCriticalSMS(
+        e as Error,
+      );
     }
   }
 

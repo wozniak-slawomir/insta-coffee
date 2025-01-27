@@ -9,6 +9,7 @@ import {
 } from "../utils.ts";
 import { Database } from "./db.ts";
 import { sendMail } from "./mail.ts";
+import { sendSMS } from "./sms.ts";
 
 @injectable()
 export class NotificationService {
@@ -56,5 +57,9 @@ export class NotificationService {
     } catch (error) {
       logger.error("Error sending mail", error);
     }
+  }
+
+  async sendCriticalSMS(error: Error) {
+    await sendSMS(`Instagram critical bot error: ${error.message}`);
   }
 }

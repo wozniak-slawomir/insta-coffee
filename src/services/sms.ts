@@ -1,16 +1,16 @@
-import { SMS_API_URL } from "../const.ts";
+import { APP_NAME, SMS_API_URL } from "../const.ts";
 import { logger } from "../utils.ts";
 
-export const sendSMS = async (error: Error) => {
+export const sendSMS = async (message: string) => {
   if (!Deno.env.get("SMS_RECEIVER") || !Deno.env.get("SMS_API_TOKEN")) {
     return;
   }
 
   const receiver = Deno.env.get("SMS_RECEIVER") as string;
   const body = {
-    from: "ManageIg",
+    from: APP_NAME,
     to: receiver,
-    msg: `Instagram critical bot error: ${error.message}`,
+    msg: message,
   };
 
   logger.log("Sending error SMS to", receiver);
