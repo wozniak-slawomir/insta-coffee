@@ -232,7 +232,7 @@ export class PageService {
   async processStories(
     follower: string,
     numberOfStoriesToLike: number,
-    likeRatio: number,
+    likeRatio = 0.4,
   ) {
     let likedStories = 0;
     let storiesViewed = 0;
