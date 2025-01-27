@@ -1161,10 +1161,7 @@ export class PageService {
           });
           await sleep(2000); // Sleep for 2 seconds between likes
 
-          const closePostButton = await this.page.$(
-            `svg[aria-label="Close"]`,
-          );
-          await this.tryPressButton(closePostButton, "Close post button");
+          await this.tryPressCloseButton();
         }
       }
     }
