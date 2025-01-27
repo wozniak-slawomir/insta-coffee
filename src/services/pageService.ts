@@ -1082,7 +1082,7 @@ export class PageService {
 
   async likeHomePagePosts(
     numberOfPostsToLike: number,
-    likeRatio: number,
+    likeRatio = 0.4,
   ): Promise<void> {
     // Navigate to the homepage
     await this.goHome();
@@ -1104,11 +1104,19 @@ export class PageService {
           post.scrollIntoView();
         }, post);
 
+        await sleep(2000);
+
         // Randomly like posts based on the like ratio
         if (Math.random() <= likeRatio) {
           // Like the post
-          await this.tryPressLikeButton();
-          likedPosts++;
+          const isButtonLiked = await this.tryPressLikeButton();
+          if (isButtonLiked) {
+            likedPosts++;
+            await sleep(2000);
+          } else {
+            logger.log("Liking post failed, breaking loop");
+            break;
+          }
 
           logger.log("Entering a post to get post information");
 
@@ -1136,25 +1144,25 @@ export class PageService {
             'div[role="presentation"] a',
           );
 
-          try {
-            const username = await this.page.evaluate(
-              (el) => el.innerText,
-              usernameContainer,
-            );
+          const username = await this.page.evaluate(
+            (el) => el.innerText,
+            usernameContainer,
+          );
 
-            // Add liked photo to the database
-            this.db.addLikedPhoto({
-              username: username,
-              time: new Date().getTime(),
-              href: this.page.url(),
-            });
-          } catch (error) {
-            logger.error("Error getting username:", error);
+          if (!username) {
+            throw new Error("Failed to get username");
           }
+
+          // Add liked photo to the database
+          this.db.addLikedPhoto({
+            username: username,
+            time: new Date().getTime(),
+            href: this.page.url(),
+          });
           await sleep(2000); // Sleep for 2 seconds between likes
 
           const closePostButton = await this.page.$(
-            `svg[aria-label=${escapeXpathStr("Close")}]`,
+            `svg[aria-label="Close"]`,
           );
           await this.tryPressButton(closePostButton, "Close post button");
         }
