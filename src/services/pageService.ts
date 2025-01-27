@@ -309,14 +309,24 @@ export class PageService {
     return false;
   }
 
-  async tryPressCloseButton() {
-    await this.tryPressButton(
-      await this.page.$(
-        'svg[aria-label="Close"]',
-      ),
-      "close button",
+  async tryPressCloseButton(wrapper: ElementHandle | Page = this.page) {
+    const potentialCloseButtons = await wrapper.$$(
+      'div[role="button"]',
     );
-    await sleep(4000);
+    const childCloseButtons = await Promise.all(
+      potentialCloseButtons.map((el) => el.$('svg[aria-label="Close"]')),
+    );
+    const [closeButton] = potentialCloseButtons.filter((_el, index) => {
+      return !!childCloseButtons[index];
+    });
+
+    if (closeButton) {
+      logger.log("Close button found");
+      await this.tryPressButton(closeButton, "Close button");
+      await sleep(2000);
+    }
+    logger.log("Close button not found");
+    return false;
   }
 
   async clickStoryIfHas(
