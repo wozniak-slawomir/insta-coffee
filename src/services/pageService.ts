@@ -205,7 +205,7 @@ export class PageService {
     if (!elementHandle) {
       logger.warn(`Button not found: ${name}`);
 
-      return;
+      return false;
     }
     logger.log(`Pressing button: ${name}`);
 
@@ -213,18 +213,19 @@ export class PageService {
       await this.cursor.click(elementHandle);
       await sleep(sleepMs);
 
-      return;
+      return true;
     } catch (err) {
       logger.warn(err);
       logger.warn(`Failed to ghost press button: ${name}`);
     }
     try {
-      await elementHandle?.click();
+      await elementHandle.click();
       await sleep(sleepMs);
+      return true;
     } catch (err) {
       logger.warn(err);
-      await this.takeScreenshot();
       logger.warn(`Failed to click button: ${name}`);
+      return false;
     }
   }
 
@@ -286,14 +287,10 @@ export class PageService {
   }
 
   async tryPressLikeButton(wrapper: ElementHandle | Page = this.page) {
-    const potentialLikeButtons = await wrapper.$$(
-      'div[role="button"]',
-    );
-    const childLikeButtons = await Promise.all(
-      potentialLikeButtons.map((el) => el.$('svg[aria-label="Like"]')),
-    );
-    const [likeButton] = potentialLikeButtons.filter((_el, index) => {
-      return !!childLikeButtons[index];
+    const likeButton = await this.getIgButton({
+      wrapper,
+      selector: 'svg[aria-label="Like"]',
+      buttonDescription: "Like button",
     });
 
     if (likeButton) {
@@ -309,14 +306,12 @@ export class PageService {
     return false;
   }
 
-  async tryPressCloseButton() {
-    await this.tryPressButton(
-      await this.page.$(
-        'svg[aria-label="Close"]',
-      ),
-      "close button",
-    );
-    await sleep(4000);
+  async tryPressCloseButton(wrapper: ElementHandle | Page = this.page) {
+    return await this.clickIgButton({
+      wrapper,
+      selector: 'svg[aria-label="Close"][height="18"]',
+      buttonDescription: "Close button",
+    });
   }
 
   async clickStoryIfHas(
@@ -326,15 +321,11 @@ export class PageService {
       await this.gotoUrl(`${INSTAGRAM_URL}/${username}`);
     }
 
-    const potentialWrappers = await this.page.$$(
-      'div[role="button"]',
-    );
-    const potentialProfilePictures = await Promise.all(
-      potentialWrappers.map((el) => el.$('img[alt*="profile picture"]')),
-    );
-    const [profilePicture] = potentialWrappers.filter((_el, index) => {
-      return !!potentialProfilePictures[index];
+    const profilePicture = await this.getIgButton({
+      selector: 'img[alt*="profile picture"]',
+      buttonDescription: "Story profile picture",
     });
+
     const hasStory = await profilePicture?.$("canvas");
 
     if (hasStory) {
@@ -347,14 +338,9 @@ export class PageService {
   }
 
   async pauseStory() {
-    const potentialPauseButtons = await this.page.$$(
-      'div[role="button"]',
-    );
-    const childPauseButtons = await Promise.all(
-      potentialPauseButtons.map((el) => el.$('svg[aria-label="Pause"]')),
-    );
-    const [likeButton] = potentialPauseButtons.filter((_el, index) => {
-      return !!childPauseButtons[index];
+    const likeButton = await this.getIgButton({
+      selector: 'svg[aria-label="Pause"]',
+      buttonDescription: "Pause button",
     });
 
     if (likeButton) {
@@ -1077,6 +1063,160 @@ export class PageService {
     } catch (error) {
       console.error("Error sending message:", error);
       return false;
+    }
+  }
+
+  /** A lot of buttons are created in a very specific way.
+    They are divs with role="button" that contain an svg element.
+    Therefore it's not possible to click only SVG element because sometimes it does not trigger events.
+    This function finds the button that contains the svg element and clicks it.
+  */
+  async getIgButton(
+    {
+      selector,
+      wrapper = this.page,
+      buttonDescription,
+    }: {
+      selector: string;
+      wrapper?: ElementHandle | Page;
+      buttonDescription: string;
+    },
+  ) {
+    const potentialWrapperButtons = await wrapper.$$('div[role="button"]');
+    const svgButtons = await Promise.all(
+      potentialWrapperButtons.map((el) => el.$(selector)),
+    );
+    const [button] = potentialWrapperButtons.filter(
+      (_el, index) => {
+        return !!svgButtons[index];
+      },
+    );
+    if (!button) {
+      logger.log(`${buttonDescription} not found`);
+      return null;
+    }
+
+    return button;
+  }
+
+  /** A lot of buttons are created in a very specific way.
+    They are divs with role="button" that contain an svg element.
+    Therefore it's not possible to click only SVG element because sometimes it does not trigger events.
+    This function finds the button that contains the svg element and clicks it.
+  */
+  async clickIgButton(
+    options: {
+      selector: string;
+      wrapper?: ElementHandle | Page;
+      buttonDescription: string;
+    },
+  ) {
+    const button = await this.getIgButton(options);
+
+    if (!button) {
+      logger.log(`${options.buttonDescription} not found`);
+      return false;
+    }
+
+    return this.tryPressButton(button, options.buttonDescription);
+  }
+
+  /**
+   * Like posts on the Instagram homepage.
+   */
+  async likeHomePagePosts(
+    numberOfPostsToLike: number,
+    likeRatio = 0.4,
+  ): Promise<void> {
+    await this.goHome();
+    await this.page.waitForSelector("article");
+
+    let likedPosts = 0;
+    let seenPosts = 0;
+
+    wrapperLoop: while (likedPosts < numberOfPostsToLike) {
+      const posts = await this.page.$$("article");
+
+      // Start from posts that have not been seen yet
+      for (let i = seenPosts; i < posts.length; i++) {
+        if (likedPosts >= numberOfPostsToLike) break wrapperLoop;
+
+        await this.page.evaluate((post) => {
+          post.scrollIntoView({ behavior: "smooth" });
+        }, posts[i]);
+
+        await sleep(2000);
+
+        // Randomly like posts based on the like ratio
+        if (Math.random() <= likeRatio) {
+          const isButtonLiked = await this.tryPressLikeButton(posts[i]);
+
+          if (isButtonLiked) {
+            likedPosts++;
+            await sleep(2000);
+          } else {
+            logger.log("Liking post failed, breaking loop");
+            break;
+          }
+
+          logger.log("Entering a post to get post information");
+
+          const commentButtonClicked = await this.clickIgButton({
+            selector: 'svg[aria-label="Comment"]',
+            wrapper: posts[i],
+            buttonDescription: "Comment button",
+          });
+
+          if (!commentButtonClicked) {
+            logger.error("Comment button not clicked, continue to next post");
+            continue;
+          }
+
+          const wrapper =
+            (await this.page.waitForSelector("div[role='dialog']")) ??
+              this.page;
+
+          const usernameContainer = await wrapper.$(
+            'div[role="presentation"] a',
+          );
+
+          const username = await this.page.evaluate(
+            (el) => el.innerText,
+            usernameContainer,
+          );
+
+          if (!username) {
+            logger.error("Failed to get username, breaking loop");
+            break wrapperLoop;
+          }
+
+          this.db.addLikedPhoto({
+            username: username,
+            time: new Date().getTime(),
+            href: this.page.url(),
+          });
+          await sleep(2000);
+
+          const closed = await this.tryPressCloseButton();
+          if (!closed) {
+            logger.error("Failed to close post, breaking loop");
+            break wrapperLoop;
+          }
+        }
+
+        logger.log("scrolling down to load more posts");
+
+        await this.page.evaluate(() => {
+          (window as any).scrollBy({
+            left: 0,
+            top: (window as any).innerHeight,
+            behavior: "smooth",
+          });
+        });
+
+        seenPosts++;
+        await sleep(3000);
+      }
     }
   }
 }
