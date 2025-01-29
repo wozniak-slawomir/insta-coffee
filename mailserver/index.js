@@ -35,12 +35,29 @@ const sendMail = async ({
   usersFollowed,
   usersUnfollowed,
   postsLiked,
+  storiesLiked,
   username,
   stats,
 }) => {
   if (!Array.isArray(stats) || stats.length < 4) {
     throw new Error("Invalid stats data");
   }
+
+  const groupUsernames = (array) => {
+    const grouped = array.reduce((acc, username) => {
+      const existingUser = acc.find((user) => user.username === username);
+      if (existingUser) {
+        existingUser.count += 1;
+      } else {
+        acc.push({ username: username, count: 1 });
+      }
+      return acc;
+    }, []);
+
+    return grouped;
+  };
+
+  const groupedStories = groupUsernames(storiesLiked);
 
   const [stats90days, stats30days, stats7days, statsToday] = stats;
   const diff90days = statsToday.followers - stats90days.followers;
@@ -59,6 +76,7 @@ const sendMail = async ({
     usersFollowed,
     usersUnfollowed,
     postsLiked,
+    groupedStories,
     username,
     diff90days,
     diff30days,
@@ -103,6 +121,7 @@ const server = http.createServer((req, res) => {
         usersFollowed,
         usersUnfollowed,
         postsLiked,
+        storiesLiked,
         username,
         stats,
       } = JSON.parse(body);
@@ -113,6 +132,7 @@ const server = http.createServer((req, res) => {
           usersFollowed,
           usersUnfollowed,
           postsLiked,
+          storiesLiked,
           username,
           stats,
         });

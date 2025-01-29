@@ -31,10 +31,16 @@ export class NotificationService {
         return;
       }
 
-      const [followedToday, unfollowedToday, likedToday] = await Promise.all([
+      const [
+        followedToday,
+        unfollowedToday,
+        likedPhotosToday,
+        likedStoriesToday,
+      ] = await Promise.all([
         this.db.getFollowedToday(),
         this.db.getUnfollowedToday(),
-        this.db.getLikedToday(),
+        this.db.getLikedPhotosToday(),
+        this.db.getLikedStoriesToday(),
       ]);
 
       const stats = await Promise.all([
@@ -49,7 +55,8 @@ export class NotificationService {
         receiver: options.emailToNotify,
         usersFollowed: followedToday.map((user) => user.username),
         usersUnfollowed: unfollowedToday.map((user) => user.username),
-        postsLiked: likedToday,
+        postsLiked: likedPhotosToday,
+        storiesLiked: likedStoriesToday.map((story) => story.username),
         stats,
       });
       await this.db.saveLastMailSentTime();

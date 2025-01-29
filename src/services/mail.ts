@@ -10,6 +10,7 @@ export const sendMail = async (body: {
   usersFollowed: string[];
   usersUnfollowed: string[];
   postsLiked: LikedPhoto[];
+  storiesLiked: string[];
   stats: Array<Stats>;
 }) => {
   const url = `${Deno.env.get("MAILSERVER_HOST")}:${
