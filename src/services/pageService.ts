@@ -126,14 +126,20 @@ export class PageService {
   }
 
   async homeLogoHandler() {
-    return await this.page.$('a[href="/"]');
+    const handler = await this.page.$('a[href="/"]');
+    if (handler) {
+      return handler;
+    } else return await this.page.$('a[href="/?hl=en"]');
   }
 
   async goHome() {
     await this.tryPressButton(await this.homeLogoHandler(), "Home logo");
-    if (this.page.url() === `${INSTAGRAM_URL}/`) return;
+    if (
+      this.page.url() === `${INSTAGRAM_URL}/` ||
+      this.page.url() === `${INSTAGRAM_URL}/?hl=en`
+    ) return;
 
-    logger.warn("Failed to go home, retrying");
+    logger.warn("Failed to go home, retrying using url...");
     return await this.gotoUrl(`${INSTAGRAM_URL}/?hl=en`);
   }
 
@@ -144,37 +150,6 @@ export class PageService {
       throw new Error("No pre element found");
     }
     return JSON.parse(await (await pre.getProperty("textContent")).jsonValue());
-  }
-
-  async gotoWithRetry(url: string, maxAttempts = 3) {
-    for (let attempt = 1;; attempt += 1) {
-      logger.log(`Goto ${url}`);
-      const response = await this.gotoUrl(url);
-
-      if (!response) continue;
-
-      const status = response.status();
-      logger.log("Page loaded");
-      await sleep(2000);
-
-      // https://www.reddit.com/r/Instagram/comments/kwrt0s/error_560/
-      // https://github.com/mifi/instauto/issues/60
-      if (![560, 429].includes(status)) return status;
-
-      if (attempt >= maxAttempts) {
-        throw new Error(
-          `Navigate to user failed after ${maxAttempts} attempts, last status: ${status}`,
-        );
-      }
-
-      logger.info(`Got ${status} - Retrying request later...`);
-      if (status === 429) {
-        logger.warn(
-          "429 Too Many Requests could mean that Instagram suspects you're using a bot. You could try to use the Instagram Mobile app from the same IP for a few days first",
-        );
-      }
-      await sleep((attempt + 1) * 30 * 60 * 1000);
-    }
   }
 
   // Tries to accept cookies by clicking through a few possible dialogs
@@ -441,43 +416,6 @@ export class PageService {
     return false;
   }
 
-  // TODO delete this function and replace it with a better one
-  async navigateToUser(username: string) {
-    if (this.isAlreadyOnUserPage(username)) return true;
-
-    // logger.log('navigating from', page.url(), 'to', url);
-    logger.log(`Navigating to user ${username}`);
-
-    const url = getUserPageUrl(username);
-    const status = await this.gotoWithRetry(url);
-    if (status === 404) {
-      logger.warn("User page returned 404");
-      return false;
-    }
-
-    if (status === 200) {
-      // logger.log('Page returned 200 ☑️');
-      // some pages return 200 but nothing there (I think deleted accounts)
-      // https://github.com/mifi/SimpleInstaBot/issues/48
-      // example: https://www.instagram.com/victorialarson__/
-      // so we check if the page has the user's name on it
-      const elementHandle = await this.page.$(
-        `span::-p-text(${escapeXpathStr(username)})`,
-      );
-      if (!elementHandle) logger.warn(`Cannot find text "${username}" on page`);
-      return !!elementHandle;
-    }
-
-    throw new Error(`Navigate to user failed with status ${status}`);
-  }
-
-  async navigateToUserWithCheck(username: string) {
-    if (!(await this.navigateToUser(username))) {
-      await this.takeScreenshot();
-      throw new Error("User not found");
-    }
-  }
-
   async navigateToUserAndGetData(username: string) {
     const cachedUserData = this.userDataCache[username];
 
@@ -488,7 +426,7 @@ export class PageService {
 
     if (cachedUserData != null) {
       // if we already have userData, just navigate
-      await this.navigateToUserWithCheck(username);
+      await this.goToUser(username);
       return cachedUserData;
     }
 
@@ -566,7 +504,7 @@ export class PageService {
             },
             { timeout: 30000 },
           ),
-          this.navigateToUserWithCheck(username),
+          this.goToUser(username),
           // page.waitForNavigation({ waitUntil: 'networkidle0' }),
         ]);
 
@@ -579,7 +517,7 @@ export class PageService {
 
     logger.log("Trying to get user data from HTML");
 
-    await this.navigateToUserWithCheck(username);
+    await this.goToUser(username);
     let userData = await getUserDataFromPage();
     if (userData) {
       this.userDataCache[username] = userData;
@@ -599,7 +537,7 @@ export class PageService {
   }
 
   async followUser(username: string) {
-    await this.navigateToUserWithCheck(username);
+    await this.goToUser(username);
     const elementHandle = await this.findFollowButton();
 
     if (!elementHandle) {
@@ -646,7 +584,7 @@ export class PageService {
   // See https://github.com/timgrossmann/InstaPy/pull/2345
   // https://github.com/timgrossmann/InstaPy/issues/2355
   async unfollowUser(username: string) {
-    await this.navigateToUserWithCheck(username);
+    await this.goToUser(username);
     logger.log(`Unfollowing user ${username}`);
 
     const res: UnfollowedUser = {
@@ -712,7 +650,7 @@ export class PageService {
       for (const username of list) {
         if (await condition(username)) {
           try {
-            const userFound = await this.navigateToUser(username);
+            const userFound = await this.goToUser(username);
 
             if (!userFound) {
               // to avoid repeatedly unfollowing failed users, flag them as already unfollowed
@@ -1026,22 +964,54 @@ export class PageService {
     logger.log("Turned off notifications");
   }
 
-  async goToUser(username: string) {
-    if (this.isAlreadyOnUserPage(username)) return;
+  async goToClientUserPage() {
+    const { username } = this.optionsRepository.getOptions();
 
-    await this.goHome();
-
-    const searchButton = await this.page.waitForSelector(
-      'svg[aria-label="Search"]',
+    const userLink = await this.page.waitForSelector(
+      `a[role="link"][href="/${username}/"]`,
     );
-    await this.tryPressButton(searchButton, "Search button");
+    if (userLink) {
+      await this.tryPressButton(userLink, "Client user link");
+    }
+
+    if (this.page.url().includes(`${INSTAGRAM_URL}/${username}`)) {
+      logger.log("Successfully navigated to", username);
+    } else {
+      logger.log("Could not navigate to", username, "retrying using url");
+      await this.page.goto(`https://www.instagram.com/${username}/`);
+    }
+
+    return this.page.url().includes(`${INSTAGRAM_URL}/${username}`);
+  }
+
+  async goToUser(username: string) {
+    if (this.isAlreadyOnUserPage(username)) return true;
+
+    const isMyUsername =
+      username === this.optionsRepository.getOptions().username;
+
+    if (isMyUsername) {
+      return await this.goToClientUserPage();
+    }
+
+    const searchClicked = await this.clickIgButton({
+      selector: 'svg[aria-label="Search"]',
+      buttonDescription: "Search button",
+      isLink: true,
+    });
+
+    if (!searchClicked) {
+      logger.error("Search button not found. Retrying using url.");
+      return await this.page.goto(`https://www.instagram.com/${username}/`);
+    }
 
     // Wait for the search input to appear and type the username
     const searchInput = await this.page.waitForSelector(
       'input[aria-label="Search input"]',
     );
     if (!searchInput) {
-      throw new Error("Search input not found");
+      logger.error("Search input not found. Retrying using url.");
+      return await this.page.goto(`https://www.instagram.com/${username}/`);
     }
     await searchInput.type(username, { delay: 100 });
 
@@ -1052,17 +1022,13 @@ export class PageService {
     );
     if (userLink) {
       await this.tryPressButton(userLink, "User link");
-    } else {
-      logger.log("User link not found for" + username);
-      logger.log("navigating to " + username + " using url");
-      await this.page.goto(`https://www.instagram.com/${username}/`);
     }
 
-    if (this.page.url() === `${INSTAGRAM_URL}/${username}/`) {
+    if (this.page.url().includes(`${INSTAGRAM_URL}/${username}`)) {
       logger.log("Successfully navigated to", username);
+      return true;
     } else {
-      logger.log("User link not found for" + username);
-      logger.log("navigating to " + username + " using url");
+      logger.log("Could not navigate to", username, "retrying using url");
       await this.page.goto(`https://www.instagram.com/${username}/`);
     }
   }
@@ -1123,13 +1089,17 @@ export class PageService {
       selector,
       wrapper = this.page,
       buttonDescription,
+      isLink = false,
     }: {
       selector: string;
       wrapper?: ElementHandle | Page;
       buttonDescription: string;
+      isLink?: boolean;
     },
   ) {
-    const potentialWrapperButtons = await wrapper.$$('div[role="button"]');
+    const potentialWrapperButtons = await wrapper.$$(
+      isLink ? 'a[role="link"]' : 'div[role="button"]',
+    );
     const svgButtons = await Promise.all(
       potentialWrapperButtons.map((el) => el.$(selector)),
     );
@@ -1156,12 +1126,12 @@ export class PageService {
       selector: string;
       wrapper?: ElementHandle | Page;
       buttonDescription: string;
+      isLink?: boolean;
     },
   ) {
     const button = await this.getIgButton(options);
 
     if (!button) {
-      logger.log(`${options.buttonDescription} not found`);
       return false;
     }
 
