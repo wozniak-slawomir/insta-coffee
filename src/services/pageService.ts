@@ -229,11 +229,22 @@ export class PageService {
     }
   }
 
-  async processStories(
-    follower: string,
-    numberOfStoriesToLike: number,
+  /**
+   * Process stories of a follower, liking a specified number of stories based on a like ratio.
+   * @param params - The parameters for processing stories.
+   * @param params.follower - The username of the follower whose stories are to be processed.
+   * @param params.numberOfStoriesToLike - The number of stories to like.
+   * @param params.likeRatio - The ratio of stories to like (default is 0.4).
+   */
+  async processStories({
+    follower,
+    numberOfStoriesToLike,
     likeRatio = 0.4,
-  ) {
+  }: {
+    follower: string;
+    numberOfStoriesToLike: number;
+    likeRatio?: number;
+  }) {
     let likedStories = 0;
     let storiesViewed = 0;
 
@@ -255,18 +266,21 @@ export class PageService {
         }
       }
       // Skip story
-      const rightButton = await this.page.$(
-        'div[role="button"] svg[aria-label="Next"]',
-      );
-      if (rightButton) {
-        await this.tryPressButton(rightButton, "Right button");
-      } else {
+      const clicked = await this.clickIgButton({
+        selector: 'svg[aria-label="Next"]',
+        buttonDescription: "Next story button",
+      });
+      if (!clicked) {
         logger.log("No more stories, breaking");
         break;
       }
       storiesViewed++;
     }
-    await this.tryPressCloseButton();
+    const closeClicked = await this.tryPressCloseButton();
+
+    if (!closeClicked) {
+      logger.warn("Failed to close story");
+    }
   }
 
   async findFollowButton() {
@@ -330,9 +344,19 @@ export class PageService {
   }
 
   async tryPressCloseButton(wrapper: ElementHandle | Page = this.page) {
-    return await this.clickIgButton({
+    const smallClose = await this.clickIgButton({
       wrapper,
       selector: 'svg[aria-label="Close"][height="18"]',
+      buttonDescription: "Close button",
+    });
+
+    if (smallClose) return true;
+
+    logger.log("Small close (18px) button not found. Trying 24px");
+
+    return await this.clickIgButton({
+      wrapper,
+      selector: 'svg[aria-label="Close"][height="24"]',
       buttonDescription: "Close button",
     });
   }
@@ -353,7 +377,7 @@ export class PageService {
 
     if (hasStory) {
       logger.log("User has story, clicking");
-      await this.tryPressButton(profilePicture, "Story profile picture");
+      await this.tryPressButton(profilePicture, "Story profile picture", 1000);
       return true;
     }
     logger.log("User does not have story");
@@ -368,12 +392,12 @@ export class PageService {
 
     if (likeButton) {
       logger.log("Pause button found");
-      await this.tryPressButton(likeButton, "Pause button");
+      await this.tryPressButton(likeButton, "Pause button", 1000);
       const didButtonChangeState =
         !!(await likeButton.$('svg[aria-label="Play"]'));
       logger.warn("Did button change state?", didButtonChangeState);
 
-      await sleep(5000);
+      await sleep(2000);
       return didButtonChangeState;
     }
     logger.log("Pause button not found");
