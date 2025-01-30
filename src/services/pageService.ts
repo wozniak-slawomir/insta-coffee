@@ -33,8 +33,6 @@ export class PageService {
   browser: PuppetterBrowser;
   username: string;
   userDataCache: Record<string, UserData> = {};
-  dailyFollowedUsers: string[] = [];
-  dailyUnfollowedUsers: string[] = [];
   cursor: GhostCursor;
 
   async initPageService(username: string) {
@@ -49,8 +47,6 @@ export class PageService {
     this.cursor = createCursor(this.page);
     this.username = username;
     this.userDataCache = {};
-    this.dailyFollowedUsers = [];
-    this.dailyUnfollowedUsers = [];
 
     return this;
   }
@@ -568,7 +564,6 @@ export class PageService {
       };
 
       await this.db.addPrevFollowedUser(entry);
-      this.dailyFollowedUsers.push(username);
 
       if (!elementHandle2) {
         logger.log("Button did not change state - Sleeping 1 min");
@@ -623,7 +618,6 @@ export class PageService {
       }
 
       await this.db.addPrevUnfollowedUser(res);
-      this.dailyUnfollowedUsers.push(username);
     }
 
     await sleep(1000);
@@ -660,7 +654,6 @@ export class PageService {
                 time: new Date().getTime(),
                 no_action_taken: 1,
               });
-              this.dailyUnfollowedUsers.push(username);
               await sleep(3000);
             } else {
               const { no_action_taken } = await this.unfollowUser(username);
