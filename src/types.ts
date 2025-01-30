@@ -1,4 +1,4 @@
-export interface InstagramBotOptions {
+export interface InstaCoffeeOptions {
   username: string;
   password?: string;
   enableCookies?: boolean;

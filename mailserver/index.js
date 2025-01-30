@@ -90,7 +90,8 @@ const sendMail = async ({
     from: process.env.SENDER_EMAIL, // sender address
     to: receiver, // list of receivers
     cc: "contact@slawomir-wozniak.pl",
-    subject: `Dzienne statystyki bota dla użytkownika ${username} 📈📆`, // Subject line
+    subject:
+      `Dzienne statystyki Insta Coffee ☕ dla użytkownika ${username} 📈📆`, // Subject line
     attachments: [{
       filename: "logo.png",
       path: path.join(imagesPath, "logo.png"),

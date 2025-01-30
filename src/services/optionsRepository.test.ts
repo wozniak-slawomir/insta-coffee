@@ -9,7 +9,7 @@ Deno.test(
       username: "testuser",
       password: "testpass",
       // ...other options...
-    } as unknown as AppTypes.InstagramBotOptions;
+    } as unknown as AppTypes.InstaCoffeeOptions;
     const repository = new OptionsRepository(initialOptions);
     const result = repository.getOptions();
 
@@ -25,13 +25,13 @@ Deno.test(
       username: "oldUser",
       password: "oldPass",
       // ...other options...
-    } as unknown as AppTypes.InstagramBotOptions;
+    } as unknown as AppTypes.InstaCoffeeOptions;
     const repository = new OptionsRepository(initialOptions);
     const newOptions = {
       username: "newUser",
       password: "newPass",
       // ...other options...
-    } as unknown as AppTypes.InstagramBotOptions;
+    } as unknown as AppTypes.InstaCoffeeOptions;
     repository.setOptions(newOptions);
 
     const result = repository.getOptions();

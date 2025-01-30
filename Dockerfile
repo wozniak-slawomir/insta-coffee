@@ -10,10 +10,10 @@ RUN wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | apt-key
 # Install Chrome.
 RUN apt-get update && apt-get -y install google-chrome-stable
 
-WORKDIR /app/instagram-bot
+WORKDIR /app/insta-coffee
 
-COPY . /app/instagram-bot
+COPY . /app/insta-coffee
 
 RUN deno install --allow-scripts --entrypoint ./src/entry.ts
 
-CMD ["run", "-A", "--env-file=.env", "/app/instagram-bot/src/entry.ts"]
+CMD ["run", "-A", "--env-file=.env", "/app/insta-coffee/src/entry.ts"]

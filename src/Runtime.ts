@@ -5,7 +5,7 @@ import { CookieService } from "./services/cookieService.ts";
 import { Database } from "./services/db.ts";
 import { TYPES } from "./symbols.ts";
 import { PageService } from "./services/pageService.ts";
-import { InstagramBotOptions } from "./types.ts";
+import { InstaCoffeeOptions } from "./types.ts";
 import { botTests, logger, shuffleArray, sleep } from "./utils.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
 import { UserService } from "./services/userService.ts";
@@ -28,7 +28,7 @@ export class Runtime {
   @inject(TYPES.NotificationService)
   private notificationService: NotificationService;
 
-  private async runForUser(user: InstagramBotOptions) {
+  private async runForUser(user: InstaCoffeeOptions) {
     await this.initServices(user);
     await botTests(this.pageService.page);
 
@@ -74,11 +74,11 @@ export class Runtime {
     }
   }
 
-  private async initServices(user: InstagramBotOptions) {
+  private async initServices(user: InstaCoffeeOptions) {
     await this.db.initNewDb(user.username);
     await this.pageService.initPageService(user.username);
     this.cookieService.initCookieService(user.username);
-    const options: InstagramBotOptions = {
+    const options: InstaCoffeeOptions = {
       ...OPTIONS_DEFAULTS,
       ...user,
     };
