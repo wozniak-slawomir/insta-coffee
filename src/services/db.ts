@@ -226,7 +226,7 @@ export class Database {
   }
 
   async getPrevFollowedUser(username: string) {
-    return await this.db.get<FollowedUser[]>(
+    return await this.db.get<FollowedUser>(
       "SELECT * FROM followed WHERE username = ?",
       [username],
     );

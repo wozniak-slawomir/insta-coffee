@@ -23,7 +23,8 @@ export interface InstagramBotOptions {
   // NOTE: The dontUnfollowUntilTimeElapsed option is ONLY for the unfollowNonMutualFollowers function
   // This specifies the time during which the bot should not touch users that it has previously followed (in milliseconds)
   // After this time has passed, it will be able to unfollow them again.
-  dontUnfollowUntilTimeElapsed?: number;
+  dontUnfollowUntilTimeElapsed: number;
+  unfollowNonMutualAmount: number;
 
   excludeUsers: string[];
   usersToFollow: string[];
@@ -33,16 +34,16 @@ export interface InstagramBotOptions {
 }
 
 export interface ShouldFollowUserArgs {
-  username?: string;
-  isVerified?: boolean;
-  isBusinessAccount?: boolean;
-  isProfessionalAccount?: boolean;
-  fullName?: string;
-  biography?: string;
-  profilePicUrlHd?: string;
-  externalUrl?: string;
-  businessCategoryName?: string;
-  categoryName?: string;
+  username: string | null;
+  isVerified: boolean | null;
+  isBusinessAccount: boolean | null;
+  isProfessionalAccount: boolean | null;
+  fullName: string | null;
+  biography: string | null;
+  profilePicUrlHd: string | null;
+  externalUrl: string | null;
+  businessCategoryName: string | null;
+  categoryName: string | null;
 }
 
 export const EnvSchema = {
@@ -250,4 +251,23 @@ export interface UserData {
     page_info: { has_next_page: boolean; end_cursor: string };
     edges: any[];
   };
+}
+
+export interface UserFollowingProfile {
+  pk: string;
+  pk_id: string;
+  id: string;
+  username: string;
+  full_name: string;
+  is_private: boolean;
+  fbid_v2: string;
+  third_party_downloads_enabled: number;
+  strong_id__: string;
+  profile_pic_id: string;
+  profile_pic_url: string;
+  is_verified: boolean;
+  has_anonymous_profile_picture: boolean;
+  account_badges: any[];
+  latest_reel_media: number;
+  is_favorite: boolean;
 }

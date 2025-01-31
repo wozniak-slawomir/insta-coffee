@@ -35,10 +35,12 @@ export class ChecksService {
   }
 
   async haveRecentlyFollowedUser(username: string) {
-    const { dontUnfollowUntilTimeElapsed = 3 * 24 * 60 * 60 * 1000 } = this
+    const { dontUnfollowUntilTimeElapsed } = this
       .optionsRepository.getOptions();
+
     const followedUserEntry = await this.db.getPrevFollowedUser(username);
     if (!followedUserEntry) return false; // We did not previously follow this user, so don't know
+
     return (
       new Date().getTime() - followedUserEntry.time <
         dontUnfollowUntilTimeElapsed

@@ -377,13 +377,15 @@ export class PageService {
 
   async findUnfollowConfirmButton() {
     let elementHandles = await this.page.$(
-      `button::-p-text(${escapeXpathStr("Unfollow")})`,
+      `div[role="dialog"] div::-p-text(${escapeXpathStr("Unfollow")})`,
     );
     if (elementHandles) return elementHandles;
 
     // https://github.com/mifi/SimpleInstaBot/issues/191
     elementHandles = await this.page.$(
-      `button[role="button"]::-p-text(${escapeXpathStr("Unfollow")})`,
+      `div[role="dialog"] div[role="button"]::-p-text(${
+        escapeXpathStr("Unfollow")
+      })`,
     );
     return elementHandles;
   }
@@ -600,25 +602,25 @@ export class PageService {
       }
     }
 
-    if (!Deno.env.get("DRY_RUN")) {
-      if (elementHandle) {
-        await elementHandle.click();
-        await sleep(1000);
-        const confirmHandle = await this.findUnfollowConfirmButton();
-        if (confirmHandle) await confirmHandle.click();
-
-        await sleep(5000);
-
-        await this.checkActionBlocked();
-
-        const elementHandle2 = await this.findFollowButton();
-        if (!elementHandle2) {
-          throw new Error("Unfollow button did not change state");
-        }
+    if (elementHandle) {
+      await this.tryPressButton(elementHandle, "Unfollow button");
+      await sleep(1000);
+      const confirmHandle = await this.findUnfollowConfirmButton();
+      if (confirmHandle) {
+        await this.tryPressButton(confirmHandle, "Confirm unfollow button");
       }
 
-      await this.db.addPrevUnfollowedUser(res);
+      await sleep(5000);
+
+      await this.checkActionBlocked();
+
+      const elementHandle2 = await this.findFollowButton();
+      if (!elementHandle2) {
+        throw new Error("Unfollow button did not change state");
+      }
     }
+
+    await this.db.addPrevUnfollowedUser(res);
 
     await sleep(1000);
 
@@ -626,67 +628,53 @@ export class PageService {
   }
 
   safelyUnfollowUserList = async (
-    usersToUnfollow: AsyncGenerator<string[]>,
+    usersToUnfollow: FollowedUser[],
     limit: number,
-    condition = async (username: string) => await true,
+    condition: (username: string) => Promise<boolean>,
   ) => {
     logger.log("Unfollowing users, up to limit", limit);
 
     let peopleProcessed = 0; // Number of people processed
     let peopleUnfollowed = 0; // Number of people actually unfollowed (button pressed)
 
-    for await (const listOrUsername of usersToUnfollow) {
-      // backward compatible:
-      const list = Array.isArray(listOrUsername)
-        ? listOrUsername
-        : [listOrUsername];
+    for (const user of usersToUnfollow) {
+      if (await condition(user.username)) {
+        try {
+          const userFound = await this.goToUser(user.username);
 
-      for (const username of list) {
-        if (await condition(username)) {
-          try {
-            const userFound = await this.goToUser(username);
+          if (!userFound) {
+            // to avoid repeatedly unfollowing failed users, flag them as already unfollowed
+            logger.log("User not found for unfollow");
+            await this.db.addPrevUnfollowedUser({
+              username: user.username,
+              time: new Date().getTime(),
+              no_action_taken: 1,
+            });
+            await sleep(3000);
+          } else {
+            const { no_action_taken } = await this.unfollowUser(user.username);
 
-            if (!userFound) {
-              // to avoid repeatedly unfollowing failed users, flag them as already unfollowed
-              logger.log("User not found for unfollow");
-              await this.db.addPrevUnfollowedUser({
-                username,
-                time: new Date().getTime(),
-                no_action_taken: 1,
-              });
+            if (no_action_taken) {
               await sleep(3000);
             } else {
-              const { no_action_taken } = await this.unfollowUser(username);
-
-              if (no_action_taken) {
-                await sleep(3000);
-              } else {
-                await sleep(15000);
-                peopleUnfollowed += 1;
-
-                if (peopleUnfollowed % 10 === 0) {
-                  logger.log(
-                    "Have unfollowed 10 users since last break. Taking a break",
-                  );
-                  await sleep(10 * 60 * 1000, 0.1);
-                }
-              }
+              await sleep(15000);
+              peopleUnfollowed += 1;
             }
-
-            peopleProcessed += 1;
-            logger.log(
-              `Have now unfollowed (or tried to unfollow) ${peopleProcessed} users`,
-            );
-
-            if (limit && peopleUnfollowed >= limit) {
-              logger.log(`Have unfollowed limit of ${limit}, stopping`);
-              return peopleUnfollowed;
-            }
-
-            await this.checksService.throttle();
-          } catch (err) {
-            logger.error("Failed to unfollow, continuing with next", err);
           }
+
+          peopleProcessed += 1;
+          logger.log(
+            `Have now unfollowed (or tried to unfollow) ${peopleProcessed} users`,
+          );
+
+          if (limit && peopleUnfollowed >= limit) {
+            logger.log(`Have unfollowed limit of ${limit}, stopping`);
+            return peopleUnfollowed;
+          }
+
+          await this.checksService.throttle();
+        } catch (err) {
+          logger.error("Failed to unfollow, continuing with next", err);
         }
       }
     }
@@ -696,11 +684,7 @@ export class PageService {
     return peopleUnfollowed;
   };
 
-  async followUserRespectingRestrictions({
-    username,
-  }: {
-    username: string;
-  }) {
+  async followUserRespectingRestrictions(username: string) {
     const {
       followUserMaxFollowers,
       followUserMaxFollowing,
@@ -803,7 +787,6 @@ export class PageService {
 
   safelyFollowUserList = async ({
     users,
-    skipPrivate,
     limit,
   }: {
     users: string[];
@@ -816,10 +799,7 @@ export class PageService {
       await this.checksService.throttle();
 
       try {
-        await this.followUserRespectingRestrictions({
-          username,
-          skipPrivate,
-        });
+        await this.followUserRespectingRestrictions(username);
       } catch (err) {
         logger.error(`Failed to follow user ${username}, continuing`, err);
         await this.takeScreenshot();
@@ -827,44 +807,6 @@ export class PageService {
       }
     }
   };
-
-  async doesUserFollowMe(username: string, myUserId: string) {
-    const { username: myUsername } = this.optionsRepository.getOptions();
-    try {
-      logger.info("Checking if user", username, "follows us");
-      const { id: userId } = await this.navigateToUserAndGetData(username);
-
-      const elementHandles = await this.page.$(
-        `a::-p-text(${escapeXpathStr("following")})[href*='/following']`,
-      );
-      if (!elementHandles) throw new Error("Following button not found");
-
-      const [foundResponse] = await Promise.all([
-        this.page.waitForResponse((response) => {
-          const request = response.request();
-          return (
-            request.method() === "GET" &&
-            new RegExp(
-              `instagram.com/api/v1/friendships/${userId}/following/`,
-            ).test(request.url())
-          );
-        }),
-        elementHandles.click(),
-        // page.waitForNavigation({ waitUntil: 'networkidle0' }),
-      ]);
-
-      const { users } = JSON.parse(await foundResponse.text());
-      if (users.length < 2) throw new Error("Unable to find user follows list");
-      // console.log(users, myUserId);
-      return users.some(
-        (user) =>
-          String(user.pk) === String(myUserId) || user.username === myUsername,
-      ); // If they follow us, we will show at the top of the list
-    } catch (err) {
-      logger.error("Failed to check if user follows us", err);
-      return undefined;
-    }
-  }
 
   async tryLogin() {
     await this.tryAcceptCookies();
@@ -987,43 +929,52 @@ export class PageService {
       return await this.goToClientUserPage();
     }
 
-    const searchClicked = await this.clickIgButton({
-      selector: 'svg[aria-label="Search"]',
-      buttonDescription: "Search button",
-      isLink: true,
-    });
+    try {
+      const searchClicked = await this.clickIgButton({
+        selector: 'svg[aria-label="Search"]',
+        buttonDescription: "Search button",
+        isLink: true,
+      });
 
-    if (!searchClicked) {
-      logger.error("Search button not found. Retrying using url.");
-      return await this.page.goto(`https://www.instagram.com/${username}/`);
+      if (!searchClicked) {
+        throw new Error("Search button not found. Retrying using url.");
+      }
+
+      // Wait for the search input to appear and type the username
+      const searchInput = await this.page.waitForSelector(
+        'input[aria-label="Search input"]',
+      );
+      if (!searchInput) {
+        logger.error("Search input not found. Retrying using url.");
+        return await this.page.goto(`https://www.instagram.com/${username}/`);
+      }
+      await searchInput.type(username, { delay: 100 });
+
+      await sleep(3000);
+
+      const userLink = await this.page.waitForSelector(
+        `a[role="link"][href="/${username}/"]`,
+      );
+      if (userLink) {
+        await this.tryPressButton(userLink, "User link");
+      }
+
+      if (this.page.url().includes(`${INSTAGRAM_URL}/${username}`)) {
+        logger.log("Successfully navigated to", username);
+        return true;
+      }
+
+      throw new Error("Could not navigate to user using search");
+    } catch (err) {
+      logger.log(
+        "Could not navigate to",
+        `${username}.`,
+        "Retrying using url...",
+      );
+      await this.gotoUrl(`https://www.instagram.com/${username}/`);
     }
 
-    // Wait for the search input to appear and type the username
-    const searchInput = await this.page.waitForSelector(
-      'input[aria-label="Search input"]',
-    );
-    if (!searchInput) {
-      logger.error("Search input not found. Retrying using url.");
-      return await this.page.goto(`https://www.instagram.com/${username}/`);
-    }
-    await searchInput.type(username, { delay: 100 });
-
-    await sleep(2000);
-
-    const userLink = await this.page.waitForSelector(
-      `a[role="link"][href="/${username}/"]`,
-    );
-    if (userLink) {
-      await this.tryPressButton(userLink, "User link");
-    }
-
-    if (this.page.url().includes(`${INSTAGRAM_URL}/${username}`)) {
-      logger.log("Successfully navigated to", username);
-      return true;
-    } else {
-      logger.log("Could not navigate to", username, "retrying using url");
-      await this.page.goto(`https://www.instagram.com/${username}/`);
-    }
+    return this.page.url().includes(`${INSTAGRAM_URL}/${username}`);
   }
 
   async sendMessageToUser(username: string): Promise<boolean> {

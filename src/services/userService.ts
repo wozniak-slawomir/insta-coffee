@@ -3,15 +3,14 @@ import { GeneratorsService } from "./GeneratorsService.ts";
 import { TYPES } from "../symbols.ts";
 import { ChecksService } from "./checksService.ts";
 import { PageService } from "./pageService.ts";
-import { logger, shuffleArray, sleep } from "../utils.ts";
-import { assert } from "@std/assert";
+import { escapeXpathStr, logger, shuffleArray, sleep } from "../utils.ts";
 import { OptionsRepository } from "./optionsRepository.ts";
 import { Database } from "./db.ts";
 import { INSTAGRAM_URL } from "../const.ts";
 import { join } from "@std/path/join";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
-import { InstagramBotOptions } from "../types.ts";
+import { InstagramBotOptions, UserFollowingProfile } from "../types.ts";
 
 @injectable()
 export class UserService {
@@ -150,16 +149,17 @@ export class UserService {
           let didActuallyFollow = false;
           if (enableFollow) {
             didActuallyFollow = await this.pageService
-              .followUserRespectingRestrictions({
-                username: follower,
-              });
+              .followUserRespectingRestrictions(follower);
           }
           if (didActuallyFollow) numFollowedForThisUser += 1;
 
           const didFailToFollow = enableFollow && !didActuallyFollow;
 
           if (enableLikeImages && !didFailToFollow) {
-            await this.pageService.processStories(follower);
+            await this.pageService.processStories({
+              follower,
+              numberOfStoriesToLike: 1,
+            });
 
             // Note: throws error if user isPrivate
             await this.likeUserImages({
@@ -352,77 +352,103 @@ export class UserService {
     }
   }
 
-  async unfollowOldFollowed({ ageInDays, limit } = {}) {
-    assert(ageInDays);
-
-    logger.log(
-      `Unfollowing currently followed users who were auto-followed more than ${ageInDays} days ago (limit ${limit})...`,
-    );
+  /**
+   * Unfollows non-mutual followers up to a specified limit.
+   *
+   * This function retrieves the current user's followers and unfollows users who do not follow back,
+   * excluding users specified in the exclude list and users who have been recently followed.
+   *
+   * @param {number} [limit=10] - The maximum number of non-mutual followers to unfollow. Default is 10.
+   * @returns {Promise<number>} - A promise that resolves when the unfollow operation is complete.
+   * @throws {Error} - Throws an error if the user data cannot be retrieved.
+   */
+  async unfollowNonMutualFollowers(limit = 10) {
+    logger.log(`Unfollowing non-mutual followers (limit ${limit})...`);
     const { username, excludeUsers } = this.optionsRepository.getOptions();
-    const { id: userId } = await this.pageService.navigateToUserAndGetData(
-      username,
-    );
+    const userData = await this.pageService.navigateToUserAndGetData(username);
 
-    const followingUsersGenerator = this.generatorsService
-      .getFollowersOrFollowingGenerator({
-        userId,
-        getFollowers: false,
-      });
-
-    const condition = async (username: string) => {
-      return (
-        (await this.db.getPrevFollowedUser(username)) &&
-        !excludeUsers.includes(username) &&
-        (new Date().getTime() -
-                (await this.db.getPrevFollowedUser(username)).time) /
-              (1000 * 60 * 60 * 24) >
-          ageInDays
+    if (!userData) {
+      throw new Error(
+        "Failed to unfollow non-mutual followers. User was not found.",
       );
+    }
+
+    const condition = async (conditionUsername: string) => {
+      if (excludeUsers.includes(conditionUsername)) return false; // User is excluded by exclude list
+      if (
+        await this.checksService.haveRecentlyFollowedUser(conditionUsername)
+      ) {
+        logger.log(
+          `Have recently followed user ${conditionUsername}, skipping`,
+        );
+        return false;
+      }
+
+      const followsMe = await this.doesUserFollowMe(
+        conditionUsername,
+        userData.id,
+      );
+      logger.info("User follows us?", followsMe);
+
+      return followsMe === false;
     };
 
-    return await this.pageService.safelyUnfollowUserList(
-      followingUsersGenerator,
+    const followedUsers = await this.db.getPrevFollowedUsers();
+    const unfollowedUsers = await this.db.getPrevUnfollowedUsers();
+
+    const filteredFollowedUsers = followedUsers.filter(
+      (f) => !unfollowedUsers.some((u) => u.username === f.username),
+    );
+
+    return this.pageService.safelyUnfollowUserList(
+      filteredFollowedUsers,
       limit,
       condition,
     );
   }
 
-  async unfollowNonMutualFollowers({ limit } = {}) {
-    logger.log(`Unfollowing non-mutual followers (limit ${limit})...`);
-    const { username, excludeUsers } = this.optionsRepository.getOptions();
-    const { id: userId } = await this.pageService.navigateToUserAndGetData(
-      username,
-    );
-    /* const allFollowers = await getFollowersOrFollowing({
-      userId: myUserId,
-      getFollowers: true,
-    }); */
-    const allFollowingGenerator = this.generatorsService
-      .getFollowersOrFollowingGenerator({
-        userId,
-        getFollowers: false,
-      });
+  async doesUserFollowMe(username: string, myUserId: string) {
+    const { username: myUsername } = this.optionsRepository.getOptions();
+    try {
+      logger.info("Checking if user", username, "follows us");
+      const userData = await this.pageService.navigateToUserAndGetData(
+        username,
+      );
 
-    const condition = async (username: string) => {
-      // if (allFollowers.includes(u)) return false; // Follows us
-      if (excludeUsers.includes(username)) return false; // User is excluded by exclude list
-      if (await this.checksService.haveRecentlyFollowedUser(username)) {
-        logger.log(`Have recently followed user ${username}, skipping`);
-        return false;
+      if (!userData) {
+        throw new Error("Failed to get user data");
       }
 
-      const followsMe = await this.pageService.doesUserFollowMe(
-        username,
-        userId,
+      const elementHandles = await this.pageService.page.$(
+        `a::-p-text(${escapeXpathStr("following")})[href*='/following']`,
       );
-      logger.info("User follows us?", followsMe);
-      return followsMe === false;
-    };
+      if (!elementHandles) throw new Error("Following button not found");
 
-    return this.pageService.safelyUnfollowUserList(
-      allFollowingGenerator,
-      limit,
-      condition,
-    );
+      const [foundResponse] = await Promise.all([
+        this.pageService.page.waitForResponse((response) => {
+          const request = response.request();
+          return (
+            request.method() === "GET" &&
+            new RegExp(
+              `instagram.com/api/v1/friendships/${userData.id}/following/`,
+            ).test(request.url())
+          );
+        }),
+        this.pageService.tryPressButton(elementHandles, "Following button"),
+      ]);
+
+      const { users }: { users: UserFollowingProfile[] } = JSON.parse(
+        await foundResponse.text(),
+      );
+      if (users.length < 2) throw new Error("Unable to find user follows list");
+
+      return users.some(
+        (user) =>
+          String(user.pk) === String(myUserId) || user.username === myUsername,
+      ); // If they follow us, we will show at the top of the list
+    } catch (err) {
+      logger.error("Failed to check if user follows us", err);
+      return undefined;
+    }
   }
 }
