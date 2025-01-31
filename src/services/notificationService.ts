@@ -67,6 +67,6 @@ export class NotificationService {
   }
 
   async sendCriticalSMS(error: Error) {
-    await sendSMS(`Instagram critical bot error: ${error.message}`);
+    await sendSMS(`InstaCoffee critical error: ${error.message}`);
   }
 }

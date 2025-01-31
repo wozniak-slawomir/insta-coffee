@@ -34,7 +34,7 @@ export class Runtime {
 
     const options = this.optionsRepository.getOptions();
 
-    logger.log("Starting bot for:", options.username);
+    logger.log("Starting InstaCoffee for:", options.username);
     await this.appFactory().run();
 
     await this.userService.unfollowNonMutualFollowers(

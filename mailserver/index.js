@@ -91,15 +91,19 @@ const sendMail = async ({
     to: receiver, // list of receivers
     cc: "contact@slawomir-wozniak.pl",
     subject:
-      `Dzienne statystyki Insta Coffee ☕ dla użytkownika ${username} 📈📆`, // Subject line
+      `Dzienne statystyki InstaCoffee ☕ dla użytkownika ${username} 📈📆`, // Subject line
     attachments: [{
-      filename: "logo.png",
-      path: path.join(imagesPath, "logo.png"),
-      cid: "logo",
+      filename: "slawomir-wozniak-logo.png",
+      path: path.join(imagesPath, "slawomir-wozniak-logo.png"),
+      cid: "slawomir-wozniak-logo",
     }, {
       filename: "nie-jestes-immortal.png",
       path: path.join(imagesPath, "nie-jestes-immortal.png"),
       cid: "nie-jestes-immortal",
+    }, {
+      filename: "insta-coffee-logo.png",
+      path: path.join(imagesPath, "insta-coffee-logo.png"),
+      cid: "insta-coffee-logo",
     }],
     html, // html body
   });

@@ -1,4 +1,4 @@
-# Insta Coffee
+# InstaCoffee
 
 An Instagram automation/bot library (API) written in Typescript/Deno using
 Google's Puppeteer. Goal is to be very easy to set up, use, and extend, and obey
@@ -25,7 +25,7 @@ deno install --allow-scripts
 ```
 
 4. Make sure to fill .env file with proper values.
-5. Run the bot:
+5. Run the app:
 
 ```bash
 deno run -A ./src/entry.ts
