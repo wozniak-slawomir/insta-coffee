@@ -1,5 +1,5 @@
 export const INSTAGRAM_URL = "https://www.instagram.com";
-export const APP_NAME = "InstaWizard";
+export const APP_NAME = "InstaCoffee";
 export const SMS_API_URL = "https://api2.smsplanet.pl/sms";
 
 export const MINUTE_MS = 60 * 1000;

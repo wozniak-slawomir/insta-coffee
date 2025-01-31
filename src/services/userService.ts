@@ -10,7 +10,7 @@ import { INSTAGRAM_URL } from "../const.ts";
 import { join } from "@std/path/join";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
-import { InstagramBotOptions, UserFollowingProfile } from "../types.ts";
+import { InstaCoffeeOptions } from "../types.ts";
 
 @injectable()
 export class UserService {
@@ -39,7 +39,7 @@ export class UserService {
       "config/users.json",
     );
     const result = await fs.readFile(filePath);
-    const users: InstagramBotOptions[] = JSON.parse(result.toString());
+    const users: InstaCoffeeOptions[] = JSON.parse(result.toString());
 
     const user = users.find((u) => u.username === options.username);
 

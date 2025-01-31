@@ -1,17 +1,21 @@
-# Instagram bot (Name to be defined)
+# InstaCoffee
 
-An Instagram automation/bot library (API) written in Typescript/Deno using Google's Puppeteer. Goal is to be very easy to set up, use, and extend, and obey instagram's limits. Forked from https://github.com/mifi/instauto. Big thanks for contributions and making this project open source.
+An Instagram automation/bot library (API) written in Typescript/Deno using
+Google's Puppeteer. Goal is to be very easy to set up, use, and extend, and obey
+instagram's limits. Forked from https://github.com/mifi/instauto. Big thanks for
+contributions and making this project open source.
 
 ## Setup
 
 ### Deno
 
-1. Install Deno by following the instructions on [deno.land](https://deno.land/#installation).
+1. Install Deno by following the instructions on
+   [deno.land](https://deno.land/#installation).
 2. Clone the repository:
 
 ```bash
-git clone https://github.com/wozniak-slawomir/instagram-bot.git
-cd instagram-bot
+git clone https://github.com/wozniak-slawomir/insta-coffee.git
+cd insta-coffee
 ```
 
 3. Install the required dependencies:
@@ -21,7 +25,7 @@ deno install --allow-scripts
 ```
 
 4. Make sure to fill .env file with proper values.
-5. Run the bot:
+5. Run the app:
 
 ```bash
 deno run -A ./src/entry.ts
@@ -29,12 +33,13 @@ deno run -A ./src/entry.ts
 
 ### Docker Compose
 
-1. Ensure you have Docker and Docker Compose installed. Follow the instructions on [docker.com](https://docs.docker.com/get-docker/) if needed.
+1. Ensure you have Docker and Docker Compose installed. Follow the instructions
+   on [docker.com](https://docs.docker.com/get-docker/) if needed.
 2. Clone the repository:
 
 ```bash
-git clone https://github.com/mifi/instauto.git
-cd instauto
+git clone https://github.com/wozniak-slawomir/insta-coffee.git
+cd insta-coffee
 ```
 
 3. Start the service:
@@ -45,15 +50,21 @@ docker compose up
 
 ## Supported functionality
 
-- Follow the followers of some particular users. (e.g. celebrities.) Parameters like max/min ratio for followers/following can be set.
+- Follow the followers of some particular users. (e.g. celebrities.) Parameters
+  like max/min ratio for followers/following can be set.
 
-- Unfollow users that don't follow us back. Will not unfollow any users that we recently followed.
+- Unfollow users that don't follow us back. Will not unfollow any users that we
+  recently followed.
 
-- Unfollow auto followed users (also those following us back) after a certain number of days.
+- Unfollow auto followed users (also those following us back) after a certain
+  number of days.
 
-- The code automatically prevents breaching 100 follow/unfollows per hour or 700 per 24hr, to prevent bans. This can be configured.
+- The code automatically prevents breaching 100 follow/unfollows per hour or 700
+  per 24hr, to prevent bans. This can be configured.
 
-See [example.js](https://github.com/wozniak-slawomir/instagram-bot/blob/master/src/example.ts) for example of features
+See
+[example.js](https://github.com/wozniak-slawomir/insta-coffee/blob/master/src/example.ts)
+for example of features
 
 ## Tips
 

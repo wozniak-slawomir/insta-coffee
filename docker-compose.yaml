@@ -1,6 +1,5 @@
 services:
-  instagram-bot:
-    restart: unless-stopped
+  insta-coffee:
     build:
       context: ./
       dockerfile: ./Dockerfile
@@ -11,10 +10,10 @@ services:
           cpus: "1"
           memory: 1024M
     volumes:
-      - ./screenshots:/app/instagram-bot/screenshots
-      - ./logs:/app/instagram-bot/logs
-      - ./data:/app/instagram-bot/data
-      - ./config:/app/instagram-bot/config
+      - ./screenshots:/app/insta-coffee/screenshots
+      - ./logs:/app/insta-coffee/logs
+      - ./data:/app/insta-coffee/data
+      - ./config:/app/insta-coffee/config
   mailserver:
     restart: always
     build:

@@ -1,4 +1,4 @@
-export interface InstagramBotOptions {
+export interface InstaCoffeeOptions {
   username: string;
   password?: string;
   enableCookies?: boolean;
@@ -21,7 +21,7 @@ export interface InstagramBotOptions {
   shouldLikeMedia?: (mediaId: string) => boolean;
 
   // NOTE: The dontUnfollowUntilTimeElapsed option is ONLY for the unfollowNonMutualFollowers function
-  // This specifies the time during which the bot should not touch users that it has previously followed (in milliseconds)
+  // This specifies the time during which the app should not touch users that it has previously followed (in milliseconds)
   // After this time has passed, it will be able to unfollow them again.
   dontUnfollowUntilTimeElapsed: number;
   unfollowNonMutualAmount: number;

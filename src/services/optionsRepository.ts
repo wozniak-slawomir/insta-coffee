@@ -3,13 +3,13 @@ import * as AppTypes from "../types.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 export class OptionsRepository {
-  private options: AppTypes.InstagramBotOptions;
+  private options: AppTypes.InstaCoffeeOptions;
 
-  constructor(options: AppTypes.InstagramBotOptions) {
+  constructor(options: AppTypes.InstaCoffeeOptions) {
     this.options = options;
   }
 
-  getUsers(): AppTypes.InstagramBotOptions[] {
+  getUsers(): AppTypes.InstaCoffeeOptions[] {
     const path = join(
       Deno.env.get("APP_BASE_PATH") || "./",
       "config/users.json",
@@ -17,11 +17,11 @@ export class OptionsRepository {
     return fs.readJSONSync(path);
   }
 
-  getOptions(): AppTypes.InstagramBotOptions {
+  getOptions(): AppTypes.InstaCoffeeOptions {
     return this.options;
   }
 
-  setOptions(options: AppTypes.InstagramBotOptions): void {
+  setOptions(options: AppTypes.InstaCoffeeOptions): void {
     this.options = options;
   }
 
