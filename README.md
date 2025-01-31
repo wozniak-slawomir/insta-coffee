@@ -1,5 +1,7 @@
 # InstaCoffee
 
+![InstaCoffee Logo](./insta-coffee-logo.png)
+
 An Instagram automation/bot library (API) written in Typescript/Deno using
 Google's Puppeteer. Goal is to be very easy to set up, use, and extend, and obey
 instagram's limits. Forked from https://github.com/mifi/instauto. Big thanks for
