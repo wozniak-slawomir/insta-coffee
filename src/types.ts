@@ -111,6 +111,10 @@ export const EnvSchema = {
     type: String,
     required: false,
   },
+  DONT_REMOVE_SENSITIVE_DATA: {
+    type: Boolean,
+    required: false,
+  },
 } as const;
 
 export type EnvSchemaKey = keyof typeof EnvSchema;

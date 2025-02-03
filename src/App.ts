@@ -58,7 +58,12 @@ export class App {
 
     await this.cookieService.trySaveCookies();
     await this.cookieService.saveLocalStorage();
-    await this.userService.removeUserSensitiveData();
+    if (Deno.env.get("DONT_REMOVE_SENSITIVE_DATA") === "true") {
+      return;
+    } else {
+      await this.userService.removeUserSensitiveData();
+    }
+
     await this.userService.saveStats();
 
     logger.log(
