@@ -30,11 +30,11 @@ export class Runtime {
 
   private async runForUser(user: InstaCoffeeOptions) {
     await this.initServices(user);
-    await botTests(this.pageService.page);
-
     const options = this.optionsRepository.getOptions();
 
     logger.log("Starting InstaCoffee for:", options.username);
+    await botTests(this.pageService.page);
+
     await this.appFactory().run();
 
     await this.userService.unfollowNonMutualFollowers(
@@ -64,7 +64,13 @@ export class Runtime {
       const shuffledUsers = shuffleArray(users);
 
       for (let i = 0; i < shuffledUsers.length; i++) {
+        let runtimeDuration = performance.now();
+
         await this.runForUser(shuffledUsers[i]);
+
+        runtimeDuration = performance.now() - runtimeDuration;
+        logger.log("Runtime duration:", runtimeDuration / 1000, "seconds");
+        await this.db.saveRuntimeStats(runtimeDuration / 1000);
       }
     } catch (e) {
       logger.error("App critical error:", e);

@@ -55,6 +55,9 @@ export class Database {
     await this.db.run(
       "CREATE TABLE IF NOT EXISTS stats (date INTEGER PRIMARY KEY, followers INTEGER)",
     );
+    await this.db.run(
+      "CREATE TABLE IF NOT EXISTS runtime_stats (day TEXT PRIMARY KEY, duration INTEGER)",
+    );
 
     logger.log("Database initialized");
   }
@@ -63,6 +66,14 @@ export class Database {
     await this.db.run(
       "INSERT INTO stats (date, followers) VALUES (?, ?)",
       [new Date().getTime(), followers],
+    );
+  }
+
+  async saveRuntimeStats(duration: number) {
+    const date = new Date().toISOString().split("T")[0];
+    await this.db.run(
+      "INSERT INTO runtime_stats (day, duration) VALUES (?, ?)",
+      [date, duration.toFixed(2)],
     );
   }
 
