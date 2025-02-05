@@ -9,6 +9,8 @@ contributions and making this project open source.
 
 ## Setup
 
+The application works properly only with Google Chrome browser. Make sure you have it on your computer.
+
 ### Deno
 
 1. Install Deno by following the instructions on
@@ -26,7 +28,7 @@ cd insta-coffee
 deno install --allow-scripts
 ```
 
-4. Make sure to fill .env file with proper values.
+4. Make sure to fill .env file with proper values and all paths are correctly set for your operating system.
 5. Run the app:
 
 ```bash
@@ -49,6 +51,139 @@ cd insta-coffee
 ```bash
 docker compose up
 ```
+Tip: If you are having trouble setting up a container in Doker, add the flags --build and --force-recreate.
+
+## .env
+
+Set the environment variables according to the env.example file (leaving the env. file name). 
+
+```javascript
+DRY_RUN=
+```
+If set, will not do any actions. The application will work, but it will not perform any action on the user, such as liking a profile, photo, etc.
+
+```javascript
+TAKE_SCREENSHOTS=
+```
+If set, will take browser screenshots in case of application errors.
+
+```javascript
+MY_EMAIL=
+```
+E-mail to which the application will send information with the results of its operation.
+
+```javascript
+MAIL_HOST=
+```
+E-mail delivery network address.
+
+```javascript
+MAIL_PASSWORD=
+```
+Your e-mail password. 
+
+```javascript
+MAILSERVER_PORT=
+```
+Port to e-mail server.
+
+```javascript
+CHROME_PATH=
+```
+Path to the Google Chrome app on your computer.
+
+```javascript
+MAILSERVER_HOST=
+```
+E-mail server host to communicate with front-end.
+
+```javascript
+SENDER_EMAIL=
+```
+This will be visible as the sender of the email.
+
+```javascript
+SCREENSHOTS_PATH=
+```
+Path to save screenshots.
+
+```javascript
+APP_BASE_PATH=
+```
+Path to the application.
+
+```javascript
+LOGS_PATH=
+```
+Path to save logs.
+
+```javascript
+RUN_IMMEDIATELY=
+```
+If set *true*, the application will launch immediately. Otherwise, the application will run according to the cron's settings in the file *entry.ts*. 
+
+```javascript
+SMS_API_TOKEN=
+```
+API token for sending SMS alerts.
+
+```javascript
+SMS_RECEIVER=
+```
+Phone number for receiving SMS alerts.
+
+Tip: Be sure to set your file paths correctly. This is very important for the proper operation of the application.
+
+## users.json
+
+Set the variables according to the example.users.json file (leaving the users.json file name). 
+
+```
+"username":
+```
+Username in the Instagram app.
+
+```
+"password":
+```
+Instagram account password. The password will be removed during runtime for security.
+
+```
+"maxFollowsPerHour":
+"maxFollowsPerDay":
+```
+The maximum number of user follows per hour/day.
+
+```
+"maxLikesPerDay":
+```
+The maximum number of photos likes per day.
+
+```
+"followUserRatioMin":
+"followUserRatioMax":
+```
+The minimum/maximum ratio of followers. It allows you to limit following too famous people or empty accounts.
+
+```
+"usersToFollow":
+```
+A list of accounts where we check followers and interact with them.
+
+```
+"followersBatchAmount":
+```
+A variable that determines the amount of data downloaded.
+
+```
+"emailToNotify":
+```
+E-mail to which the results of the application will be sent.
+
+```
+"message":
+```
+Message sent to the user who reacted to our action.
 
 ## Supported functionality
 
