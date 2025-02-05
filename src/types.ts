@@ -18,6 +18,9 @@ export interface InstaCoffeeOptions {
   followUserMinPosts: number | null;
   followUserMaxPosts: number | null;
 
+  storyLikePerUser: number;
+  maxStoryLikePerDay: number;
+
   shouldFollowUser?: (args: ShouldFollowUserArgs) => boolean;
   shouldLikeMedia?: (mediaId: string) => boolean;
 
