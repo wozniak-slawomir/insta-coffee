@@ -905,16 +905,15 @@ export class PageService {
         logger.warn(
           "Two factor authentication required. Please enter the code manualy...",
         );
-        await sleep(60000);
+        await sleep(120000);
         if (
           await this.page.$(
             'input[name="verificationCode"][value=""]',
           )
         ) {
-          logger.error(
+          throw new Error(
             "Two factor authentication failed, the code was not entered",
           );
-          return;
         }
 
         await this.tryPressButton(
