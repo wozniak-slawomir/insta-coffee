@@ -9,7 +9,7 @@ contributions and making this project open source.
 
 ## Setup
 
-The application works properly only with Google Chrome browser. Make sure you have it on your computer.
+The application works properly only with Google Chrome browser.
 
 ### Deno
 
@@ -37,6 +37,9 @@ deno run -A ./src/entry.ts
 
 ### Docker Compose
 
+For Windows operating system, you must additionally install WSL according to the instructions on the website. 
+[Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install)
+
 1. Ensure you have Docker and Docker Compose installed. Follow the instructions
    on [docker.com](https://docs.docker.com/get-docker/) if needed.
 2. Clone the repository:
@@ -51,7 +54,16 @@ cd insta-coffee
 ```bash
 docker compose up
 ```
-Tip: If you are having trouble setting up a container in Doker, add the flags --build and --force-recreate.
+Tip: If you are having trouble setting up a container in Doker, first stop containers and removes containers, networks, volumes and images created by docker compose up:
+
+```bash
+docker compose down -v
+```
+and try restarting the service by adding the --build and --force-recreate flags.
+
+```bash
+docker compose up --build --force-recreate
+```
 
 ## .env
 
@@ -202,6 +214,18 @@ Message sent to the user who reacted to our action.
 See
 [example.js](https://github.com/wozniak-slawomir/insta-coffee/blob/master/src/example.ts)
 for example of features
+
+## Debugging
+
+If you want to debug the application by viewing its performance in a live browser, you must change the headless parameter to false in the browser.ts file.
+
+Tip: First make sure that the path to the browser file is correctly specified.
+
+```javascript
+this.browser = await puppeteer.launch({headless: false});
+```
+If you have problems with debugging, use the Puppeteer documentation.
+[Puppeteer debugging documentation](https://pptr.dev/guides/debugging#debugging-methods-for-all-situations)
 
 ## Tips
 
