@@ -870,6 +870,7 @@ export class PageService {
         delay: 50,
       });
       await sleep(1000);
+      if (!password) return;
       await this.page.type('input[name="password"]', password, {
         delay: 50,
       });
@@ -878,11 +879,63 @@ export class PageService {
       for (;;) {
         const didClickLogin = await this.tryClickLogin();
         if (didClickLogin) break;
+        if (
+          await this.page.$(
+            `div::-p-text(${
+              escapeXpathStr(
+                "Sorry, your password was incorrect. Please double-check your password.",
+              )
+            })`,
+          )
+        ) {
+          logger.warn("Incorrect username or password");
+          break;
+        }
         logger.warn(
           "Login button not found. Maybe you can help me click it? And also report an issue on github with a screenshot of what you're seeing :)",
         );
         await this.takeScreenshot();
         await sleep(6000);
+      }
+
+      const twoFactorAuthRequest = await this.page.$(
+        'input[name="verificationCode"]',
+      );
+      if (twoFactorAuthRequest) {
+        logger.warn(
+          "Two factor authentication required. Please enter the code manualy...",
+        );
+        await sleep(60000);
+        if (
+          await this.page.$(
+            'input[name="verificationCode"][value=""]',
+          )
+        ) {
+          logger.error(
+            "Two factor authentication failed, the code was not entered",
+          );
+          return;
+        }
+
+        await this.tryPressButton(
+          await this.page.$(`button::-p-text(${escapeXpathStr("Confirm")})`),
+          "Confirm button",
+        );
+
+        await sleep(5000);
+
+        if (
+          await this.page.$(
+            `p::-p-text(${
+              escapeXpathStr("Please check the security code and try again.")
+            })`,
+          )
+        ) {
+          logger.error(
+            "Two factor authentication failed, the code was not accepted",
+          );
+          return;
+        }
       }
 
       await sleepFixed(10000);
