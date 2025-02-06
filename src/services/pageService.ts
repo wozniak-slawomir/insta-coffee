@@ -541,17 +541,9 @@ export class PageService {
     if (!elementHandle) {
       if (await this.findUnfollowButton()) {
         logger.log("We are already following this user");
-
-        if (!await this.db.getPrevFollowedUser(username)) {
-          await this.db.addPrevFollowedUser({
-            username,
-            time: new Date().getTime(),
-            failed: 0,
-          });
-        }
         await sleep(5000);
 
-        return;
+        return false;
       }
 
       throw new Error("Follow button not found");
@@ -585,6 +577,7 @@ export class PageService {
     }
 
     await sleep(1000);
+    return true;
   }
 
   // See https://github.com/timgrossmann/InstaPy/pull/2345
@@ -786,12 +779,12 @@ export class PageService {
       return false;
     }
 
-    await this.followUser(username);
+    const followed = await this.followUser(username);
 
     await sleep(30000);
     await this.checksService.throttle();
 
-    return true;
+    return followed;
   }
 
   safelyFollowUserList = async ({
