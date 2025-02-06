@@ -93,7 +93,7 @@ export class PageService {
     // https://sqa.stackexchange.com/questions/36918/xpath-text-buy-now-is-working-but-not-containstext-buy-now
     // https://github.com/mifi/SimpleInstaBot/issues/106
     const elementHandles = await this.page.$(
-      `header button::-p-text(${escapeXpathStr(text)})`,
+      `header ::-p-xpath(//*[text()=${escapeXpathStr(text)}])`,
     );
     return elementHandles ?? undefined;
   }
@@ -541,7 +541,16 @@ export class PageService {
     if (!elementHandle) {
       if (await this.findUnfollowButton()) {
         logger.log("We are already following this user");
+
+        if (!await this.db.getPrevFollowedUser(username)) {
+          await this.db.addPrevFollowedUser({
+            username,
+            time: new Date().getTime(),
+            failed: 0,
+          });
+        }
         await sleep(5000);
+
         return;
       }
 
