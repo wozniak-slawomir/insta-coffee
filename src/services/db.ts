@@ -4,10 +4,11 @@ import {
   FollowedUser,
   LikedPhoto,
   LikedStory,
+  RuntimeStats,
   Stats,
   UnfollowedUser,
 } from "../types.ts";
-import { getPrevMidnight, logger } from "../utils.ts";
+import { getPrevMidnight, isToday, logger } from "../utils.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { injectable } from "inversify";
@@ -70,10 +71,22 @@ export class Database {
   }
 
   async saveRuntimeStats(duration: number) {
+    const lastRuntimeStats = await this.getLastRuntimeStats();
+
+    if (lastRuntimeStats && isToday(new Date(lastRuntimeStats.day))) {
+      duration += lastRuntimeStats.duration;
+    }
+
     const date = new Date().toISOString().split("T")[0];
     await this.db.run(
-      "INSERT INTO runtime_stats (day, duration) VALUES (?, ?)",
+      "INSERT OR REPLACE INTO runtime_stats (day, duration) VALUES (?, ?)",
       [date, duration.toFixed(2)],
+    );
+  }
+
+  async getLastRuntimeStats() {
+    return await this.db.get<RuntimeStats>(
+      "SELECT * FROM runtime_stats ORDER BY day DESC LIMIT 1",
     );
   }
 

@@ -183,6 +183,11 @@ export interface Stats {
   date: number;
 }
 
+export interface RuntimeStats {
+  duration: number;
+  day: Date;
+}
+
 export interface UserData {
   ai_agent_type: null | string;
   biography: string;

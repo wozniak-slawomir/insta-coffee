@@ -182,3 +182,7 @@ export const getBackXDays = (days: number) => {
 export const shouldSendMailToday = (lastMailSent: number) => {
   return lastMailSent < getPrevMidnight();
 };
+
+export const isToday = (date: Date) => {
+  return date.toDateString() === new Date().toDateString();
+};
