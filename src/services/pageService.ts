@@ -224,7 +224,7 @@ export class PageService {
 
     const likedStoriesToday = await this.db.getLikedStoriesToday();
 
-    likedStoriesToday.map((story) => {
+    likedStoriesToday.forEach((story) => {
       if (story.username === follower) {
         followerStoriesLikedToday++;
       }
