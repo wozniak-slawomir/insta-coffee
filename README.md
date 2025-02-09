@@ -7,9 +7,11 @@ Google's Puppeteer. Goal is to be very easy to set up, use, and extend, and obey
 instagram's limits. Forked from https://github.com/mifi/instauto. Big thanks for
 contributions and making this project open source.
 
+***
+
 ## Setup
 
-The application works properly only with Google Chrome browser.
+The application works properly only with the Google Chrome browser.
 
 ### Deno
 
@@ -28,7 +30,7 @@ cd insta-coffee
 deno install --allow-scripts
 ```
 
-4. Make sure to fill .env file with proper values and all paths are correctly set for your operating system.
+4. Make sure to fill .env file with proper values and all paths are correctly set for your operating system. It is specifically about `CHROME_PATH`, `SCREENSHOTS_PATH`, `APP_BASE_PATH` and `LOGS_PATH`. The default browser path on Windows is: *C:\Program Files\Google\Chrome\Application\chrome.exe*, and on Linux */usr/bin/google-chrome-stabl*.
 5. Run the app:
 
 ```bash
@@ -54,97 +56,101 @@ cd insta-coffee
 ```bash
 docker compose up
 ```
-Tip: If you are having trouble setting up a container in Doker, first stop containers and removes containers, networks, volumes and images created by docker compose up:
+Tip: If you are having trouble setting up a container in Docker, first stop containers and remove containers, networks, volumes and images created by docker:
 
 ```bash
 docker compose down -v
 ```
-and try restarting the service by adding the --build and --force-recreate flags.
+and try restarting the service by adding the --build and --force-recreate flags. The -v flag should be used as a last resort, as it removes data from volumes.
 
 ```bash
 docker compose up --build --force-recreate
 ```
 
+***
+
 ## .env
 
-Set the environment variables according to the env.example file (leaving the env. file name). 
+Set the environment variables according to the .env.example file (leaving the .env file name). 
 
-```javascript
+```
 DRY_RUN=
 ```
 If set, will not do any actions. The application will work, but it will not perform any action on the user, such as liking a profile, photo, etc.
 
-```javascript
+```
 TAKE_SCREENSHOTS=
 ```
 If set, will take browser screenshots in case of application errors.
 
-```javascript
+```
 MY_EMAIL=
 ```
-E-mail to which the application will send information with the results of its operation.
+E-mail of the app admin. It will appear as "reply to:" label.
 
-```javascript
+```
 MAIL_HOST=
 ```
 E-mail delivery network address.
 
-```javascript
+```
 MAIL_PASSWORD=
 ```
 Your e-mail password. 
 
-```javascript
+```
 MAILSERVER_PORT=
 ```
 Port to e-mail server.
 
-```javascript
+```
 CHROME_PATH=
 ```
 Path to the Google Chrome app on your computer.
 
-```javascript
+```
 MAILSERVER_HOST=
 ```
 E-mail server host to communicate with front-end.
 
-```javascript
+```
 SENDER_EMAIL=
 ```
 This will be visible as the sender of the email.
 
-```javascript
+```
 SCREENSHOTS_PATH=
 ```
 Path to save screenshots.
 
-```javascript
+```
 APP_BASE_PATH=
 ```
 Path to the application.
 
-```javascript
+```
 LOGS_PATH=
 ```
 Path to save logs.
 
-```javascript
+```
 RUN_IMMEDIATELY=
 ```
 If set *true*, the application will launch immediately. Otherwise, the application will run according to the cron's settings in the file *entry.ts*. 
 
-```javascript
+```
 SMS_API_TOKEN=
 ```
 API token for sending SMS alerts.
 
-```javascript
+```
 SMS_RECEIVER=
 ```
 Phone number for receiving SMS alerts.
 
 Tip: Be sure to set your file paths correctly. This is very important for the proper operation of the application.
+
+***
 
 ## users.json
 
@@ -197,6 +203,8 @@ E-mail to which the results of the application will be sent.
 ```
 Message sent to the user who reacted to our action.
 
+***
+
 ## Supported functionality
 
 - Follow the followers of some particular users. (e.g. celebrities.) Parameters
@@ -215,9 +223,13 @@ See
 [example.js](https://github.com/wozniak-slawomir/insta-coffee/blob/master/src/example.ts)
 for example of features
 
+***
+
 ## Debugging
 
 If you want to debug the application by viewing its performance in a live browser, you must change the headless parameter to false in the browser.ts file.
+
+There is no way to run the app in a live browser in docker.
 
 Tip: First make sure that the path to the browser file is correctly specified.
 
@@ -227,10 +239,15 @@ this.browser = await puppeteer.launch({headless: false});
 If you have problems with debugging, use the Puppeteer documentation.
 [Puppeteer debugging documentation](https://pptr.dev/guides/debugging#debugging-methods-for-all-situations)
 
+***
+
 ## Tips
 
 - Run this on a machine with a non-cloud IP to avoid being banned
 
+***
+
 ## Troubleshooting
 
 - If it doesn't work, make sure your instagram language is set to english
+- If you get a lot of problems “navigation time exceeded - timeout 30000ms”, check the code or increase the resources in docker-compose.yaml in *limits*
