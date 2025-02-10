@@ -53,8 +53,8 @@ export class NotificationService {
       await sendMail({
         username: options.username,
         receiver: options.emailToNotify,
-        usersFollowed: followedToday.map((user) => user.username),
-        usersUnfollowed: unfollowedToday.map((user) => user.username),
+        usersFollowed: followedToday,
+        usersUnfollowed: unfollowedToday,
         postsLiked: likedPhotosToday,
         storiesLiked: likedStoriesToday.map((story) => story.username),
         stats,

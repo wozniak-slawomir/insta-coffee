@@ -109,14 +109,14 @@
                     <td>
                         <ul>
                             {{#each usersFollowed}}
-                            <li>{{this}}</li>
+                            <li><a href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
                             {{/each}}
                         </ul>
                     </td>
                     <td>
                         <ul>
                             {{#each usersUnfollowed}}
-                            <li>{{this}}</li>
+                            <li><a href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
                             {{/each}}
                         </ul>
                     </td>

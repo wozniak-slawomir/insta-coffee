@@ -1,4 +1,4 @@
-import { LikedPhoto } from "../types.ts";
+import { FollowedUser, LikedPhoto, UnfollowedUser } from "../types.ts";
 
 // Deno sucks at sending email - all sorts of protocol errors. For now, we will create a server in node.js to handle it for us
 
@@ -7,8 +7,8 @@ import { Stats } from "../types.ts";
 export const sendMail = async (body: {
   receiver: string;
   username: string;
-  usersFollowed: string[];
-  usersUnfollowed: string[];
+  usersFollowed: FollowedUser[];
+  usersUnfollowed: UnfollowedUser[];
   postsLiked: LikedPhoto[];
   storiesLiked: string[];
   stats: Array<Stats>;
