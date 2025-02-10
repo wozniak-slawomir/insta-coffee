@@ -1,3 +1,5 @@
+import { InstaCoffeeOptions } from "./types.ts";
+
 export const INSTAGRAM_URL = "https://www.instagram.com";
 export const APP_NAME = "InstaCoffee";
 export const SMS_API_URL = "https://api2.smsplanet.pl/sms";
@@ -7,7 +9,7 @@ export const HOUR_MS = 60 * MINUTE_MS;
 export const DAY_MS = 24 * HOUR_MS;
 export const WEEK_MS = 7 * DAY_MS;
 
-export const OPTIONS_DEFAULTS = {
+export const OPTIONS_DEFAULTS: Partial<InstaCoffeeOptions> = {
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one day:
   maxFollowsPerDay: 150,
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one hour:
@@ -18,12 +20,16 @@ export const OPTIONS_DEFAULTS = {
   followUserRatioMax: 4.0,
   // Don't follow users who have more followers than this:
   followUserMaxFollowers: null,
-  // Don't follow users who have more people following them than this:
+  // Don't follow users who follow more people than this:
   followUserMaxFollowing: null,
   // Don't follow users who have less followers than this:
-  followUserMinFollowers: null,
+  followUserMinFollowers: 100,
   // Don't follow users who have more people following them than this:
   followUserMinFollowing: null,
+  // Don't follow users who have a post count less than this:
+  followUserMinPosts: 3,
+  // Don't follow users who have a post count more than this:
+  followUserMaxPosts: null,
 
   dontUnfollowUntilTimeElapsed: 2 * WEEK_MS,
   unfollowNonMutualAmount: 10,

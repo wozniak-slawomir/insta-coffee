@@ -692,6 +692,8 @@ export class PageService {
       followUserMaxFollowing,
       followUserMinFollowers,
       followUserMinFollowing,
+      followUserMaxPosts,
+      followUserMinPosts,
       followUserRatioMax,
       followUserRatioMin,
       shouldFollowUser,
@@ -723,6 +725,7 @@ export class PageService {
       external_url: externalUrl,
       business_category_name: businessCategoryName,
       category_name: categoryName,
+      edge_owner_to_timeline_media: { count: postsCount },
     } = graphqlUser;
 
     const ratio = followedByCount / (followsCount || 1);
@@ -756,6 +759,13 @@ export class PageService {
       logger.log(
         "User has too many followers compared to follows or opposite, skipping",
       );
+      return false;
+    }
+    if (
+      followUserMaxPosts != null && postsCount > followUserMaxPosts ||
+      followUserMinPosts != null && postsCount < followUserMinPosts
+    ) {
+      logger.log("User has too many or too few posts, skipping");
       return false;
     }
     if (
