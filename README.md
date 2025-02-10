@@ -7,8 +7,6 @@ Google's Puppeteer. Goal is to be very easy to set up, use, and extend, and obey
 instagram's limits. Forked from https://github.com/mifi/instauto. Big thanks for
 contributions and making this project open source.
 
-***
-
 ## Setup
 
 The application works properly only with the Google Chrome browser.
@@ -66,8 +64,6 @@ and try restarting the service by adding the --build and --force-recreate flags.
 ```bash
 docker compose up --build --force-recreate
 ```
-
-***
 
 ## .env
 
@@ -150,8 +146,6 @@ Phone number for receiving SMS alerts.
 
 Tip: Be sure to set your file paths correctly. This is very important for the proper operation of the application.
 
-***
-
 ## users.json
 
 Set the variables according to the example.users.json file (leaving the users.json file name). 
@@ -203,8 +197,6 @@ E-mail to which the results of the application will be sent.
 ```
 Message sent to the user who reacted to our action.
 
-***
-
 ## Supported functionality
 
 - Follow the followers of some particular users. (e.g. celebrities.) Parameters
@@ -218,12 +210,6 @@ Message sent to the user who reacted to our action.
 
 - The code automatically prevents breaching 100 follow/unfollows per hour or 700
   per 24hr, to prevent bans. This can be configured.
-
-See
-[example.js](https://github.com/wozniak-slawomir/insta-coffee/blob/master/src/example.ts)
-for example of features
-
-***
 
 ## Debugging
 
@@ -239,13 +225,9 @@ this.browser = await puppeteer.launch({headless: false});
 If you have problems with debugging, use the Puppeteer documentation.
 [Puppeteer debugging documentation](https://pptr.dev/guides/debugging#debugging-methods-for-all-situations)
 
-***
-
 ## Tips
 
 - Run this on a machine with a non-cloud IP to avoid being banned
-
-***
 
 ## Troubleshooting
 
