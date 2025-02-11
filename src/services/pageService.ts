@@ -701,6 +701,7 @@ export class PageService {
       followUserRatioMin,
       shouldFollowUser: customShouldFollowUser,
       skipPrivate,
+      blacklist,
     } = this.optionsRepository.getOptions();
 
     const {
@@ -779,6 +780,16 @@ export class PageService {
       );
       return false;
     }
+
+    if (
+      blacklist.some((b) => biography.includes(b)) ||
+      blacklist.some((b) => username.includes(b)) ||
+      blacklist.some((b) => fullName.includes(b))
+    ) {
+      logger.log("User has blacklisted keywords in profile, skipping");
+      return false;
+    }
+
     return true;
   }
 

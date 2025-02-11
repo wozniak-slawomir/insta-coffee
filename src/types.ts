@@ -21,6 +21,9 @@ export interface InstaCoffeeOptions {
   shouldFollowUser?: (args: ShouldFollowUserArgs) => boolean;
   shouldLikeMedia?: (mediaId: string) => boolean;
 
+  keywords: string[];
+  blacklist: string[];
+
   // NOTE: The dontUnfollowUntilTimeElapsed option is ONLY for the unfollowNonMutualFollowers function
   // This specifies the time during which the app should not touch users that it has previously followed (in milliseconds)
   // After this time has passed, it will be able to unfollow them again.
