@@ -18,6 +18,9 @@ export interface InstaCoffeeOptions {
   followUserMinPosts: number | null;
   followUserMaxPosts: number | null;
 
+  storyLikePerUser: number;
+  maxStoryLikePerDay: number;
+
   shouldFollowUser?: (args: ShouldFollowUserArgs) => boolean;
   shouldLikeMedia?: (mediaId: string) => boolean;
 
@@ -111,24 +114,11 @@ export const EnvSchema = {
     type: String,
     required: false,
   },
+  DONT_REMOVE_SENSITIVE_DATA: {
+    type: Boolean,
+    required: false,
+  },
 } as const;
-
-export type EnvSchemaKey = keyof typeof EnvSchema;
-export type EnvValues = {
-  TAKE_SCREENSHOTS?: boolean;
-  DRY_RUN?: boolean;
-  RUN_IMMEDIATELY?: boolean;
-  MY_EMAIL: string;
-  MAIL_HOST: string;
-  MAIL_PASSWORD: string;
-  SENDER_EMAIL: string;
-  CHROME_PATH: string;
-  MAILSERVER_PORT: number;
-  MAILSERVER_HOST: string;
-  SCREENSHOTS_PATH: string;
-  APP_BASE_PATH: string;
-  LOGS_PATH: string;
-};
 
 export interface LikedStory {
   username: string;

@@ -209,31 +209,55 @@ export class PageService {
    */
   async processStories({
     follower,
-    numberOfStoriesToLike,
     likeRatio = 0.4,
   }: {
     follower: string;
-    numberOfStoriesToLike: number;
     likeRatio?: number;
   }) {
-    let likedStories = 0;
+    const { storyLikePerUser, maxStoryLikePerDay } = this.optionsRepository
+      .getOptions();
     let storiesViewed = 0;
+    let followerStoriesLikedToday = 0;
 
     const hasStory = await this.clickStoryIfHas(follower);
     if (!hasStory) return;
 
-    while (likedStories < numberOfStoriesToLike || storiesViewed < 5) {
+    const likedStoriesToday = await this.db.getLikedStoriesToday();
+
+    likedStoriesToday.forEach((story) => {
+      if (story.username === follower) {
+        followerStoriesLikedToday++;
+      }
+    });
+    if (followerStoriesLikedToday >= storyLikePerUser) {
+      logger.log(
+        `Already liked ${followerStoriesLikedToday} stories for ${follower} today, stopping liking stories`,
+      );
+      return;
+    }
+
+    let likedStoriesTodayCount = likedStoriesToday.length;
+
+    while (
+      likedStoriesTodayCount < maxStoryLikePerDay || storiesViewed < 5
+    ) {
       await this.pauseStory();
 
       // Randomly like stories based on likeRatio
       if (Math.random() < likeRatio) {
+        if (likedStoriesTodayCount >= maxStoryLikePerDay) {
+          logger.log(
+            `Already liked ${likedStoriesTodayCount} stories today, stopping liking stories`,
+          );
+          break;
+        }
         const liked = await this.tryPressLikeButton();
         if (liked) {
           this.db.addLikedStory({
             username: follower,
             time: new Date().getTime(),
           });
-          likedStories++;
+          likedStoriesTodayCount++;
         }
       }
       // Skip story
