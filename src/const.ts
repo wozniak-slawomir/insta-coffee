@@ -3,6 +3,7 @@ import { InstaCoffeeOptions } from "./types.ts";
 export const INSTAGRAM_URL = "https://www.instagram.com";
 export const APP_NAME = "InstaCoffee";
 export const SMS_API_URL = "https://api2.smsplanet.pl/sms";
+export const FOLLOWERS_BATCH_AMOUNT = 10;
 
 export const MINUTE_MS = 60 * 1000;
 export const HOUR_MS = 60 * MINUTE_MS;

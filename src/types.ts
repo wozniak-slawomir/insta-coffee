@@ -2,7 +2,6 @@ export interface InstaCoffeeOptions {
   username: string;
   password?: string;
   enableCookies?: boolean;
-  followersBatchAmount: number;
 
   userAgent?: string;
 

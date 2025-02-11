@@ -2,7 +2,7 @@ import { inject, injectable } from "inversify";
 import { PageService } from "./pageService.ts";
 import { TYPES } from "../symbols.ts";
 import { logger } from "../utils.ts";
-import { INSTAGRAM_URL } from "../const.ts";
+import { FOLLOWERS_BATCH_AMOUNT, INSTAGRAM_URL } from "../const.ts";
 import { PageJson, SubProp } from "../types.ts";
 
 @injectable()
@@ -31,7 +31,7 @@ export class GeneratorsService {
         `${INSTAGRAM_URL}/graphql/query/?query_hash=${queryHash}`;
 
       const graphqlVariables = {
-        first: Deno.env.get("FOLLOWERS_BATCH_AMOUNT") ?? 20,
+        first: FOLLOWERS_BATCH_AMOUNT,
         ...graphqlVariablesIn,
       };
 
