@@ -849,8 +849,7 @@ export class PageService {
     if (!(await this.isLoggedIn())) {
       const { username, password } = this.optionsRepository.getOptions();
       if (!username || !password) {
-        logger.error("No username or password provided");
-        return;
+        throw new Error("No username or password provided").
       }
       try {
         await this.page.click(
@@ -902,8 +901,7 @@ export class PageService {
 
       await sleep(5000);
       // Check if two factor auth is required by looking for the possible messages
-      const isTwoFactorAuth = !!(await this.page.url() ===
-        "https://www.instagram.com/accounts/login/two_factor?next=%2F");
+      const isTwoFactorAuth = !!(await this.page.url().includes("login/two_factor"));
 
       if (isTwoFactorAuth) {
         logger.warn(
@@ -924,19 +922,17 @@ export class PageService {
             })`,
           )
         ) {
-          logger.error(
+          throw new Error(
             "Two factor authentication failed, the code was not accepted",
           );
-          return;
         } else if (
           await this.page.$(
             `p::-p-text(${escapeXpathStr("A security code is required.")})`,
           )
         ) {
-          logger.error(
+          throw new Error(
             "Two factor authentication failed, the code was not entered",
           );
-          return;
         }
       }
 
