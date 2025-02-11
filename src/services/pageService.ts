@@ -896,7 +896,7 @@ export class PageService {
           })`,
         )
       ) {
-        logger.warn("Incorrect username or password");
+        throw new Error("Incorrect username or password");
       }
 
       await sleep(5000);
