@@ -686,7 +686,10 @@ export class PageService {
     return peopleUnfollowed;
   };
 
-  async followUserRespectingRestrictions(username: string) {
+  shouldFollowUser(
+    username: string,
+    data: UserData,
+  ) {
     const {
       followUserMaxFollowers,
       followUserMaxFollowing,
@@ -696,21 +699,9 @@ export class PageService {
       followUserMinPosts,
       followUserRatioMax,
       followUserRatioMin,
-      shouldFollowUser,
+      shouldFollowUser: customShouldFollowUser,
       skipPrivate,
     } = this.optionsRepository.getOptions();
-
-    if (await this.db.getPrevFollowedUser(username)) {
-      logger.log("Skipping already followed user", username);
-      return false;
-    }
-
-    const graphqlUser = await this.navigateToUserAndGetData(username);
-
-    if (!graphqlUser) {
-      logger.error("Failed to get user data, skipping", username);
-      return false;
-    }
 
     const {
       edge_followed_by: { count: followedByCount },
@@ -726,7 +717,7 @@ export class PageService {
       business_category_name: businessCategoryName,
       category_name: categoryName,
       edge_owner_to_timeline_media: { count: postsCount },
-    } = graphqlUser;
+    } = data;
 
     const ratio = followedByCount / (followsCount || 1);
 
@@ -769,8 +760,8 @@ export class PageService {
       return false;
     }
     if (
-      typeof shouldFollowUser === "function" &&
-      shouldFollowUser({
+      typeof customShouldFollowUser === "function" &&
+      customShouldFollowUser({
           username,
           isVerified,
           isBusinessAccount,
@@ -786,6 +777,27 @@ export class PageService {
       logger.log(
         `Custom follow logic returned false for ${username}, skipping`,
       );
+      return false;
+    }
+    return true;
+  }
+
+  async followUserRespectingRestrictions(username: string) {
+    if (await this.db.getPrevFollowedUser(username)) {
+      logger.log("Skipping already followed user", username);
+      return false;
+    }
+
+    const graphqlUser = await this.navigateToUserAndGetData(username);
+
+    if (!graphqlUser) {
+      logger.error("Failed to get user data, skipping", username);
+      return false;
+    }
+
+    const shouldFollowUser = this.shouldFollowUser(username, graphqlUser);
+
+    if (!shouldFollowUser) {
       return false;
     }
 
