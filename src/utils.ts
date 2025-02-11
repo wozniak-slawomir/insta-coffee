@@ -141,9 +141,9 @@ export const fingerprintBotCheck = async (page: Page) => {
 
 const headlessTest = async (page: Page) => {
   await page.goto("https://arh.antoinevastel.com/bots/areyouheadless");
-  await sleep(500);
+  await sleep(3000);
 
-  let result = await page.waitForSelector(
+  let result = await page.$(
     `::-p-text(${escapeXpathStr("You are not Chrome headless")})`,
   );
 
@@ -152,16 +152,15 @@ const headlessTest = async (page: Page) => {
     return;
   }
 
-  result = await page.waitForSelector(
+  result = await page.$(
     `::-p-text(${escapeXpathStr("You are Chrome headless")})`,
   );
 
   if (result) {
-    logger.error("Headless browser detected, exiting");
-    throw new Error("Bot detected");
+    throw new Error("Headless bot detected");
   }
 
-  logger.error("Headless browser check failed. Cannot find any result.");
+  throw new Error("Headless browser check failed. Cannot find any result.");
 };
 
 export const botTests = async (page: Page) => {
