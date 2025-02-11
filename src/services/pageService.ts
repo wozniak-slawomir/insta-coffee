@@ -848,7 +848,9 @@ export class PageService {
 
     if (!(await this.isLoggedIn())) {
       const { username, password } = this.optionsRepository.getOptions();
-
+      if (!username || !password) {
+        throw new Error("No username or password provided").
+      }
       try {
         await this.page.click(
           'a[href="/accounts/login/?source=auth_switcher"]',
@@ -875,14 +877,63 @@ export class PageService {
       });
       await sleep(1000);
 
-      for (;;) {
-        const didClickLogin = await this.tryClickLogin();
-        if (didClickLogin) break;
+      const didClickLogin = await this.tryClickLogin();
+      if (!didClickLogin) {
         logger.warn(
           "Login button not found. Maybe you can help me click it? And also report an issue on github with a screenshot of what you're seeing :)",
         );
         await this.takeScreenshot();
         await sleep(6000);
+        throw new Error("Failed to click login");
+      }
+
+      if (
+        await this.page.$(
+          `div::-p-text(${
+            escapeXpathStr(
+              "Sorry, your password was incorrect. Please double-check your password.",
+            )
+          })`,
+        )
+      ) {
+        throw new Error("Incorrect username or password");
+      }
+
+      await sleep(5000);
+      // Check if two factor auth is required by looking for the possible messages
+      const isTwoFactorAuth = !!(await this.page.url().includes("login/two_factor"));
+
+      if (isTwoFactorAuth) {
+        logger.warn(
+          "Two factor authentication required. Please enter the code manualy...",
+        );
+        await sleep(120000);
+
+        await this.tryPressButton(
+          await this.page.$(`button::-p-text(${escapeXpathStr("Confirm")})`),
+          "Confirm button",
+        );
+        await sleep(5000);
+
+        if (
+          await this.page.$(
+            `p::-p-text(${
+              escapeXpathStr("Please check the security code and try again.")
+            })`,
+          )
+        ) {
+          throw new Error(
+            "Two factor authentication failed, the code was not accepted",
+          );
+        } else if (
+          await this.page.$(
+            `p::-p-text(${escapeXpathStr("A security code is required.")})`,
+          )
+        ) {
+          throw new Error(
+            "Two factor authentication failed, the code was not entered",
+          );
+        }
       }
 
       await sleepFixed(10000);
