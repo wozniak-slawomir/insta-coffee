@@ -32,6 +32,9 @@ export const OPTIONS_DEFAULTS: Partial<InstaCoffeeOptions> = {
   // Don't follow users who have a post count more than this:
   followUserMaxPosts: null,
 
+  storyLikePerUser: 3,
+  maxStoryLikePerDay: 15,
+
   blacklist: ["onlyfans", "sex", "seks", "😈", "🍆"],
 
   dontUnfollowUntilTimeElapsed: 2 * WEEK_MS,
