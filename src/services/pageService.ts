@@ -873,7 +873,7 @@ export class PageService {
     if (!(await this.isLoggedIn())) {
       const { username, password } = this.optionsRepository.getOptions();
       if (!username || !password) {
-        throw new Error("No username or password provided").
+        throw new Error("No username or password provided");
       }
       try {
         await this.page.click(
@@ -925,7 +925,8 @@ export class PageService {
 
       await sleep(5000);
       // Check if two factor auth is required by looking for the possible messages
-      const isTwoFactorAuth = !!(await this.page.url().includes("login/two_factor"));
+      const isTwoFactorAuth =
+        !!(await this.page.url().includes("login/two_factor"));
 
       if (isTwoFactorAuth) {
         logger.warn(
