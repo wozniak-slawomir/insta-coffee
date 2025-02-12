@@ -4,9 +4,7 @@ import { CookieService } from "./services/cookieService.ts";
 import { Database } from "./services/db.ts";
 import { inject, injectable } from "inversify";
 import { TYPES } from "./symbols.ts";
-import { OptionsRepository } from "./services/optionsRepository.ts";
 import { LanguageService } from "./services/LanguageService.ts";
-import { assert } from "@std/assert";
 import { UserService } from "./services/userService.ts";
 import { INSTAGRAM_URL } from "./const.ts";
 
@@ -18,21 +16,12 @@ export class App {
   private pageService: PageService;
   @inject(TYPES.CookieService)
   private cookieService: CookieService;
-  @inject(TYPES.OptionsRepository)
-  private optionsRepository: OptionsRepository;
   @inject(TYPES.LanguageService)
   private languageService: LanguageService;
   @inject(TYPES.UserService)
   private userService: UserService;
 
   async run() {
-    const {
-      username: myUsername,
-      password,
-    } = this.optionsRepository.getOptions();
-
-    assert(myUsername, password);
-
     // https://github.com/mifi/SimpleInstaBot/issues/118#issuecomment-1067883091
     await this.pageService.page.setExtraHTTPHeaders({
       "Accept-Language": "en",
