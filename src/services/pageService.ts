@@ -117,7 +117,7 @@ export class PageService {
   // See https://github.com/mifi/SimpleInstaBot/issues/140#issuecomment-1149105387
   async gotoUrl(url: string) {
     return await this.page.goto(url, {
-      waitUntil: ["load", "domcontentloaded"],
+      waitUntil: ["load", "domcontentloaded", "networkidle2"],
     });
   }
 
