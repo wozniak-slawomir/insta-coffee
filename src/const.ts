@@ -12,9 +12,9 @@ export const WEEK_MS = 7 * DAY_MS;
 
 export const OPTIONS_DEFAULTS: Partial<InstaCoffeeOptions> = {
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one day:
-  maxFollowsPerDay: 150,
+  maxFollowsPerDay: 15,
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one hour:
-  maxFollowsPerHour: 20,
+  maxFollowsPerHour: 10,
   maxLikesPerDay: 30,
   // Don't follow users that have a followers / following ratio less than this:
   followUserRatioMin: 0.2,
@@ -35,7 +35,7 @@ export const OPTIONS_DEFAULTS: Partial<InstaCoffeeOptions> = {
   storyLikePerUser: 3,
   maxStoryLikePerDay: 15,
 
-  blacklist: ["onlyfans", "sex", "seks", "😈", "🍆"],
+  blacklist: ["onlyfans", "sex", "seks", "😈", "🍆", "porn"],
 
   dontUnfollowUntilTimeElapsed: WEEK_MS,
   unfollowNonMutualAmount: 10,
