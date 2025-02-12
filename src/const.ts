@@ -37,7 +37,7 @@ export const OPTIONS_DEFAULTS: Partial<InstaCoffeeOptions> = {
 
   blacklist: ["onlyfans", "sex", "seks", "😈", "🍆"],
 
-  dontUnfollowUntilTimeElapsed: 2 * WEEK_MS,
+  dontUnfollowUntilTimeElapsed: WEEK_MS,
   unfollowNonMutualAmount: 10,
 
   // Usernames that we should not touch, e.g. your friends and actual followings
