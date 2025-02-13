@@ -238,9 +238,19 @@ export class PageService {
 
     let likedStoriesTodayCount = likedStoriesToday.length;
 
-    while (
-      likedStoriesTodayCount < maxStoryLikePerDay || storiesViewed < 5
-    ) {
+    while (storiesViewed < 5) {
+      if (followerStoriesLikedToday >= storyLikePerUser) {
+        logger.log(
+          `Already liked enough stories for the user ${follower}, breaking`,
+        );
+        break;
+      }
+      if (likedStoriesTodayCount >= maxStoryLikePerDay) {
+        logger.log(
+          `Already liked ${likedStoriesTodayCount} stories today, stopping liking stories`,
+        );
+        break;
+      }
       await this.pauseStory();
 
       // Randomly like stories based on likeRatio
@@ -258,6 +268,7 @@ export class PageService {
             time: new Date().getTime(),
           });
           likedStoriesTodayCount++;
+          followerStoriesLikedToday++;
         }
       }
       // Skip story
