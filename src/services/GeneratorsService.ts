@@ -92,4 +92,14 @@ export class GeneratorsService {
         : "58712303d941c6855d4e888c5f0cd22f",
     });
   }
+  getUsersWhoLikedContentGenerator({ contentId }: { contentId: string }) {
+    return this.graphqlQueryUsers()({
+      getResponseProp: (json) => json.data.shortcode_media.edge_liked_by.edges.map(edge => edge.node.username),
+      graphqlVariables: {
+        shortcode: contentId,
+        include_reel: true,
+      },
+      queryHash: "d5d763b1e2acf209d62d22d184488e57",
+    });
+  }
 }
