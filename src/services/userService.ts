@@ -10,7 +10,13 @@ import { INSTAGRAM_URL } from "../const.ts";
 import { join } from "@std/path/join";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
-import { InstaCoffeeOptions, UserFollowingProfile } from "../types.ts";
+import {
+  FollowedUser,
+  InstaCoffeeOptions,
+  UnfollowedUser,
+  UserData,
+  UserFollowingProfile,
+} from "../types.ts";
 
 @injectable()
 export class UserService {
@@ -87,6 +93,268 @@ export class UserService {
     });
   }
 
+  // See https://github.com/timgrossmann/InstaPy/pull/2345
+  // https://github.com/timgrossmann/InstaPy/issues/2355
+  async unfollowUser(username: string) {
+    await this.pageService.goToUser(username);
+    logger.log(`Unfollowing user ${username}`);
+
+    const res: UnfollowedUser = {
+      username,
+      time: new Date().getTime(),
+      no_action_taken: 0,
+    };
+
+    const elementHandle = await this.pageService.findUnfollowButton();
+    if (!elementHandle) {
+      const elementHandle2 = await this.pageService.findFollowButton();
+      if (elementHandle2) {
+        logger.log("User has been unfollowed already");
+        res.no_action_taken = 1;
+      } else {
+        logger.log("Failed to find unfollow button");
+        res.no_action_taken = 1;
+      }
+    }
+
+    if (elementHandle) {
+      await this.pageService.tryPressButton(elementHandle, "Unfollow button");
+      await sleep(1000);
+      const confirmHandle = await this.pageService.findUnfollowConfirmButton();
+      if (confirmHandle) {
+        await this.pageService.tryPressButton(
+          confirmHandle,
+          "Confirm unfollow button",
+        );
+      }
+
+      await sleep(5000);
+
+      await this.pageService.checkActionBlocked();
+
+      const elementHandle2 = await this.pageService.findFollowButton();
+      if (!elementHandle2) {
+        throw new Error("Unfollow button did not change state");
+      }
+    }
+
+    await this.db.addPrevUnfollowedUser(res);
+
+    await sleep(1000);
+
+    return res;
+  }
+
+  async followUser(username: string) {
+    await this.pageService.goToUser(username);
+    const elementHandle = await this.pageService.findFollowButton();
+
+    if (!elementHandle) {
+      if (await this.pageService.findUnfollowButton()) {
+        logger.log("We are already following this user");
+        await sleep(5000);
+
+        return false;
+      }
+
+      throw new Error("Follow button not found");
+    }
+
+    logger.log(`Following user ${username}`);
+
+    if (!Deno.env.get("DRY_RUN")) {
+      await elementHandle.click();
+      await sleep(5000);
+
+      await this.pageService.checkActionBlocked();
+
+      const elementHandle2 = await this.pageService.findUnfollowButton();
+
+      // Don't want to retry this user over and over in case there is an issue https://github.com/mifi/instauto/issues/33#issuecomment-723217177
+      const entry: FollowedUser = {
+        username,
+        time: new Date().getTime(),
+        failed: elementHandle2 ? 0 : 1,
+      };
+
+      await this.db.addPrevFollowedUser(entry);
+
+      if (!elementHandle2) {
+        logger.log("Button did not change state - Sleeping 1 min");
+        await this.pageService.takeScreenshot();
+        await sleep(60000);
+        throw new Error("Button did not change state");
+      }
+    }
+
+    await sleep(1000);
+    return true;
+  }
+
+  safelyUnfollowUserList = async (
+    usersToUnfollow: FollowedUser[],
+    limit: number,
+    condition: (username: string) => Promise<boolean>,
+  ) => {
+    logger.log("Unfollowing users, up to limit", limit);
+
+    let peopleProcessed = 0; // Number of people processed
+    let peopleUnfollowed = 0; // Number of people actually unfollowed (button pressed)
+
+    for (const user of usersToUnfollow) {
+      if (await condition(user.username)) {
+        try {
+          const userFound = await this.pageService.goToUser(user.username);
+
+          if (!userFound) {
+            // to avoid repeatedly unfollowing failed users, flag them as already unfollowed
+            logger.log("User not found for unfollow");
+            await this.db.addPrevUnfollowedUser({
+              username: user.username,
+              time: new Date().getTime(),
+              no_action_taken: 1,
+            });
+            await sleep(3000);
+          } else {
+            const { no_action_taken } = await this.unfollowUser(user.username);
+
+            if (no_action_taken) {
+              await sleep(3000);
+            } else {
+              await sleep(15000);
+              peopleUnfollowed += 1;
+            }
+          }
+
+          peopleProcessed += 1;
+          logger.log(
+            `Have now unfollowed (or tried to unfollow) ${peopleProcessed} users`,
+          );
+
+          if (limit && peopleUnfollowed >= limit) {
+            logger.log(`Have unfollowed limit of ${limit}, stopping`);
+            return peopleUnfollowed;
+          }
+
+          await this.checksService.throttle();
+        } catch (err) {
+          logger.error("Failed to unfollow, continuing with next", err);
+        }
+      }
+    }
+
+    logger.log("Done with unfollowing", peopleProcessed, peopleUnfollowed);
+
+    return peopleUnfollowed;
+  };
+
+  shouldFollowUser(
+    username: string,
+    data: UserData,
+  ) {
+    const {
+      followUserMaxFollowers,
+      followUserMaxFollowing,
+      followUserMinFollowers,
+      followUserMinFollowing,
+      followUserMaxPosts,
+      followUserMinPosts,
+      followUserRatioMax,
+      followUserRatioMin,
+      shouldFollowUser: customShouldFollowUser,
+      skipPrivate,
+      blacklist,
+    } = this.optionsRepository.getOptions();
+
+    const {
+      edge_followed_by: { count: followedByCount },
+      edge_follow: { count: followsCount },
+      is_private: isPrivate,
+      is_verified: isVerified,
+      is_business_account: isBusinessAccount,
+      is_professional_account: isProfessionalAccount,
+      full_name: fullName,
+      biography,
+      profile_pic_url_hd: profilePicUrlHd,
+      external_url: externalUrl,
+      business_category_name: businessCategoryName,
+      category_name: categoryName,
+      edge_owner_to_timeline_media: { count: postsCount },
+    } = data;
+
+    const ratio = followedByCount / (followsCount || 1);
+
+    if (isPrivate && skipPrivate) {
+      logger.log("User is private, skipping");
+      return false;
+    }
+    if (
+      (followUserMaxFollowers != null &&
+        followedByCount > followUserMaxFollowers) ||
+      (followUserMaxFollowing != null &&
+        followsCount > followUserMaxFollowing) ||
+      (followUserMinFollowers != null &&
+        followedByCount < followUserMinFollowers) ||
+      (followUserMinFollowing != null && followsCount < followUserMinFollowing)
+    ) {
+      logger.log(
+        "User has too many or too few followers or following, skipping.",
+        "followedByCount:",
+        followedByCount,
+        "followsCount:",
+        followsCount,
+      );
+      return false;
+    }
+    if (
+      (followUserRatioMax != null && ratio > followUserRatioMax) ||
+      (followUserRatioMin != null && ratio < followUserRatioMin)
+    ) {
+      logger.log(
+        "User has too many followers compared to follows or opposite, skipping",
+      );
+      return false;
+    }
+    if (
+      followUserMaxPosts != null && postsCount > followUserMaxPosts ||
+      followUserMinPosts != null && postsCount < followUserMinPosts
+    ) {
+      logger.log("User has too many or too few posts, skipping");
+      return false;
+    }
+    if (
+      typeof customShouldFollowUser === "function" &&
+      customShouldFollowUser({
+          username,
+          isVerified,
+          isBusinessAccount,
+          isProfessionalAccount,
+          fullName,
+          biography,
+          profilePicUrlHd,
+          externalUrl,
+          businessCategoryName,
+          categoryName,
+        }) === false
+    ) {
+      logger.log(
+        `Custom follow logic returned false for ${username}, skipping`,
+      );
+      return false;
+    }
+
+    if (
+      blacklist.some((b) => biography.includes(b)) ||
+      blacklist.some((b) => username.includes(b)) ||
+      blacklist.some((b) => fullName.includes(b))
+    ) {
+      logger.log("User has blacklisted keywords in profile, skipping");
+      return false;
+    }
+
+    return true;
+  }
+
   async processUserFollowers(
     username: string,
     {
@@ -148,8 +416,9 @@ export class UserService {
 
           let didActuallyFollow = false;
           if (enableFollow) {
-            didActuallyFollow = await this.pageService
-              .followUserRespectingRestrictions(follower);
+            didActuallyFollow = await this.followUserRespectingRestrictions(
+              follower,
+            );
           }
           if (didActuallyFollow) numFollowedForThisUser += 1;
 
@@ -181,6 +450,104 @@ export class UserService {
         }
       }
     }
+  }
+
+  async sendMessageToUser(username: string): Promise<boolean> {
+    try {
+      // Navigate to the user's account
+      await this.pageService.goToUser(username);
+      logger.log(`Navigated to ${username}'s account`);
+
+      // Wait for the page to load and locate the "Message" button
+      const writeButton = await this.pageService.page.waitForSelector(
+        `div::-p-text(${escapeXpathStr("Message")})`,
+      );
+      await this.pageService.tryPressButton(writeButton, "Write button");
+      logger.log("Entered the message page for", username);
+
+      // Turning off notifications
+      await this.pageService.tryTurnOffNotifications();
+
+      // Wait for the message input to appear
+      const messageInput = await this.pageService.page.waitForSelector(
+        'div[role="textbox"]',
+      );
+      if (!messageInput) {
+        throw new Error("Message input not found");
+      }
+      await this.pageService.tryPressButton(messageInput, "Message input");
+
+      // Type the message
+      const message = this.optionsRepository.getMessage();
+      await messageInput.type(message, { delay: 100 });
+
+      // Locate and click the send button
+      const sendButton = await this.pageService.page.$(
+        `div::-p-text(${escapeXpathStr("Send")})`,
+      );
+      if (!sendButton) {
+        throw new Error("Send button not found");
+      }
+      await this.pageService.tryPressButton(sendButton, "Send button");
+      logger.log("Message sent successfully");
+
+      return true;
+    } catch (error) {
+      console.error("Error sending message:", error);
+      return false;
+    }
+  }
+
+  safelyFollowUserList = async ({
+    users,
+    limit,
+  }: {
+    users: string[];
+    skipPrivate?: boolean;
+    limit: number;
+  }) => {
+    logger.log("Following users, up to limit", limit);
+
+    for (const username of users) {
+      await this.checksService.throttle();
+
+      try {
+        await this.followUserRespectingRestrictions(username);
+      } catch (err) {
+        logger.error(`Failed to follow user ${username}, continuing`, err);
+        await this.pageService.takeScreenshot();
+        await sleep(20000);
+      }
+    }
+  };
+
+  async followUserRespectingRestrictions(username: string) {
+    if (await this.db.getPrevFollowedUser(username)) {
+      logger.log("Skipping already followed user", username);
+      return false;
+    }
+
+    const graphqlUser = await this.pageService.navigateToUserAndGetData(
+      username,
+    );
+
+    if (!graphqlUser) {
+      logger.error("Failed to get user data, skipping", username);
+      return false;
+    }
+
+    const shouldFollowUser = this.shouldFollowUser(username, graphqlUser);
+
+    if (!shouldFollowUser) {
+      return false;
+    }
+
+    const followed = await this.followUser(username);
+
+    await sleep(30000);
+    await this.checksService.throttle();
+
+    return followed;
   }
 
   async saveStats() {
@@ -400,7 +767,7 @@ export class UserService {
       (f) => !unfollowedUsers.some((u) => u.username === f.username),
     );
 
-    return this.pageService.safelyUnfollowUserList(
+    return this.safelyUnfollowUserList(
       filteredFollowedUsers,
       limit,
       condition,
