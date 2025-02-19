@@ -49,3 +49,5 @@ export const MY_EMAIL_SIGNATURE = `Slawomir Wozniak <${
     "MY_EMAIL",
   )
 }>`;
+
+export const USERS_WHO_LIKED_CONTENT_QUERY_HASH = "d5d763b1e2acf209d62d22d184488e57"

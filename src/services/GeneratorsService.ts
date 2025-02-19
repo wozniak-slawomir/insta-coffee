@@ -2,7 +2,7 @@ import { inject, injectable } from "inversify";
 import { PageService } from "./pageService.ts";
 import { TYPES } from "../symbols.ts";
 import { logger } from "../utils.ts";
-import { FOLLOWERS_BATCH_AMOUNT, INSTAGRAM_URL } from "../const.ts";
+import { FOLLOWERS_BATCH_AMOUNT, INSTAGRAM_URL, USERS_WHO_LIKED_CONTENT_QUERY_HASH } from "../const.ts";
 import { PageJson, SubProp } from "../types.ts";
 
 @injectable()
@@ -99,7 +99,7 @@ export class GeneratorsService {
         shortcode: contentId,
         include_reel: true,
       },
-      queryHash: "d5d763b1e2acf209d62d22d184488e57",
+      queryHash: USERS_WHO_LIKED_CONTENT_QUERY_HASH,
     });
   }
 }
