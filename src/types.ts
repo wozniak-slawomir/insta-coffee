@@ -270,3 +270,135 @@ export interface UserFollowingProfile {
   latest_reel_media: number;
   is_favorite: boolean;
 }
+
+export interface UserNotification {
+  story_type: NotificationType;
+  notif_name: string;
+  type: number;
+  args: {
+    destination: string;
+    extra_actions: string[];
+    rich_text: string;
+    text: string;
+    links: {
+      start: number;
+      end: number;
+      type: string;
+      id: string;
+      username: string;
+    }[];
+    profile_id: string;
+    profile_name: string;
+    profile_image: string;
+    inline_follow: {
+      user_info: {
+        pk: string;
+        pk_id: string;
+        username: string;
+        full_name: string;
+        is_private: boolean;
+        fbid_v2: string;
+        is_unpublished: boolean;
+        strong_id__: string;
+        id: string;
+        friendship_status: {
+          blocking: boolean;
+          followed_by: boolean;
+          following: boolean;
+          incoming_request: boolean;
+          is_bestie: boolean;
+          is_blocking_reel: boolean;
+          is_eligible_to_subscribe: boolean;
+          is_feed_favorite: boolean;
+          is_muting_notes: boolean;
+          is_muting_reel: boolean;
+          is_private: boolean;
+          is_restricted: boolean;
+          muting: boolean;
+          outgoing_request: boolean;
+          subscribed: boolean;
+        };
+        is_verified: boolean;
+        profile_pic_id: string;
+        profile_pic_url: string;
+        hd_profile_pic_url_info: {
+          height: number;
+          url: string;
+          width: number;
+        };
+      };
+      following: boolean;
+      outgoing_request: boolean;
+      incoming_request: boolean;
+      user_relationship: {
+        blocking: boolean;
+        followed_by: boolean;
+        following: boolean;
+        incoming_request: boolean;
+        is_bestie: boolean;
+        is_blocking_reel: boolean;
+        is_muting_reel: boolean;
+        is_private: boolean;
+        is_restricted: boolean;
+        muting: boolean;
+        outgoing_request: boolean;
+        is_feed_favorite: boolean;
+        subscribed: boolean;
+        is_eligible_to_subscribe: boolean;
+        is_supervised_by_viewer: boolean;
+        is_guardian_of_viewer: boolean;
+      };
+    };
+    content_version_id: string;
+    aggregation_type: string;
+    timestamp: number;
+    tuuid: string;
+    af_candidate_id: string;
+    latest_reel_media: number;
+    latest_reel_seen_time: number;
+  };
+  counts: Record<string, any>;
+  pk: string;
+  ndid: string | null;
+}
+
+export interface InboxNotificationResponse {
+  counts: {
+    activity_feed_dot_badge_only: number;
+    activity_feed_dot_badge: number;
+    relationships: number;
+    likes: number;
+    fundraiser: number;
+    promotional: number;
+    usertags: number;
+    new_posts: number;
+    media_to_approve: number;
+    comments: number;
+    comment_likes: number;
+    shopping_notification: number;
+    campaign_notification: number;
+    photos_of_you: number;
+    requests: number;
+  };
+  last_checked: number;
+  priority_stories: any[];
+  new_stories: UserNotification[];
+  old_stories: UserNotification[];
+  continuation_token: number;
+  subscription: any | null;
+  is_last_page: boolean;
+  partition: {
+    time_bucket: {
+      headers: string[];
+      indices: number[];
+    };
+  };
+  status: string;
+}
+
+export enum NotificationType {
+  followed = 101,
+  comment = 12,
+  post_like = 768,
+  story_like = 651,
+}

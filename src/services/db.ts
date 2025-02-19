@@ -7,6 +7,7 @@ import {
   RuntimeStats,
   Stats,
   UnfollowedUser,
+  UserNotification,
 } from "../types.ts";
 import { getPrevMidnight, isToday, logger } from "../utils.ts";
 // @ts-types="npm:@types/fs-extra"
@@ -59,8 +60,29 @@ export class Database {
     await this.db.run(
       "CREATE TABLE IF NOT EXISTS runtime_stats (day TEXT PRIMARY KEY, duration INTEGER)",
     );
+    await this.db.run(
+      "CREATE TABLE IF NOT EXISTS events (event_type TEXT, id TEXT PRIMARY KEY, time INTEGER, username TEXT)",
+    );
 
     logger.log("Database initialized");
+  }
+
+  async saveEvent(event: UserNotification) {
+    await this.db.run(
+      "INSERT OR IGNORE INTO events (event_type, id, time, username) VALUES (?, ?, ?, ?)",
+      [
+        event.story_type,
+        event.pk,
+        (event.args.timestamp * 1000).toFixed(0),
+        event.args.profile_name,
+      ],
+    );
+  }
+
+  getEvents() {
+    return this.db.all<UserNotification>(
+      "SELECT * FROM events ORDER BY time DESC",
+    );
   }
 
   async saveStats(followers: number) {

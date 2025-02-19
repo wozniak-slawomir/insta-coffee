@@ -13,7 +13,14 @@ import fs from "fs-extra";
 import { inject, injectable } from "inversify";
 import { Browser } from "./browser.ts";
 import { Browser as PuppetterBrowser } from "puppeteer";
-import { FollowedUser, PageJson, UnfollowedUser, UserData } from "../types.ts";
+import {
+  FollowedUser,
+  InboxNotificationResponse,
+  PageJson,
+  UnfollowedUser,
+  UserData,
+  UserNotification,
+} from "../types.ts";
 import { TYPES } from "../symbols.ts";
 import { Database } from "./db.ts";
 import { ChecksService } from "./checksService.ts";
@@ -1300,6 +1307,71 @@ export class PageService {
         seenPosts++;
         await sleep(3000);
       }
+    }
+  }
+
+  async openNotifications() {
+    const notificationsClicked = await this.clickIgButton({
+      selector: 'svg[aria-label="Notifications"]',
+      buttonDescription: "Notifications button",
+      isLink: true,
+    });
+
+    if (!notificationsClicked) {
+      throw new Error("Search button not found. Retrying using url.");
+    }
+
+    await sleep(3000);
+
+    if (!await this.areNotificationsOpen()) {
+      throw new Error("Notifications not found");
+    }
+
+    await sleep(3000);
+  }
+
+  async areNotificationsOpen() {
+    return !!(await this.page.$(
+      `div[aria-level="1"][role="heading"] ::-p-xpath(//*[text()=${
+        escapeXpathStr("Notifications")
+      }])`,
+    ));
+  }
+
+  async saveNotificationEvents(events: UserNotification[]) {
+    logger.log("Saving notification events");
+    for (const event of events) {
+      await this.db.saveEvent(event);
+    }
+  }
+
+  async interceptNotifications() {
+    let gotResponse = false;
+
+    this.page.on("response", async (response) => {
+      if (
+        response.url().includes("news/inbox/")
+      ) {
+        logger.log("Intercepted response", response.url());
+        const notification: InboxNotificationResponse = await response.json();
+        gotResponse = true;
+        this.page.removeAllListeners("response");
+        await this.saveNotificationEvents(
+          notification.new_stories.concat(notification.old_stories),
+        );
+      }
+    });
+
+    if (!await this.areNotificationsOpen()) {
+      await this.openNotifications();
+    }
+
+    await sleep(3000);
+
+    logger.log("Checking for notifications response...");
+
+    if (!gotResponse) {
+      throw new Error("Failed to intercept notifications");
     }
   }
 }

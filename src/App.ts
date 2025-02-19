@@ -52,6 +52,7 @@ export class App {
     }
 
     await this.userService.saveStats();
+    await this.pageService.interceptNotifications();
 
     logger.log(
       `Have followed/unfollowed ${await this.db
