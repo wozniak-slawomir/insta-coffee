@@ -2,7 +2,7 @@ import { inject, injectable } from "inversify";
 import { PageService } from "./pageService.ts";
 import { TYPES } from "../symbols.ts";
 import { logger } from "../utils.ts";
-import { FOLLOWERS_BATCH_AMOUNT, INSTAGRAM_URL } from "../const.ts";
+import { FOLLOWERS_BATCH_AMOUNT, INSTAGRAM_URL, USERS_WHO_LIKED_CONTENT_QUERY_HASH, GET_FOLLOWERS_QUERY_HASH, GET_FOLLOWING_QUERY_HASH } from "../const.ts";
 import { PageJson, SubProp } from "../types.ts";
 
 @injectable()
@@ -88,8 +88,18 @@ export class GeneratorsService {
       },
       graphqlVariables: { id: userId },
       queryHash: getFollowers
-        ? "37479f2b8209594dde7facb0d904896a"
-        : "58712303d941c6855d4e888c5f0cd22f",
+        ? GET_FOLLOWERS_QUERY_HASH
+        : GET_FOLLOWING_QUERY_HASH,
+    });
+  }
+  getUsersWhoLikedContentGenerator({ contentId }: { contentId: string }) {
+    return this.graphqlQueryUsers()({
+      getResponseProp: (json) => json.data.shortcode_media.edge_liked_by.edges.map(edge => edge.node.username),
+      graphqlVariables: {
+        shortcode: contentId,
+        include_reel: true,
+      },
+      queryHash: USERS_WHO_LIKED_CONTENT_QUERY_HASH,
     });
   }
 }
