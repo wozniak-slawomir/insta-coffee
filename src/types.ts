@@ -402,3 +402,15 @@ export enum NotificationType {
   post_like = 768,
   story_like = 651,
 }
+
+export interface UserEvent {
+  event_type: UserNotification["story_type"];
+  id: UserNotification["pk"];
+  time: number;
+  username: string;
+}
+
+export interface WelcomeMessage {
+  username: string;
+  time: number;
+}

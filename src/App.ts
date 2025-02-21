@@ -60,6 +60,8 @@ export class App {
       logger.error(e);
     }
 
+    await this.userService.sendDMToNewFollowers();
+
     logger.log(
       `Have followed/unfollowed ${await this.db
         .getFollowedCountToday()} in the last 24 hours`,

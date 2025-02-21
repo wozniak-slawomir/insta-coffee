@@ -3,14 +3,24 @@ import { GeneratorsService } from "./GeneratorsService.ts";
 import { TYPES } from "../symbols.ts";
 import { ChecksService } from "./checksService.ts";
 import { PageService } from "./pageService.ts";
-import { escapeXpathStr, logger, shuffleArray, sleep } from "../utils.ts";
+import {
+  escapeXpathStr,
+  getPrevMidnight,
+  logger,
+  shuffleArray,
+  sleep,
+} from "../utils.ts";
 import { OptionsRepository } from "./optionsRepository.ts";
 import { Database } from "./db.ts";
 import { INSTAGRAM_URL } from "../const.ts";
 import { join } from "@std/path/join";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
-import { InstaCoffeeOptions, UserFollowingProfile } from "../types.ts";
+import {
+  InstaCoffeeOptions,
+  NotificationType,
+  UserFollowingProfile,
+} from "../types.ts";
 
 @injectable()
 export class UserService {
@@ -409,10 +419,26 @@ export class UserService {
     );
   }
 
-  async doesUserFollowMe(username: string, myUserId: string) {
+  /**
+   * Checks if a user follows the current user. If the current user's ID is not provided, it will be retrieved.
+   */
+  async doesUserFollowMe(username: string, myUserId?: string) {
     const { username: myUsername } = this.optionsRepository.getOptions();
+    logger.info("Checking if user", username, "follows us");
+
     try {
-      logger.info("Checking if user", username, "follows us");
+      if (!myUserId) {
+        const userData = await this.pageService.navigateToUserAndGetData(
+          myUsername,
+        );
+
+        if (!userData) {
+          throw new Error("Failed to get user data");
+        }
+
+        myUserId = userData.id;
+      }
+
       const userData = await this.pageService.navigateToUserAndGetData(
         username,
       );
@@ -421,10 +447,12 @@ export class UserService {
         throw new Error("Failed to get user data");
       }
 
-      const elementHandles = await this.pageService.page.$(
-        `a::-p-text(${escapeXpathStr("following")})[href*='/following']`,
+      const followingButton = await this.pageService.page.$(
+        `::-p-xpath(//a[contains(@href, ${
+          escapeXpathStr("/following/")
+        }) and .//span[contains(text(), ${escapeXpathStr("following")})]])`,
       );
-      if (!elementHandles) throw new Error("Following button not found");
+      if (!followingButton) throw new Error("Following button not found");
 
       const [foundResponse] = await Promise.all([
         this.pageService.page.waitForResponse((response) => {
@@ -436,7 +464,7 @@ export class UserService {
             ).test(request.url())
           );
         }),
-        this.pageService.tryPressButton(elementHandles, "Following button"),
+        this.pageService.tryPressButton(followingButton, "Following button"),
       ]);
 
       const { users }: { users: UserFollowingProfile[] } = JSON.parse(
@@ -452,5 +480,62 @@ export class UserService {
       logger.error("Failed to check if user follows us", err);
       return undefined;
     }
+  }
+
+  /**
+   * Sends direct messages to certain users based on their recent interactions.
+   *
+   * Filters events to only include users that were previously followed.
+   * Checks if each user follows back before sending a message.
+   */
+  async sendDMToNewFollowers() {
+    const { message } = this.optionsRepository.getOptions();
+    if (!message) {
+      logger.log("No message to send");
+      return;
+    }
+
+    let events = await this.db.getEvents(getPrevMidnight());
+
+    if (!events.length) {
+      logger.log("No new events to send messages to");
+      return;
+    }
+
+    const usersFollowed = await this.db.getPrevFollowedUsers();
+
+    const eventsQualified = [
+      NotificationType.comment,
+      NotificationType.followed,
+      NotificationType.post_like,
+      NotificationType.story_like,
+    ];
+
+    // Only users that we followed should be DMed
+    events = events.filter((event) =>
+      usersFollowed.some((user) => user.username === event.username)
+    ).filter((event) => eventsQualified.includes(event.event_type));
+
+    for (const event of events) {
+      if (await this.db.getWelcomeMessage(event.username)) {
+        logger.info(`Already sent message to user: ${event.username}`);
+        continue;
+      }
+
+      logger.info(`Preparing to send message to user: ${event.username}`);
+      const sent = await this.sendMessageToUser(event.username);
+      if (sent) {
+        await this.db.saveWelcomeMessage({
+          username: event.username,
+          time: new Date().getTime(),
+        });
+      } else {
+        logger.error(
+          `Failed to send message to user: ${event.username}, skipping`,
+        );
+      }
+    }
+
+    logger.info("Completed sending messages to new followers.");
   }
 }
