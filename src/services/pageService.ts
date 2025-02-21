@@ -961,13 +961,13 @@ export class PageService {
     });
 
     if (!notificationsClicked) {
-      throw new Error("Search button not found. Retrying using url.");
+      throw new Error("Could not click notifications.");
     }
 
     await sleep(3000);
 
     if (!await this.areNotificationsOpen()) {
-      throw new Error("Notifications not found");
+      throw new Error("Notifications not found.");
     }
 
     await sleep(3000);

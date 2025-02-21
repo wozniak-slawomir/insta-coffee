@@ -52,7 +52,13 @@ export class App {
     }
 
     await this.userService.saveStats();
-    await this.pageService.interceptNotifications();
+
+    try {
+      await this.pageService.interceptNotifications();
+    } catch (e) {
+      logger.error("Failed to intercept notifications");
+      logger.error(e);
+    }
 
     logger.log(
       `Have followed/unfollowed ${await this.db
