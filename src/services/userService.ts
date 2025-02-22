@@ -10,13 +10,7 @@ import { INSTAGRAM_URL } from "../const.ts";
 import { join } from "@std/path/join";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
-import {
-  FollowedUser,
-  InstaCoffeeOptions,
-  UnfollowedUser,
-  UserData,
-  UserFollowingProfile,
-} from "../types.ts";
+import { InstaCoffeeOptions, UserFollowingProfile } from "../types.ts";
 
 @injectable()
 export class UserService {
@@ -83,15 +77,17 @@ export class UserService {
   }
 
   async getUsersWhoLikedContent({ contentId }: { contentId: string }) {
-    let users: string[] = [];
+    const users: string[] = [];
 
-    for await (const usersBatch of this.generatorsService.getUsersWhoLikedContentGenerator({ contentId })) {
+    for await (
+      const usersBatch of this.generatorsService
+        .getUsersWhoLikedContentGenerator({ contentId })
+    ) {
       users.push(...usersBatch);
     }
 
     return users;
   }
-
 
   async processUserFollowers(
     username: string,
@@ -154,9 +150,8 @@ export class UserService {
 
           let didActuallyFollow = false;
           if (enableFollow) {
-            didActuallyFollow = await this.followUserRespectingRestrictions(
-              follower,
-            );
+            didActuallyFollow = await this.pageService
+              .followUserRespectingRestrictions(follower);
           }
           if (didActuallyFollow) numFollowedForThisUser += 1;
 
@@ -188,104 +183,6 @@ export class UserService {
         }
       }
     }
-  }
-
-  async sendMessageToUser(username: string): Promise<boolean> {
-    try {
-      // Navigate to the user's account
-      await this.pageService.goToUser(username);
-      logger.log(`Navigated to ${username}'s account`);
-
-      // Wait for the page to load and locate the "Message" button
-      const writeButton = await this.pageService.page.waitForSelector(
-        `div::-p-text(${escapeXpathStr("Message")})`,
-      );
-      await this.pageService.tryPressButton(writeButton, "Write button");
-      logger.log("Entered the message page for", username);
-
-      // Turning off notifications
-      await this.pageService.tryTurnOffNotifications();
-
-      // Wait for the message input to appear
-      const messageInput = await this.pageService.page.waitForSelector(
-        'div[role="textbox"]',
-      );
-      if (!messageInput) {
-        throw new Error("Message input not found");
-      }
-      await this.pageService.tryPressButton(messageInput, "Message input");
-
-      // Type the message
-      const message = this.optionsRepository.getMessage();
-      await messageInput.type(message, { delay: 100 });
-
-      // Locate and click the send button
-      const sendButton = await this.pageService.page.$(
-        `div::-p-text(${escapeXpathStr("Send")})`,
-      );
-      if (!sendButton) {
-        throw new Error("Send button not found");
-      }
-      await this.pageService.tryPressButton(sendButton, "Send button");
-      logger.log("Message sent successfully");
-
-      return true;
-    } catch (error) {
-      console.error("Error sending message:", error);
-      return false;
-    }
-  }
-
-  safelyFollowUserList = async ({
-    users,
-    limit,
-  }: {
-    users: string[];
-    skipPrivate?: boolean;
-    limit: number;
-  }) => {
-    logger.log("Following users, up to limit", limit);
-
-    for (const username of users) {
-      await this.checksService.throttle();
-
-      try {
-        await this.followUserRespectingRestrictions(username);
-      } catch (err) {
-        logger.error(`Failed to follow user ${username}, continuing`, err);
-        await this.pageService.takeScreenshot();
-        await sleep(20000);
-      }
-    }
-  };
-
-  async followUserRespectingRestrictions(username: string) {
-    if (await this.db.getPrevFollowedUser(username)) {
-      logger.log("Skipping already followed user", username);
-      return false;
-    }
-
-    const graphqlUser = await this.pageService.navigateToUserAndGetData(
-      username,
-    );
-
-    if (!graphqlUser) {
-      logger.error("Failed to get user data, skipping", username);
-      return false;
-    }
-
-    const shouldFollowUser = this.shouldFollowUser(username, graphqlUser);
-
-    if (!shouldFollowUser) {
-      return false;
-    }
-
-    const followed = await this.followUser(username);
-
-    await sleep(30000);
-    await this.checksService.throttle();
-
-    return followed;
   }
 
   async saveStats() {
@@ -505,7 +402,7 @@ export class UserService {
       (f) => !unfollowedUsers.some((u) => u.username === f.username),
     );
 
-    return this.safelyUnfollowUserList(
+    return this.pageService.safelyUnfollowUserList(
       filteredFollowedUsers,
       limit,
       condition,
