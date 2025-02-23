@@ -482,6 +482,11 @@ export class UserService {
     }
   }
 
+  async sentWelcomeMessage(username: string) {
+    const message = await this.db.getWelcomeMessage(username);
+    return !!message;
+  }
+
   /**
    * Sends direct messages to certain users based on their recent interactions.
    *
@@ -517,7 +522,7 @@ export class UserService {
     ).filter((event) => eventsQualified.includes(event.event_type));
 
     for (const event of events) {
-      if (await this.db.getWelcomeMessage(event.username)) {
+      if (await this.sentWelcomeMessage(event.username)) {
         logger.info(`Already sent message to user: ${event.username}`);
         continue;
       }
