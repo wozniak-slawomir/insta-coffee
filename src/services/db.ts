@@ -7,7 +7,9 @@ import {
   RuntimeStats,
   Stats,
   UnfollowedUser,
+  UserEvent,
   UserNotification,
+  WelcomeMessage,
 } from "../types.ts";
 import { getPrevMidnight, isToday, logger } from "../utils.ts";
 // @ts-types="npm:@types/fs-extra"
@@ -61,15 +63,32 @@ export class Database {
       "CREATE TABLE IF NOT EXISTS runtime_stats (day TEXT PRIMARY KEY, duration INTEGER)",
     );
     await this.db.run(
-      "CREATE TABLE IF NOT EXISTS events (event_type TEXT, id TEXT PRIMARY KEY, time INTEGER, username TEXT)",
+      "CREATE TABLE IF NOT EXISTS events (event_type INTEGER, id TEXT PRIMARY KEY, time INTEGER, username TEXT)",
+    );
+    await this.db.run(
+      "CREATE TABLE IF NOT EXISTS welcome_messages (username TEXT PRIMARY KEY, time INTEGER)",
     );
 
     logger.log("Database initialized");
   }
 
+  async saveWelcomeMessage(message: WelcomeMessage) {
+    await this.db.run(
+      "INSERT INTO welcome_messages (username, time) VALUES (?, ?)",
+      [message.username, message.time],
+    );
+  }
+
+  async getWelcomeMessage(username: string) {
+    return await this.db.get<WelcomeMessage>(
+      "SELECT time, username FROM welcome_messages WHERE username = ?",
+      [username],
+    );
+  }
+
   async saveEvent(event: UserNotification) {
     await this.db.run(
-      "INSERT OR IGNORE INTO events (event_type, id, time, username) VALUES (?, ?, ?, ?)",
+      "INSERT OR REPLACE INTO events (event_type, id, time, username) VALUES (?, ?, ?, ?)",
       [
         event.story_type,
         event.pk,
@@ -79,9 +98,10 @@ export class Database {
     );
   }
 
-  getEvents() {
-    return this.db.all<UserNotification>(
-      "SELECT * FROM events ORDER BY time DESC",
+  getEvents(time = 0) {
+    return this.db.all<UserEvent[]>(
+      "SELECT * FROM events WHERE time > ? ORDER BY time DESC",
+      [time],
     );
   }
 
