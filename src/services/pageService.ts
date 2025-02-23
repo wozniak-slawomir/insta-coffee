@@ -1106,52 +1106,6 @@ export class PageService {
     return this.page.url().includes(`${INSTAGRAM_URL}/${username}`);
   }
 
-  async sendMessageToUser(username: string): Promise<boolean> {
-    try {
-      // Navigate to the user's account
-      await this.goToUser(username);
-      logger.log(`Navigated to ${username}'s account`);
-
-      // Wait for the page to load and locate the "Message" button
-      const writeButton = await this.page.waitForSelector(
-        `div::-p-text(${escapeXpathStr("Message")})`,
-      );
-      await this.tryPressButton(writeButton, "Write button");
-      logger.log("Entered the message page for", username);
-
-      // Turning off notifications
-      await this.tryTurnOffNotifications();
-
-      // Wait for the message input to appear
-      const messageInput = await this.page.waitForSelector(
-        'div[role="textbox"]',
-      );
-      if (!messageInput) {
-        throw new Error("Message input not found");
-      }
-      await this.tryPressButton(messageInput, "Message input");
-
-      // Type the message
-      const message = this.optionsRepository.getMessage();
-      await messageInput.type(message, { delay: 100 });
-
-      // Locate and click the send button
-      const sendButton = await this.page.$(
-        `div::-p-text(${escapeXpathStr("Send")})`,
-      );
-      if (!sendButton) {
-        throw new Error("Send button not found");
-      }
-      await this.tryPressButton(sendButton, "Send button");
-      logger.log("Message sent successfully");
-
-      return true;
-    } catch (error) {
-      console.error("Error sending message:", error);
-      return false;
-    }
-  }
-
   /** A lot of buttons are created in a very specific way.
     They are divs with role="button" that contain an svg element.
     Therefore it's not possible to click only SVG element because sometimes it does not trigger events.

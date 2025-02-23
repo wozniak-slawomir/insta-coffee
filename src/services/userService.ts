@@ -487,6 +487,52 @@ export class UserService {
     return !!message;
   }
 
+  async sendMessageToUser(username: string): Promise<boolean> {
+    try {
+      // Navigate to the user's account
+      await this.pageService.goToUser(username);
+      logger.log(`Navigated to ${username}'s account`);
+
+      // Wait for the page to load and locate the "Message" button
+      const writeButton = await this.pageService.page.waitForSelector(
+        `div::-p-text(${escapeXpathStr("Message")})`,
+      );
+      await this.pageService.tryPressButton(writeButton, "Write button");
+      logger.log("Entered the message page for", username);
+
+      // Turning off notifications
+      await this.pageService.tryTurnOffNotifications();
+
+      // Wait for the message input to appear
+      const messageInput = await this.pageService.page.waitForSelector(
+        'div[role="textbox"]',
+      );
+      if (!messageInput) {
+        throw new Error("Message input not found");
+      }
+      await this.pageService.tryPressButton(messageInput, "Message input");
+
+      // Type the message
+      const message = this.optionsRepository.getMessage();
+      await messageInput.type(message, { delay: 100 });
+
+      // Locate and click the send button
+      const sendButton = await this.pageService.page.$(
+        `div::-p-text(${escapeXpathStr("Send")})`,
+      );
+      if (!sendButton) {
+        throw new Error("Send button not found");
+      }
+      await this.pageService.tryPressButton(sendButton, "Send button");
+      logger.log("Message sent successfully");
+
+      return true;
+    } catch (error) {
+      console.error("Error sending message:", error);
+      return false;
+    }
+  }
+
   /**
    * Sends direct messages to certain users based on their recent interactions.
    *
