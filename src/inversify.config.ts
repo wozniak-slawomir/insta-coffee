@@ -11,6 +11,7 @@ import { LanguageService } from "./services/LanguageService.ts";
 import { GeneratorsService } from "./services/GeneratorsService.ts";
 import { UserService } from "./services/userService.ts";
 import { NotificationService } from "./services/notificationService.ts";
+import { AIService } from "./services/aiService.ts";
 
 const myContainer = new Container();
 myContainer.bind<Database>(TYPES.Database).to(Database).inSingletonScope();
@@ -54,6 +55,10 @@ myContainer
 myContainer
   .bind<NotificationService>(TYPES.NotificationService)
   .to(NotificationService)
+  .inSingletonScope();
+myContainer
+  .bind<AIService>(TYPES.AIService)
+  .to(AIService)
   .inSingletonScope();
 
 export { myContainer };

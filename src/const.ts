@@ -1,5 +1,6 @@
 import { InstaCoffeeOptions } from "./types.ts";
 
+export const OPENAI_ASSISTANT_ID = "asst_249pAyhfGvM414HjqrT5CxOR";
 export const INSTAGRAM_URL = "https://www.instagram.com";
 export const APP_NAME = "InstaCoffee";
 export const SMS_API_URL = "https://api2.smsplanet.pl/sms";
@@ -50,8 +51,9 @@ export const MY_EMAIL_SIGNATURE = `Slawomir Wozniak <${
   )
 }>`;
 
-export const USERS_WHO_LIKED_CONTENT_QUERY_HASH = "d5d763b1e2acf209d62d22d184488e57"
+export const USERS_WHO_LIKED_CONTENT_QUERY_HASH =
+  "d5d763b1e2acf209d62d22d184488e57";
 
-export const GET_FOLLOWERS_QUERY_HASH = "37479f2b8209594dde7facb0d904896a"
+export const GET_FOLLOWERS_QUERY_HASH = "37479f2b8209594dde7facb0d904896a";
 
-export const GET_FOLLOWING_QUERY_HASH = "58712303d941c6855d4e888c5f0cd22f"
+export const GET_FOLLOWING_QUERY_HASH = "58712303d941c6855d4e888c5f0cd22f";

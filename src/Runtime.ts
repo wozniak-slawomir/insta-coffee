@@ -10,6 +10,7 @@ import { botTests, logger, shuffleArray, sleep } from "./utils.ts";
 import { OptionsRepository } from "./services/optionsRepository.ts";
 import { UserService } from "./services/userService.ts";
 import { NotificationService } from "./services/notificationService.ts";
+import { AIService } from "./services/aiService.ts";
 
 @injectable()
 export class Runtime {
@@ -27,6 +28,8 @@ export class Runtime {
   private userService: UserService;
   @inject(TYPES.NotificationService)
   private notificationService: NotificationService;
+  @inject(TYPES.AIService)
+  private aiService: AIService;
 
   private async runForUser(user: InstaCoffeeOptions) {
     await this.initServices(user);
@@ -89,5 +92,6 @@ export class Runtime {
       ...user,
     };
     this.optionsRepository.setOptions(options);
+    await this.aiService.init();
   }
 }

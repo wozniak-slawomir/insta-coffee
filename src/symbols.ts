@@ -11,6 +11,7 @@ const TYPES = {
   GeneratorsService: Symbol.for("GeneratorsService"),
   UserService: Symbol.for("UserService"),
   NotificationService: Symbol.for("NotificationService"),
+  AIService: Symbol.for("AIService"),
 };
 
 export { TYPES };
