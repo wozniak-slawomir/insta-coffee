@@ -5,7 +5,7 @@ import { ChecksService } from "./checksService.ts";
 import { PageService } from "./pageService.ts";
 import {
   escapeXpathStr,
-  getPrevMidnight,
+  getBackXDays,
   logger,
   shuffleArray,
   sleep,
@@ -546,7 +546,7 @@ export class UserService {
       return;
     }
 
-    let events = await this.db.getEvents(getPrevMidnight());
+    let events = await this.db.getEvents(getBackXDays(1));
 
     if (!events.length) {
       logger.log("No new events to send messages to");
