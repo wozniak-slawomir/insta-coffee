@@ -843,11 +843,16 @@ export class PageService {
       return true;
     }
 
-    return await this.aiService.shouldFollowUser(join(
-      Deno.env.get("SCREENSHOTS_PATH") as string,
-      this.username,
-      screenshotPath,
-    ));
+    try {
+      return await this.aiService.shouldFollowUser(join(
+        Deno.env.get("SCREENSHOTS_PATH") as string,
+        this.username,
+        screenshotPath,
+      ));
+    } catch (err) {
+      logger.error("AI service failed, returning true", err);
+      return true;
+    }
   }
 
   async followUserRespectingRestrictions(username: string) {

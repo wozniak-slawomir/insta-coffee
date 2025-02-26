@@ -29,9 +29,10 @@ export class AIService {
     if (!fs.existsSync(imgUrl)) {
       throw new Error("File does not exist");
     }
+    const fileContent = await fs.readFile(imgUrl);
     return await this.openai.files.create({
       purpose: "vision",
-      file: new File([await fs.readFile(imgUrl)], "screen.jpg"),
+      file: new File([fileContent], "screen.jpg"),
     });
   }
 
