@@ -565,7 +565,7 @@ export class UserService {
     // Only users that we followed should be DMed
     events = events.filter((event) =>
       usersFollowed.some((user) => user.username === event.username)
-    ).filter((event) => eventsQualified.includes(event.event_type));
+    ).filter((event) => eventsQualified.includes(Number(event.event_type)));
 
     for (const event of events) {
       if (await this.sentWelcomeMessage(event.username)) {
