@@ -2,6 +2,7 @@
   "version": "4",
   "specifiers": {
     "jsr:@eslint/core@~0.9.1": "0.9.1",
+    "jsr:@openai/openai@^4.85.4": "4.85.4",
     "jsr:@std/assert@^1.0.10": "1.0.10",
     "jsr:@std/assert@^1.0.9": "1.0.10",
     "jsr:@std/async@^1.0.9": "1.0.9",
@@ -23,13 +24,20 @@
     "npm:reflect-metadata@~0.2.2": "0.2.2",
     "npm:sqlite3@*": "5.1.7",
     "npm:sqlite3@^5.1.7": "5.1.7",
-    "npm:sqlite@^5.1.1": "5.1.1"
+    "npm:sqlite@^5.1.1": "5.1.1",
+    "npm:zod@3": "3.23.8"
   },
   "jsr": {
     "@eslint/core@0.9.1": {
       "integrity": "ee5209f4a5b5d2860de80506add81444f65d999bf65c3be339b4a5508c72df29",
       "dependencies": [
         "npm:json-schema"
+      ]
+    },
+    "@openai/openai@4.85.4": {
+      "integrity": "2710f4736480b1fe849100c52fa8b2c625784a333351b8be5731412e3f185acd",
+      "dependencies": [
+        "npm:zod"
       ]
     },
     "@std/assert@1.0.10": {
@@ -965,6 +973,7 @@
   "workspace": {
     "dependencies": [
       "jsr:@eslint/core@~0.9.1",
+      "jsr:@openai/openai@^4.85.4",
       "jsr:@std/assert@^1.0.9",
       "jsr:@std/dotenv@~0.225.3",
       "jsr:@std/path@^1.0.8",

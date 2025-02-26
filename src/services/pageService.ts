@@ -26,6 +26,7 @@ import { Database } from "./db.ts";
 import { ChecksService } from "./checksService.ts";
 import { OptionsRepository } from "./optionsRepository.ts";
 import { createCursor, GhostCursor } from "ghost-cursor";
+import { AIService } from "./aiService.ts";
 
 @injectable()
 export class PageService {
@@ -35,6 +36,8 @@ export class PageService {
   checksService: ChecksService;
   @inject(TYPES.OptionsRepository)
   optionsRepository: OptionsRepository;
+  @inject(TYPES.AIService)
+  aiService: AIService;
 
   page: Page;
   browser: PuppetterBrowser;
@@ -81,6 +84,7 @@ export class PageService {
         type: "jpeg",
         quality: 30,
       });
+      return fileName;
     } catch (err) {
       logger.error("Failed to take a screenshot", err);
     }
@@ -728,7 +732,7 @@ export class PageService {
     return peopleUnfollowed;
   };
 
-  shouldFollowUser(
+  async shouldFollowUser(
     username: string,
     data: UserData,
   ) {
@@ -832,7 +836,23 @@ export class PageService {
       return false;
     }
 
-    return true;
+    const screenshotPath = await this.takeScreenshot();
+
+    // In case of screenshot error return true
+    if (!screenshotPath) {
+      return true;
+    }
+
+    try {
+      return await this.aiService.shouldFollowUser(join(
+        Deno.env.get("SCREENSHOTS_PATH") as string,
+        this.username,
+        screenshotPath,
+      ));
+    } catch (err) {
+      logger.error("AI service failed, returning true", err);
+      return true;
+    }
   }
 
   async followUserRespectingRestrictions(username: string) {
@@ -848,7 +868,7 @@ export class PageService {
       return false;
     }
 
-    const shouldFollowUser = this.shouldFollowUser(username, graphqlUser);
+    const shouldFollowUser = await this.shouldFollowUser(username, graphqlUser);
 
     if (!shouldFollowUser) {
       return false;

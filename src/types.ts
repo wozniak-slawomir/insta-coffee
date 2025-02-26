@@ -38,6 +38,9 @@ export interface InstaCoffeeOptions {
   emailToNotify: string;
   skipPrivate?: boolean;
   message: string;
+
+  // This is the description of the client that the AI will use to decide if it should follow a user or not
+  desiredClientDescription: string;
 }
 
 export interface ShouldFollowUserArgs {
