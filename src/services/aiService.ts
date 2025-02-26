@@ -44,6 +44,10 @@ export class AIService {
     const { desiredClientDescription } = this.optionsRepository.getOptions();
     logger.log("Checking if I should follow user using AI");
 
+    if (!desiredClientDescription) {
+      throw new Error("No desired client description found");
+    }
+
     const file = await this.createFile(imgUrl);
 
     logger.log("File exists. Uploading to OpenAI");
@@ -86,7 +90,7 @@ export class AIService {
           const responseJson = JSON.parse(value);
 
           logger.log("AI response:", responseJson);
-          return responseJson.should_follow;
+          return responseJson.should_follow as boolean;
         }
       }
       throw new Error("No message with text found");
