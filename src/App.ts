@@ -6,7 +6,7 @@ import { inject, injectable } from "inversify";
 import { TYPES } from "./symbols.ts";
 import { LanguageService } from "./services/LanguageService.ts";
 import { UserService } from "./services/userService.ts";
-import { INSTAGRAM_URL } from "./const.ts";
+import { INSTAGRAM_URL } from "./const/const.ts";
 
 @injectable()
 export class App {

@@ -3,7 +3,7 @@ import { TYPES } from "../symbols.ts";
 import { Database } from "./db.ts";
 import { logger } from "../utils.ts";
 import { OptionsRepository } from "./optionsRepository.ts";
-import { DAY_MS, HOUR_MS } from "../const.ts";
+import { DAY_MS, HOUR_MS } from "../const/const.ts";
 
 @injectable()
 export class ChecksService {

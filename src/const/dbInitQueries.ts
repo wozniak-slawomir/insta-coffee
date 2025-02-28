@@ -1,0 +1,80 @@
+export const CREATE_TABLE_FOLLOWED = `
+  CREATE TABLE IF NOT EXISTS followed (
+    username TEXT PRIMARY KEY,
+    time INTEGER,
+    failed INTEGER
+  )
+`;
+
+export const CREATE_TABLE_UNFOLLOWED = `
+  CREATE TABLE IF NOT EXISTS unfollowed (
+    username TEXT PRIMARY KEY,
+    time INTEGER,
+    no_action_taken INTEGER
+  )
+`;
+
+export const CREATE_TABLE_LIKED_PHOTOS = `
+  CREATE TABLE IF NOT EXISTS liked_photos (
+    username TEXT,
+    href TEXT PRIMARY KEY,
+    time INTEGER
+  )
+`;
+
+export const CREATE_TABLE_LIKED_STORIES = `
+  CREATE TABLE IF NOT EXISTS liked_stories (
+    username TEXT,
+    time INTEGER,
+    PRIMARY KEY (username, time)
+  )
+`;
+
+export const CREATE_TABLE_METADATA = `
+  CREATE TABLE IF NOT EXISTS metadata (
+    name TEXT PRIMARY KEY,
+    value TEXT
+  )
+`;
+
+export const CREATE_TABLE_STATS = `
+  CREATE TABLE IF NOT EXISTS stats (
+    date INTEGER PRIMARY KEY,
+    followers INTEGER
+  )
+`;
+
+export const CREATE_TABLE_RUNTIME_STATS = `
+  CREATE TABLE IF NOT EXISTS runtime_stats (
+    day TEXT PRIMARY KEY,
+    duration INTEGER
+  )
+`;
+
+export const CREATE_TABLE_EVENTS = `
+  CREATE TABLE IF NOT EXISTS events (
+    event_type INTEGER,
+    id TEXT PRIMARY KEY,
+    time INTEGER,
+    username TEXT
+  )
+`;
+
+export const CREATE_TABLE_WELCOME_MESSAGES = `
+  CREATE TABLE IF NOT EXISTS welcome_messages (
+    username TEXT PRIMARY KEY,
+    time INTEGER
+  )
+`;
+
+export const CREATE_ALL_TABLES = `
+  ${CREATE_TABLE_FOLLOWED};
+  ${CREATE_TABLE_UNFOLLOWED};
+  ${CREATE_TABLE_LIKED_PHOTOS};
+  ${CREATE_TABLE_LIKED_STORIES};
+  ${CREATE_TABLE_METADATA};
+  ${CREATE_TABLE_STATS};
+  ${CREATE_TABLE_RUNTIME_STATS};
+  ${CREATE_TABLE_EVENTS};
+  ${CREATE_TABLE_WELCOME_MESSAGES};
+`;

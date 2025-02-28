@@ -17,6 +17,7 @@ import fs from "fs-extra";
 import { injectable } from "inversify";
 import { assert } from "@std/assert";
 import { Database as DbType, open } from "sqlite";
+import { CREATE_ALL_TABLES } from "../const/dbInitQueries.ts";
 
 @injectable()
 export class Database {
@@ -41,33 +42,7 @@ export class Database {
 
     logger.log("Initializing database");
 
-    await this.db.run(
-      "CREATE TABLE IF NOT EXISTS followed (username TEXT PRIMARY KEY, time INTEGER, failed INTEGER)",
-    );
-    await this.db.run(
-      "CREATE TABLE IF NOT EXISTS unfollowed (username TEXT PRIMARY KEY, time INTEGER, no_action_taken INTEGER)",
-    );
-    await this.db.run(
-      "CREATE TABLE IF NOT EXISTS liked_photos (username TEXT, href TEXT PRIMARY KEY, time INTEGER)",
-    );
-    await this.db.run(
-      "CREATE TABLE IF NOT EXISTS liked_stories (username TEXT, time INTEGER, PRIMARY KEY (username, time))",
-    );
-    await this.db.run(
-      "CREATE TABLE IF NOT EXISTS metadata (name TEXT PRIMARY KEY, value TEXT)",
-    );
-    await this.db.run(
-      "CREATE TABLE IF NOT EXISTS stats (date INTEGER PRIMARY KEY, followers INTEGER)",
-    );
-    await this.db.run(
-      "CREATE TABLE IF NOT EXISTS runtime_stats (day TEXT PRIMARY KEY, duration INTEGER)",
-    );
-    await this.db.run(
-      "CREATE TABLE IF NOT EXISTS events (event_type INTEGER, id TEXT PRIMARY KEY, time INTEGER, username TEXT)",
-    );
-    await this.db.run(
-      "CREATE TABLE IF NOT EXISTS welcome_messages (username TEXT PRIMARY KEY, time INTEGER)",
-    );
+    await this.db.exec(CREATE_ALL_TABLES);
 
     logger.log("Database initialized");
   }

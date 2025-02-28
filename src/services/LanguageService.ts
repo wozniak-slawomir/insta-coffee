@@ -2,7 +2,7 @@ import { inject, injectable } from "inversify";
 import { escapeXpathStr, logger, sleep } from "../utils.ts";
 import { PageService } from "./pageService.ts";
 import { TYPES } from "../symbols.ts";
-import { INSTAGRAM_URL } from "../const.ts";
+import { INSTAGRAM_URL } from "../const/const.ts";
 
 @injectable()
 export class LanguageService {

@@ -2,7 +2,7 @@ import { assertSpyCall, assertSpyCalls, spy, stub } from "@std/testing/mock";
 import { PageService } from "../services/pageService.ts";
 import { logger } from "../utils.ts";
 import { ElementHandle, Page } from "puppeteer";
-import { INSTAGRAM_URL } from "../const.ts";
+import { INSTAGRAM_URL } from "../const/const.ts";
 import { assert, assertEquals, assertRejects } from "@std/assert";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";

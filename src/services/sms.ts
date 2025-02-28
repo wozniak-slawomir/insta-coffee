@@ -1,4 +1,4 @@
-import { APP_NAME, SMS_API_URL } from "../const.ts";
+import { APP_NAME, SMS_API_URL } from "../const/const.ts";
 import { logger } from "../utils.ts";
 
 export const sendSMS = async (message: string) => {

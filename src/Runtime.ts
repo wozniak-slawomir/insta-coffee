@@ -1,5 +1,5 @@
 import { inject, injectable } from "inversify";
-import { OPTIONS_DEFAULTS } from "./const.ts";
+import { OPTIONS_DEFAULTS } from "./const/const.ts";
 import { App } from "./App.ts";
 import { CookieService } from "./services/cookieService.ts";
 import { Database } from "./services/db.ts";

@@ -12,7 +12,7 @@ import {
 } from "../utils.ts";
 import { OptionsRepository } from "./optionsRepository.ts";
 import { Database } from "./db.ts";
-import { INSTAGRAM_URL } from "../const.ts";
+import { INSTAGRAM_URL } from "../const/const.ts";
 import { join } from "@std/path/join";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";

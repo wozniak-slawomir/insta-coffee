@@ -5,7 +5,7 @@ import { OptionsRepository } from "./optionsRepository.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { logger } from "../utils.ts";
-import { OPENAI_ASSISTANT_ID } from "../const.ts";
+import { OPENAI_ASSISTANT_ID } from "../const/const.ts";
 
 @injectable()
 export class AIService {
