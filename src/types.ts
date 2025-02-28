@@ -121,6 +121,10 @@ export const EnvSchema = {
     type: Boolean,
     required: false,
   },
+  SKIP_AI: {
+    type: Boolean,
+    required: false,
+  },
 } as const;
 
 export interface LikedStory {

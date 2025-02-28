@@ -838,8 +838,8 @@ export class PageService {
 
     const screenshotPath = await this.takeScreenshot();
 
-    // In case of screenshot error return true
-    if (!screenshotPath) {
+    // In case of screenshot error or SKIP_AI flag is set, return true
+    if (!screenshotPath || Deno.env.get("SKIP_AI")) {
       return true;
     }
 
