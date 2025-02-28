@@ -30,6 +30,42 @@ const template = Handlebars.compile(templateSource);
 
 const imagesPath = path.join(__dirname, "assets");
 
+const calculateStats = (statsToday, statsArray, pureInstaCoffeeStats) => {
+  const [stats90days, stats30days, stats7days] = statsArray;
+  const [ICfollowers90days, ICfollowers30days, ICfollowers7days] =
+    pureInstaCoffeeStats;
+
+  const calculateDiffAndPercentage = (today, past) => {
+    const diff = today.followers - past.followers;
+    const percentage = ((diff / past.followers) * 100).toFixed(2);
+    return { diff, percentage };
+  };
+
+  return {
+    stats90days: {
+      ...calculateDiffAndPercentage(statsToday, stats90days),
+      ICfollowers: ICfollowers90days,
+      ICpercentage: ((ICfollowers90days / stats90days.followers) * 100).toFixed(
+        2,
+      ),
+    },
+    stats30days: {
+      ...calculateDiffAndPercentage(statsToday, stats30days),
+      ICfollowers: ICfollowers30days,
+      ICpercentage: ((ICfollowers30days / stats30days.followers) * 100).toFixed(
+        2,
+      ),
+    },
+    stats7days: {
+      ...calculateDiffAndPercentage(statsToday, stats7days),
+      ICfollowers: ICfollowers7days,
+      ICpercentage: ((ICfollowers7days / stats7days.followers) * 100).toFixed(
+        2,
+      ),
+    },
+  };
+};
+
 const sendMail = async ({
   receiver,
   usersFollowed,
@@ -37,9 +73,10 @@ const sendMail = async ({
   postsLiked,
   storiesLiked,
   username,
-  stats,
+  pureInstaCoffeeStats, // Note: it is difference, not absolute values!
+  totalStats,
 }) => {
-  if (!Array.isArray(stats) || stats.length < 4) {
+  if (!Array.isArray(totalStats) || totalStats.length < 4) {
     throw new Error("Invalid stats data");
   }
 
@@ -59,17 +96,11 @@ const sendMail = async ({
 
   const groupedStories = groupUsernames(storiesLiked);
 
-  const [stats90days, stats30days, stats7days, statsToday] = stats;
-  const diff90days = statsToday.followers - stats90days.followers;
-  const diff30days = statsToday.followers - stats30days.followers;
-  const diff7days = statsToday.followers - stats7days.followers;
-  const percentage90days = ((diff90days / stats90days.followers) * 100).toFixed(
-    2,
+  const stats = calculateStats(
+    totalStats[3],
+    totalStats.slice(0, 3),
+    pureInstaCoffeeStats,
   );
-  const percentage30days = ((diff30days / stats30days.followers) * 100).toFixed(
-    2,
-  );
-  const percentage7days = ((diff7days / stats7days.followers) * 100).toFixed(2);
 
   // Render the email template with the provided data
   const html = template({
@@ -78,12 +109,7 @@ const sendMail = async ({
     postsLiked,
     groupedStories,
     username,
-    diff90days,
-    diff30days,
-    diff7days,
-    percentage90days,
-    percentage30days,
-    percentage7days,
+    ...stats,
   });
 
   return await transporter.sendMail({
@@ -121,26 +147,10 @@ const server = http.createServer((req, res) => {
       body += chunk.toString();
     });
     req.on("end", async () => {
-      const {
-        receiver,
-        usersFollowed,
-        usersUnfollowed,
-        postsLiked,
-        storiesLiked,
-        username,
-        stats,
-      } = JSON.parse(body);
+      const result = JSON.parse(body);
 
       try {
-        await sendMail({
-          receiver,
-          usersFollowed,
-          usersUnfollowed,
-          postsLiked,
-          storiesLiked,
-          username,
-          stats,
-        });
+        await sendMail(result);
         res.writeHead(200);
         res.end("Email sent successfully");
       } catch (error) {

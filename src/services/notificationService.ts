@@ -10,6 +10,7 @@ import {
 import { Database } from "./db.ts";
 import { sendMail } from "./mail.ts";
 import { sendSMS } from "./sms.ts";
+import { NotificationType } from "../types.ts";
 
 @injectable()
 export class NotificationService {
@@ -21,49 +22,59 @@ export class NotificationService {
   async collectDataAndSendMail() {
     const options = this.optionsRepository.getOptions();
 
-    try {
-      const lastMailSentTime = await this.db.getLastMailSentTime();
-      if (
-        lastMailSentTime &&
-        shouldSendMailToday(lastMailSentTime) === false
-      ) {
-        logger.log("Not sending mail today. Already sent one.");
-        return;
-      }
-
-      const [
-        followedToday,
-        unfollowedToday,
-        likedPhotosToday,
-        likedStoriesToday,
-      ] = await Promise.all([
-        this.db.getFollowedToday(),
-        this.db.getUnfollowedToday(),
-        this.db.getLikedPhotosToday(),
-        this.db.getLikedStoriesToday(),
-      ]);
-
-      const stats = await Promise.all([
-        this.db.getOldestStats(getBackXDays(90)),
-        this.db.getOldestStats(getBackXDays(30)),
-        this.db.getOldestStats(getBackXDays(7)),
-        this.db.getOldestStats(getPrevMidnight()),
-      ]);
-
-      await sendMail({
-        username: options.username,
-        receiver: options.emailToNotify,
-        usersFollowed: followedToday,
-        usersUnfollowed: unfollowedToday,
-        postsLiked: likedPhotosToday,
-        storiesLiked: likedStoriesToday.map((story) => story.username),
-        stats,
-      });
-      await this.db.saveLastMailSentTime();
-      logger.log("Daily summary sent to:", options.emailToNotify);
-    } catch (error) {
-      logger.error("Error sending mail", error);
+    const lastMailSentTime = await this.db.getLastMailSentTime();
+    if (
+      lastMailSentTime &&
+      shouldSendMailToday(lastMailSentTime) === false
+    ) {
+      logger.log("Not sending mail today. Already sent one.");
+      return;
     }
+
+    const [
+      followedToday,
+      unfollowedToday,
+      likedPhotosToday,
+      likedStoriesToday,
+    ] = await Promise.all([
+      this.db.getFollowedToday(),
+      this.db.getUnfollowedToday(),
+      this.db.getLikedPhotosToday(),
+      this.db.getLikedStoriesToday(),
+    ]);
+
+    const pureInstaCoffeeStats = await Promise.all([
+      this.calcNewFollowers(90),
+      this.calcNewFollowers(30),
+      this.calcNewFollowers(7),
+    ]);
+
+    const totalStats = await Promise.all([
+      this.db.getOldestStats(getBackXDays(90)),
+      this.db.getOldestStats(getBackXDays(30)),
+      this.db.getOldestStats(getBackXDays(7)),
+      this.db.getOldestStats(getPrevMidnight()),
+    ]);
+
+    await sendMail({
+      username: options.username,
+      receiver: options.emailToNotify,
+      usersFollowed: followedToday,
+      usersUnfollowed: unfollowedToday,
+      postsLiked: likedPhotosToday,
+      storiesLiked: likedStoriesToday.map((story) => story.username),
+      pureInstaCoffeeStats,
+      totalStats,
+    });
+    await this.db.saveLastMailSentTime();
+    logger.log("Daily summary sent to:", options.emailToNotify);
+  }
+
+  private async calcNewFollowers(days: number) {
+    const followed = await this.db.getOnlyICEvents(getBackXDays(days), {
+      event_type: [NotificationType.followed],
+    });
+    return followed.length;
   }
 
   async sendCriticalSMS(error: Error) {
