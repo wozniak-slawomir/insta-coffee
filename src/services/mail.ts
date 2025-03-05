@@ -11,13 +11,19 @@ export const sendMail = async (body: {
   usersUnfollowed: UnfollowedUser[];
   postsLiked: LikedPhoto[];
   storiesLiked: string[];
-  stats: Array<Stats>;
+  pureInstaCoffeeStats: number[];
+  totalStats: Array<Stats>;
 }) => {
   const url = `${Deno.env.get("MAILSERVER_HOST")}:${
     Deno.env.get("MAILSERVER_PORT")
   }`;
-  return await fetch(url, {
+  const response = await fetch(url, {
     method: "POST",
     body: JSON.stringify(body),
   });
+  if (response.status !== 200) {
+    const errorMessage = await response.text();
+    throw new Error(errorMessage);
+  }
+  return response;
 };

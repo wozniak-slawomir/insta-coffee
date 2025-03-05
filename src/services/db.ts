@@ -4,6 +4,7 @@ import {
   FollowedUser,
   LikedPhoto,
   LikedStory,
+  NotificationType,
   RuntimeStats,
   Stats,
   UnfollowedUser,
@@ -78,6 +79,31 @@ export class Database {
       "SELECT * FROM events WHERE time > ? ORDER BY time DESC",
       [time],
     );
+  }
+
+  getOnlyICEvents(
+    time = 0,
+    options: { event_type: NotificationType[] } = { event_type: [] },
+  ) {
+    const conditions = ["time > ?"];
+    const params = [time];
+
+    if (options.event_type.length > 0) {
+      conditions.push(
+        "event_type IN (?" + ",?".repeat(options.event_type.length - 1) + ")",
+      );
+      params.push(...options.event_type);
+    }
+
+    const query = `
+      SELECT *
+      FROM events
+      WHERE ${conditions.join(" AND ")}
+      AND EXISTS (SELECT username FROM followed WHERE username = events.username)
+      ORDER BY time DESC
+    `;
+
+    return this.db.all<UserEvent[]>(query, params);
   }
 
   async saveStats(followers: number) {
