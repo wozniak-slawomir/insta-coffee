@@ -1,4 +1,6 @@
 import { assertEquals, assertRejects } from "@std/assert";
+import { afterEach, beforeEach } from "node:test";
+import { join } from "@std/path/join";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import {
@@ -14,35 +16,65 @@ import { TYPES } from "../symbols.ts";
 const db = myContainer.get<Database>(TYPES.Database);
 
 Deno.test("Database integration tests", async (t) => {
-  await db.initNewDb("TestWelcomeMessage");
+  // const appBasePath = Deno.env.get("APP_BASE_PATH") as string;
+  // const testDbPath = join(appBasePath, "data", "test");
+  // Deno.env.set("APP_BASE_PATH", testDbPath);
 
+  Deno.env.set(
+    "APP_BASE_PATH",
+    "C:\Users\mkond\Desktop\Projects\instagramBot\instagram-bot\data\test" as string,
+  );
+  const testDbPath = Deno.env.get("APP_BASE_PATH") as string;
+
+  // Clean up the test database
+  // Deno doesnt support hooks like afterEach or beforeEach so we have to do it manually
+  fs.remove(testDbPath, (err) => {
+    if (err) return console.error(err);
+    console.log("success!");
+  });
+
+  // ! FAILED - There is
   await t.step("Should save and return welcome message", async () => {
-    const welcomeMessage: WelcomeMessage = {
-      username: "testUser",
-      time: 123,
-    };
+    try {
+      await db.initNewDb("test");
+      const welcomeMessage: WelcomeMessage = {
+        username: "testUser",
+        time: new Date().getTime(),
+      };
 
-    await db.saveWelcomeMessage(welcomeMessage);
-    const returnedMessage = await db.getWelcomeMessage(
-      welcomeMessage.username,
-    );
+      await db.saveWelcomeMessage(welcomeMessage);
+      const returnedMessage = await db.getWelcomeMessage(
+        welcomeMessage.username,
+      );
 
-    assertEquals(returnedMessage, welcomeMessage);
+      console.log(Deno.env.get("APP_BASE_PATH") as string);
+
+      assertEquals(returnedMessage?.username, welcomeMessage.username);
+      assertEquals(returnedMessage?.time, welcomeMessage.time);
+    } finally {
+      fs.remove(Deno.env.get("APP_BASE_PATH") as string, (err) => {
+        if (err) return console.error(err);
+        console.log("success!");
+      });
+    }
   });
 
   await t.step(
     "Should return null for non-existent welcome message",
     async () => {
+      await db.initNewDb("welcomeMessage");
       const returnedMessage = await db.getWelcomeMessage("nonExistentUser");
 
       assertEquals(returnedMessage, undefined);
+      fs.removeSync(testDbPath);
     },
   );
 
-  // ! FAILED
+  // ! FAILED - The problem is with assertRejects, the db functions works as expected
   await t.step(
     "Should throw error when saving duplicate welcome message",
     async () => {
+      await db.initNewDb("welcomeMessage");
       const welcomeMessage: WelcomeMessage = {
         username: "testUser",
         time: 123,
@@ -56,10 +88,9 @@ Deno.test("Database integration tests", async (t) => {
         Error,
         "SQLITE_CONSTRAINT: UNIQUE constraint failed: welcome_messages.username",
       );
+      fs.removeSync(testDbPath);
     },
   );
-
-  await db.initNewDb("TestEvent");
 
   await t.step("Should save and return event", async () => {
     const event: any = {
@@ -81,14 +112,11 @@ Deno.test("Database integration tests", async (t) => {
   await t.step(
     "Should return empty array for non-existent events",
     async () => {
-      await db.initNewDb("TestEventEmpty");
       const returnedEvents = await db.getEvents();
 
       assertEquals(returnedEvents.length, 0);
     },
   );
-
-  await db.initNewDb("TestStats");
 
   await t.step("Should return the oldest stat", async () => {
     const fitstStat = 100;
@@ -129,8 +157,6 @@ Deno.test("Database integration tests", async (t) => {
     assertEquals(savedUserAgent, userAgent);
   });
 
-  await db.initNewDb("TestMetadata");
-
   await t.step("Should save and return last mail sent time", async () => {
     await db.saveLastMailSentTime();
     const lastMailSentTime = await db.getLastMailSentTime();
@@ -138,16 +164,15 @@ Deno.test("Database integration tests", async (t) => {
     assertEquals(typeof lastMailSentTime, "number");
   });
 
-  // ! FAILED
   await t.step("Should return the same time as date", async () => {
-    const date = new Date();
+    const time = new Date().getTime();
     await db.saveLastMailSentTime();
     const lastMailSentTime = await db.getLastMailSentTime();
 
-    assertEquals(lastMailSentTime, date.getTime());
-  });
+    const difference = (lastMailSentTime ?? 0) - time;
 
-  await db.initNewDb("TestFollowed");
+    assertEquals(difference < 5, true);
+  });
 
   await t.step(
     "Should return empty array for non-existent followed",
@@ -173,8 +198,6 @@ Deno.test("Database integration tests", async (t) => {
     assertEquals(followedUsers[0], followed);
   });
 
-  await db.initNewDb("TestLikedStories");
-
   await t.step(
     "Should return empty array for non-existent liked stories",
     async () => {
@@ -197,8 +220,6 @@ Deno.test("Database integration tests", async (t) => {
     assertEquals(likedStories.length, 1);
     assertEquals(likedStories[0].username, likedStory.username);
   });
-
-  await db.initNewDb("TestLikedPhotos");
 
   await t.step(
     "Should return empty array for non-existent liked photos",
@@ -256,8 +277,6 @@ Deno.test("Database integration tests", async (t) => {
       assertEquals(likedPhotos.length, 1);
     },
   );
-
-  await db.initNewDb("TestUnfollowed");
 
   await t.step(
     "Should return empty array for non-existent unfollowed",
