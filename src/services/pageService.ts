@@ -554,6 +554,11 @@ export class PageService {
 
         const json = JSON.parse(await foundResponse.text());
         return json.data.user as UserData;
+      } catch (err) {
+        logger.warn(
+          err,
+          `Unable to get user data from intercepted request - This is normal`,
+        );
       } finally {
         clearTimeout(t);
       }
