@@ -468,12 +468,13 @@ export class PageService {
       return cachedUserData;
     }
 
+    const doesUserExist = await this.goToUser(username);
+    if (!doesUserExist) {
+      return undefined;
+    }
+
     if (cachedUserData != null) {
       // if we already have userData, just navigate
-      const doesUserExist = await this.goToUser(username);
-      if (!doesUserExist) {
-        return undefined;
-      }
       return cachedUserData;
     }
 
@@ -564,10 +565,8 @@ export class PageService {
 
     logger.log("Trying to get user data from HTML");
 
-    const doesUserExist = await this.goToUser(username);
-    if (!doesUserExist) {
-      return undefined;
-    }
+    await this.goToUser(username);
+
     let userData = await getUserDataFromPage();
     if (userData) {
       this.userDataCache[username] = userData;
