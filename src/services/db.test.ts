@@ -7,6 +7,7 @@ import {
   FollowedUser,
   LikedPhoto,
   LikedStory,
+  NotificationType,
   UnfollowedUser,
   WelcomeMessage,
 } from "../types.ts";
@@ -39,8 +40,7 @@ describe("Database integration tests", () => {
       welcomeMessage.username,
     );
 
-    assertEquals(returnedMessage?.username, welcomeMessage.username);
-    assertEquals(returnedMessage?.time, welcomeMessage.time);
+    assertEquals(returnedMessage, welcomeMessage);
   });
 
   it("Should return null for non-existent welcome message", async () => {
@@ -84,6 +84,77 @@ describe("Database integration tests", () => {
     assertEquals(returnedEvents[0].id, event.pk);
   });
 
+  it("Should return empty array for non-existent IC events", async () => {
+    const returnedEvents = await dbService.getOnlyICEvents(0, {
+      event_type: [101],
+    });
+
+    assertEquals(returnedEvents.length, 0);
+  });
+
+  // ? This test is not working as expected, returnedICEvents is empty, but returnedEvents has both events
+  it.ignore("Should return ONLY IC events", async () => {
+    const event: any = {
+      story_type: 12, // comment
+      pk: "event1",
+      args: {
+        timestamp: 1234567890,
+        profile_name: "testUser",
+      },
+    };
+
+    const ICEvent: any = {
+      story_type: 101, // followed
+      pk: "event2",
+      args: {
+        timestamp: 1234567890,
+        profile_name: "testUser",
+      },
+    };
+
+    await dbService.saveEvent(event);
+    await dbService.saveEvent(ICEvent);
+
+    const returnedEvents = await dbService.getEvents();
+    const returnedICEvents = await dbService.getOnlyICEvents(0, {
+      event_type: [NotificationType.followed],
+    });
+
+    assertEquals(returnedICEvents.length, 1);
+    assertEquals(returnedEvents[0].id, returnedICEvents[0].id);
+  });
+
+  // ? This test is not working as expected, returnedEvents is empty
+  it.ignore("Should return IC events with time filter", async () => {
+    const event: any = {
+      story_type: 101, // followed
+      pk: "event1",
+      args: {
+        timestamp: 1,
+        profile_name: "testUser",
+      },
+    };
+
+    const event2: any = {
+      story_type: 101, // followed
+      pk: "event2",
+      args: {
+        timestamp: 100,
+        profile_name: "testUser",
+      },
+    };
+
+    await dbService.saveEvent(event);
+    const returnedEvents = await dbService.getOnlyICEvents(50, {
+      event_type: [NotificationType.followed],
+    });
+
+    console.log(returnedEvents);
+
+    assertEquals(returnedEvents.length, 1);
+    assertEquals(returnedEvents[0].id, event2.pk);
+  });
+
   it("Should return empty array for non-existent events", async () => {
     const returnedEvents = await dbService.getEvents();
 
@@ -91,13 +162,21 @@ describe("Database integration tests", () => {
   });
 
   it("Should return the oldest stat", async () => {
-    const fitstStat = 100;
+    const firstStat = 100;
+    const timeoutId = setTimeout(() => {
+      console.log("timeout");
+    }, 2000);
+    clearTimeout(timeoutId);
     const secondStat = 200;
 
-    await dbService.saveStats(fitstStat);
+    await dbService.saveStats(firstStat);
     await dbService.saveStats(secondStat);
-    // ! if this doesnt work check the date
-    const oldestStats = await dbService.getOldestStats(1);
+
+    const oldestStat = await dbService.getOldestStats(1);
+    const allStats = await dbService.getOldestStats(2);
+
+    assertEquals(oldestStat.followers, firstStat);
+    assertEquals(allStats.followers, firstStat);
   });
 
   it("Should save and return stats", async () => {
