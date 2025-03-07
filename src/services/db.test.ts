@@ -116,13 +116,12 @@ describe("Database integration tests", () => {
     assertEquals(runtimeStats?.duration, duration);
   });
 
-  // ! FAILED - known bug
   it("Should save and return user agent", async () => {
     const userAgent = "Mozilla/5.0 (X11; Linux x86_64)";
     await dbService.saveUserAgent(userAgent);
     const savedUserAgent = await dbService.getSavedUserAgent();
 
-    assertEquals(savedUserAgent, userAgent);
+    assertEquals(savedUserAgent?.value, userAgent);
   });
 
   it("Should save and return last mail sent time", async () => {
