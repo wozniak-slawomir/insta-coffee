@@ -57,7 +57,7 @@ export class Runtime {
 
     logger.log("Done running for:", options.username);
 
-    await this.pageService.browser.close();
+    await this.cleanupServices();
     await sleep(60 * 1000 * 5);
   }
 
@@ -80,6 +80,8 @@ export class Runtime {
       await this.notificationService.sendCriticalSMS(
         e as Error,
       );
+    } finally {
+      await this.cleanupServices();
     }
   }
 
@@ -93,5 +95,10 @@ export class Runtime {
     };
     this.optionsRepository.setOptions(options);
     await this.aiService.init();
+  }
+
+  private async cleanupServices() {
+    await this.db.closeDb();
+    await this.pageService.browser.close();
   }
 }

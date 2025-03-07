@@ -48,6 +48,10 @@ export class Database {
     logger.log("Database initialized");
   }
 
+  async closeDb() {
+    await this.db.close();
+  }
+
   async saveWelcomeMessage(message: WelcomeMessage) {
     await this.db.run(
       "INSERT INTO welcome_messages (username, time) VALUES (?, ?)",
