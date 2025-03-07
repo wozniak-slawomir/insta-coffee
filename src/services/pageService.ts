@@ -565,8 +565,6 @@ export class PageService {
 
     logger.log("Trying to get user data from HTML");
 
-    await this.goToUser(username);
-
     let userData = await getUserDataFromPage();
     if (userData) {
       this.userDataCache[username] = userData;
