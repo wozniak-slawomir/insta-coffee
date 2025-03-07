@@ -468,9 +468,13 @@ export class PageService {
       return cachedUserData;
     }
 
+    const doesUserExist = await this.goToUser(username);
+    if (!doesUserExist) {
+      return undefined;
+    }
+
     if (cachedUserData != null) {
       // if we already have userData, just navigate
-      await this.goToUser(username);
       return cachedUserData;
     }
 
@@ -566,7 +570,6 @@ export class PageService {
 
     logger.log("Trying to get user data from HTML");
 
-    await this.goToUser(username);
     let userData = await getUserDataFromPage();
     if (userData) {
       this.userDataCache[username] = userData;
@@ -586,7 +589,10 @@ export class PageService {
   }
 
   async followUser(username: string) {
-    await this.goToUser(username);
+    const doesUserExist = await this.goToUser(username);
+    if (!doesUserExist) {
+      return false;
+    }
     const elementHandle = await this.findFollowButton();
 
     if (!elementHandle) {
@@ -634,7 +640,10 @@ export class PageService {
   // See https://github.com/timgrossmann/InstaPy/pull/2345
   // https://github.com/timgrossmann/InstaPy/issues/2355
   async unfollowUser(username: string) {
-    await this.goToUser(username);
+    const doesUserExist = await this.goToUser(username);
+    if (!doesUserExist) {
+      return false;
+    }
     logger.log(`Unfollowing user ${username}`);
 
     const res: UnfollowedUser = {
@@ -1056,11 +1065,18 @@ export class PageService {
   async goToClientUserPage() {
     const { username } = this.optionsRepository.getOptions();
 
-    const userLink = await this.page.waitForSelector(
-      `a[role="link"][href="/${username}/"]`,
-    );
-    if (userLink) {
-      await this.tryPressButton(userLink, "Client user link");
+    try {
+      const userLink = await this.page.waitForSelector(
+        `a[role="link"][href="/${username}/"]`,
+      );
+      if (userLink) {
+        await this.tryPressButton(userLink, "Client user link");
+      }
+    } catch (err) {
+      logger.error(
+        `User ${username} does not exist, skipping and going to the next one`,
+      );
+      return false;
     }
 
     if (this.page.url().includes(`${INSTAGRAM_URL}/${username}`)) {
@@ -1094,6 +1110,8 @@ export class PageService {
         throw new Error("Search button not found. Retrying using url.");
       }
 
+      await sleep(3000);
+
       // Wait for the search input to appear and type the username
       const searchInput = await this.page.waitForSelector(
         'input[aria-label="Search input"]',
@@ -1106,12 +1124,11 @@ export class PageService {
 
       await sleep(3000);
 
-      const userLink = await this.page.waitForSelector(
-        `a[role="link"][href="/${username}/"]`,
-      );
-      if (userLink) {
-        await this.tryPressButton(userLink, "User link");
-      }
+      await this.clickIgButton({
+        selector: `a[role="link"][href="/${username}/"]`,
+        buttonDescription: "User link",
+        isLink: true,
+      });
 
       if (this.page.url().includes(`${INSTAGRAM_URL}/${username}`)) {
         logger.log("Successfully navigated to", username);
@@ -1126,6 +1143,14 @@ export class PageService {
         "Retrying using url...",
       );
       await this.gotoUrl(`https://www.instagram.com/${username}/`);
+    }
+
+    const doesUserExist = await this.page.$(`span::-p-text(${username})`);
+    if (!doesUserExist) {
+      logger.error(
+        `User ${username} does not exist, skipping and going to the next one`,
+      );
+      return false;
     }
 
     return this.page.url().includes(`${INSTAGRAM_URL}/${username}`);
