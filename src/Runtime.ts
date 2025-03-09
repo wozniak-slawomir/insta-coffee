@@ -57,7 +57,6 @@ export class Runtime {
 
     logger.log("Done running for:", options.username);
 
-    await this.cleanupServices();
     await sleep(60 * 1000 * 5);
   }
 
@@ -74,6 +73,7 @@ export class Runtime {
         runtimeDuration = performance.now() - runtimeDuration;
         logger.log("Runtime duration:", runtimeDuration / 1000, "seconds");
         await this.db.saveRuntimeStats(runtimeDuration / 1000);
+        await this.cleanupServices();
       }
     } catch (e) {
       logger.error("App critical error:", e);
