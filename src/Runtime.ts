@@ -98,7 +98,11 @@ export class Runtime {
   }
 
   private async cleanupServices() {
-    await this.db.closeDb();
+    try {
+      await this.db.closeDb();
+    } catch (e) {
+      logger.error("Error closing db:", e);
+    }
     await this.pageService.browser.close();
   }
 }
