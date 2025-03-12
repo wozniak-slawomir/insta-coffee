@@ -144,6 +144,17 @@ SMS_RECEIVER=
 ```
 Phone number for receiving SMS alerts.
 
+```
+DONT_REMOVE_SENSITIVE_DATA=
+```
+If set, will NOT remove sensitive data, used for debugging
+
+```
+SKIP_AI=
+```
+
+If set, will skip AI processing
+
 Tip: Be sure to set your file paths correctly. This is very important for the proper operation of the application.
 
 ## users.json
