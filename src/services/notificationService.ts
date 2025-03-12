@@ -43,11 +43,15 @@ export class NotificationService {
       this.db.getLikedStoriesToday(),
     ]);
 
-    const pureInstaCoffeeStats = await Promise.all([
+    const pureInstaCoffeeFollowers = await Promise.all([
       this.calcNewFollowers(90),
       this.calcNewFollowers(30),
       this.calcNewFollowers(7),
     ]);
+
+    const pureInstaCoffeeLikesThisMonth = await this.calcNewPostLikes(30);
+
+    const pureInstaCoffeeStoryLikesThisMonth = await this.calcNewStoryLikes(30);
 
     const totalStats = await Promise.all([
       this.db.getOldestStats(getBackXDays(90)),
@@ -63,7 +67,9 @@ export class NotificationService {
       usersUnfollowed: unfollowedToday,
       postsLiked: likedPhotosToday,
       storiesLiked: likedStoriesToday.map((story) => story.username),
-      pureInstaCoffeeStats,
+      pureInstaCoffeeFollowers,
+      pureInstaCoffeeLikesThisMonth,
+      pureInstaCoffeeStoryLikesThisMonth,
       totalStats,
     });
     await this.db.saveLastMailSentTime();
@@ -75,6 +81,20 @@ export class NotificationService {
       event_type: [NotificationType.followed],
     });
     return followed.length;
+  }
+
+  private async calcNewPostLikes(days: number) {
+    const liked = await this.db.getOnlyICEvents(getBackXDays(days), {
+      event_type: [NotificationType.post_like],
+    });
+    return liked.length;
+  }
+
+  private async calcNewStoryLikes(days: number) {
+    const liked = await this.db.getOnlyICEvents(getBackXDays(days), {
+      event_type: [NotificationType.story_like],
+    });
+    return liked.length;
   }
 
   async sendCriticalSMS(error: Error) {

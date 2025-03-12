@@ -7,11 +7,6 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-// Register a custom Handlebars helper to compare two values
-Handlebars.registerHelper("gt", function (a, b) {
-  return a >= b;
-});
-
 const transporter = nodemailer.createTransport({
   host: process.env.MAIL_HOST,
   port: 587,
@@ -19,6 +14,10 @@ const transporter = nodemailer.createTransport({
     user: process.env.MY_EMAIL,
     pass: process.env.MAIL_PASSWORD,
   },
+});
+
+Handlebars.registerHelper("gt", function (a, b) {
+  return a >= b;
 });
 
 // Load and compile the Handlebars template
@@ -30,10 +29,10 @@ const template = Handlebars.compile(templateSource);
 
 const imagesPath = path.join(__dirname, "assets");
 
-const calculateStats = (statsToday, statsArray, pureInstaCoffeeStats) => {
+const calculateStats = (statsToday, statsArray, pureInstaCoffeeFollowers) => {
   const [stats90days, stats30days, stats7days] = statsArray;
   const [ICfollowers90days, ICfollowers30days, ICfollowers7days] =
-    pureInstaCoffeeStats;
+    pureInstaCoffeeFollowers;
 
   const calculateDiffAndPercentage = (today, past) => {
     const diff = today.followers - past.followers;
@@ -73,7 +72,9 @@ const sendMail = async ({
   postsLiked,
   storiesLiked,
   username,
-  pureInstaCoffeeStats, // Note: it is difference, not absolute values!
+  pureInstaCoffeeFollowers, // Note: it is difference, not absolute values!
+  pureInstaCoffeeLikesThisMonth,
+  pureInstaCoffeeStoryLikesThisMonth,
   totalStats,
 }) => {
   if (!Array.isArray(totalStats) || totalStats.length < 4) {
@@ -99,7 +100,7 @@ const sendMail = async ({
   const stats = calculateStats(
     totalStats[3],
     totalStats.slice(0, 3),
-    pureInstaCoffeeStats,
+    pureInstaCoffeeFollowers,
   );
 
   // Render the email template with the provided data
@@ -109,6 +110,8 @@ const sendMail = async ({
     postsLiked,
     groupedStories,
     username,
+    pureInstaCoffeeLikesThisMonth,
+    pureInstaCoffeeStoryLikesThisMonth,
     ...stats,
   });
 
