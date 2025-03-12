@@ -43,7 +43,7 @@ describe("Database integration tests", () => {
     assertEquals(returnedMessage, welcomeMessage);
   });
 
-  it("Should return null for non-existent welcome message", async () => {
+  it("Should return undefined for non-existent welcome message", async () => {
     const returnedMessage = await dbService.getWelcomeMessage(
       "nonExistentUser",
     );
@@ -92,42 +92,51 @@ describe("Database integration tests", () => {
     assertEquals(returnedEvents.length, 0);
   });
 
-  // ? This test is not working as expected, returnedICEvents is empty, but returnedEvents has both events
-  it.ignore("Should return ONLY IC events", async () => {
-    const event: any = {
-      story_type: 12, // comment
+  it("Should return ONLY IC events", async () => {
+    const followed: FollowedUser = {
+      username: "followedUser",
+      time: new Date().getTime(),
+      failed: 0,
+    };
+
+    const event1: any = {
+      story_type: 12,
       pk: "event1",
       args: {
         timestamp: 1234567890,
-        profile_name: "testUser",
+        profile_name: "followedUser",
       },
     };
 
-    const ICEvent: any = {
-      story_type: 101, // followed
+    const event2: any = {
+      story_type: 101,
       pk: "event2",
       args: {
         timestamp: 1234567890,
-        profile_name: "testUser",
+        profile_name: "notFollowedUser",
       },
     };
 
-    await dbService.saveEvent(event);
-    await dbService.saveEvent(ICEvent);
+    await dbService.addPrevFollowedUser(followed);
+    await dbService.saveEvent(event1);
+    await dbService.saveEvent(event2);
 
     const returnedEvents = await dbService.getEvents();
-    const returnedICEvents = await dbService.getOnlyICEvents(0, {
-      event_type: [NotificationType.followed],
-    });
+    const returnedICEvents = await dbService.getOnlyICEvents();
 
     assertEquals(returnedICEvents.length, 1);
-    assertEquals(returnedEvents[0].id, returnedICEvents[0].id);
+    assertEquals(returnedEvents.length, 2);
   });
 
-  // ? This test is not working as expected, returnedEvents is empty
-  it.ignore("Should return IC events with time filter", async () => {
-    const event: any = {
-      story_type: 101, // followed
+  it("Should return IC events with time filter", async () => {
+    const followed: FollowedUser = {
+      username: "testUser",
+      time: 1,
+      failed: 0,
+    };
+
+    const event1: any = {
+      story_type: 12,
       pk: "event1",
       args: {
         timestamp: 1,
@@ -136,7 +145,7 @@ describe("Database integration tests", () => {
     };
 
     const event2: any = {
-      story_type: 101, // followed
+      story_type: 101,
       pk: "event2",
       args: {
         timestamp: 100,
@@ -144,15 +153,52 @@ describe("Database integration tests", () => {
       },
     };
 
-    await dbService.saveEvent(event);
-    const returnedEvents = await dbService.getOnlyICEvents(50, {
-      event_type: [NotificationType.followed],
+    await dbService.addPrevFollowedUser(followed);
+    await dbService.saveEvent(event1);
+    await dbService.saveEvent(event2);
+
+    const returnedEvents = await dbService.getOnlyICEvents();
+    const returnedEventsWithFilter = await dbService.getOnlyICEvents(50000);
+
+    assertEquals(returnedEvents.length, 2);
+    assertEquals(returnedEventsWithFilter.length, 1);
+  });
+
+  it("Should return IC events with event type filter", async () => {
+    const followed: FollowedUser = {
+      username: "testUser",
+      time: 1,
+      failed: 0,
+    };
+
+    const event1: any = {
+      story_type: 12,
+      pk: "event1",
+      args: {
+        timestamp: 1,
+        profile_name: "testUser",
+      },
+    };
+
+    const event2: any = {
+      story_type: 101,
+      pk: "event2",
+      args: {
+        timestamp: 100,
+        profile_name: "testUser",
+      },
+    };
+
+    await dbService.addPrevFollowedUser(followed);
+    await dbService.saveEvent(event1);
+    await dbService.saveEvent(event2);
+
+    const returnedEvents = await dbService.getOnlyICEvents(0, {
+      event_type: [12],
     });
 
-    console.log(returnedEvents);
-
     assertEquals(returnedEvents.length, 1);
-    assertEquals(returnedEvents[0].id, event2.pk);
+    assertEquals(returnedEvents[0].id, event1.pk);
   });
 
   it("Should return empty array for non-existent events", async () => {
