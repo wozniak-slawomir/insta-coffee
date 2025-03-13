@@ -1,6 +1,7 @@
 import { InstaCoffeeOptions } from "../types.ts";
 
-export const OPENAI_ASSISTANT_ID = "asst_249pAyhfGvM414HjqrT5CxOR";
+export const OPENAI_KEYWORDS_ASSISTANT_ID = "asst_PYcQtHwEJRTOtaNsyqfR54G2";
+export const OPENAI_MATCH_ASSISTANT_ID = "asst_249pAyhfGvM414HjqrT5CxOR";
 export const INSTAGRAM_URL = "https://www.instagram.com";
 export const APP_NAME = "InstaCoffee";
 export const SMS_API_URL = "https://api2.smsplanet.pl/sms";
