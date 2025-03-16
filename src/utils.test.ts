@@ -1,15 +1,18 @@
-import { assertEquals, assertThrows } from "jsr:@std/assert";
+import { assertEquals, assertThrows, assertNotEquals } from "jsr:@std/assert";
 import { assertSpyCalls, spy } from "@std/testing/mock";
 import {
   escapeXpathStr,
+  getBackXDays,
   logger,
   shuffleArray,
   sleep,
   sleepFixed,
   validateEnv,
+  isToday,
+  getPrevMidnight,
+  shouldSendMailToday
 } from "./utils.ts";
 import { EnvSchema } from "./types.ts";
-
 const requiredEnvKeys = Object.entries(EnvSchema)
   .filter(([, value]) => value.required)
   .map(([key]) => key);
@@ -27,7 +30,6 @@ Deno.test("escapeXpathStr should escape single quotes in XPath string", () => {
   const result = escapeXpathStr(input);
   assertEquals(result, expected);
 });
-
 Deno.test("escapeXpathStr should handle strings without single quotes", () => {
   const input = "Hello World";
   const expected = "'Hello World'";
@@ -141,3 +143,88 @@ Deno.test(
     Deno.env.delete("DRY_RUN");
   },
 );
+
+Deno.test("Is today test",
+  () => {
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    assertEquals(isToday(today), true);
+    assertEquals(isToday(yesterday), false);
+  }
+)
+Deno.test("Is not today test",
+  () => {
+    const oldDate = new Date("2009, March 11");
+    assertEquals(isToday(oldDate), false);
+  }
+)
+
+Deno.test("Check if getPrevMidnight() returns the correct timestamp for today's midnight", () => {
+  const now = new Date();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+  assertEquals(getPrevMidnight(), todayMidnight);
+  }
+)
+
+Deno.test("Check if getPrevMidnight() returns a timestamp different from the midnight of yesterday", () => {
+  const now = new Date();
+  const prevMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime();
+
+  assertNotEquals(getPrevMidnight(), prevMidnight);
+  }
+)
+
+Deno.test("Check if getPrevMidnight() returns a timestamp different from the midnight of March 16, 2020",
+  () => {
+    const oldDate = new Date("2020-03-16T00:00:00").getTime()
+    assertNotEquals(getPrevMidnight(), oldDate);
+  }
+)
+
+Deno.test("Check if getBackXDays(0) returns the same timestamp as getPrevMidnight()",
+  () => {
+    assertEquals(getBackXDays(0), getPrevMidnight());
+  }
+)
+
+Deno.test("Check if getBackXDays(1) returns the timestamp for the previous day's midnight",
+  () => {
+    const now = new Date();
+    const prevMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime();
+
+    assertEquals(getBackXDays(1), prevMidnight);
+  }
+)
+
+Deno.test("Check if getBackXDays(0) returns a different timestamp from the previous day's midnight",
+  () => {
+    const now = new Date();
+    const prevMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime();
+
+    assertNotEquals(getBackXDays(0), prevMidnight);
+  }
+)
+
+Deno.test("Check if mail was sent today (last mail was sent yesterday)", () => {
+  const now = new Date();
+  const prevDate = new Date(now.setDate(now.getDate() - 1));
+  prevDate.setHours(0, 0, 0, 0);
+
+  assertEquals(shouldSendMailToday(prevDate.getTime()), true);
+});
+
+Deno.test("Check if mail was sent today (last mail was sent today)", () => {
+  const now = new Date();
+  const prevDate = new Date(now.setHours(0, 0, 0, 0)); 
+
+  assertEquals(shouldSendMailToday(prevDate.getTime()), false);
+});
+
+Deno.test("Check if mail was sent on a specific date (mail sent on 20th March 2020)", () => {
+  const prevDate = new Date(2020, 2, 20, 12, 0, 0, 0);  
+
+  assertEquals(shouldSendMailToday(prevDate.getTime()), true);
+  }
+)

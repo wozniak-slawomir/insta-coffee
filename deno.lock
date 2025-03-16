@@ -3,6 +3,7 @@
   "specifiers": {
     "jsr:@eslint/core@~0.9.1": "0.9.1",
     "jsr:@openai/openai@^4.85.4": "4.85.4",
+    "jsr:@std/assert@*": "1.0.10",
     "jsr:@std/assert@^1.0.10": "1.0.10",
     "jsr:@std/assert@^1.0.9": "1.0.10",
     "jsr:@std/async@^1.0.9": "1.0.9",
