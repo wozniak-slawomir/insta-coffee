@@ -10,7 +10,7 @@ import { join } from "@std/path/join";
 import { INSTAGRAM_URL } from "../const/const.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
-import { inject, injectable, optional } from "inversify";
+import { inject, injectable } from "inversify";
 import { Browser } from "./browser.ts";
 import { Browser as PuppetterBrowser } from "puppeteer";
 import {
@@ -36,7 +36,6 @@ export class PageService {
   checksService: ChecksService;
   @inject(TYPES.OptionsRepository)
   optionsRepository: OptionsRepository;
-  @optional()
   @inject(TYPES.AIService)
   aiService: AIService;
 
