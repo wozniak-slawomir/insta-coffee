@@ -72,16 +72,20 @@ const sendMail = async ({
   postsLiked,
   storiesLiked,
   username,
+  pureInstaCoffeeFollowersListThisMonth,
   pureInstaCoffeeFollowers, // Note: it is difference, not absolute values!
   pureInstaCoffeeLikesThisMonth,
-  pureInstaCoffeeStoryLikesThisMonth,
   totalStats,
 }) => {
   if (!Array.isArray(totalStats) || totalStats.length < 4) {
     throw new Error("Invalid stats data");
   }
 
-  const groupUsernames = (array) => {
+  if (!Array.isArray(pureInstaCoffeeLikesThisMonth)) {
+    throw new Error("Invalid pureInstaCoffeeLikesThisMonth data");
+  }
+
+  const groupValues = (array) => {
     const grouped = array.reduce((acc, username) => {
       const existingUser = acc.find((user) => user.username === username);
       if (existingUser) {
@@ -95,7 +99,10 @@ const sendMail = async ({
     return grouped;
   };
 
-  const groupedStories = groupUsernames(storiesLiked);
+  const groupedStories = groupValues(storiesLiked);
+  const groupedPureInstaCoffeeLikesThisMonth = groupValues(
+    pureInstaCoffeeLikesThisMonth.map((like) => like.username),
+  );
 
   const stats = calculateStats(
     totalStats[3],
@@ -110,8 +117,9 @@ const sendMail = async ({
     postsLiked,
     groupedStories,
     username,
-    pureInstaCoffeeLikesThisMonth,
-    pureInstaCoffeeStoryLikesThisMonth,
+    pureInstaCoffeeFollowers,
+    pureInstaCoffeeFollowersListThisMonth,
+    groupedPureInstaCoffeeLikesThisMonth,
     ...stats,
   });
 

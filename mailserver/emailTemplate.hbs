@@ -189,20 +189,26 @@
                     </td>
                 </tr>
             </table>
-            <div>Polubienia uzyskane w ostatnich 30 dniach dzięki Insta Coffee!</div>
+            <h2 class="trends">Polubienia i obserwacje uzyskane w ostatnich 30 dniach dzięki Insta Coffee!</h2>
             <table>
                 <tr>
-                    <th>Polubione posty</th>
-                    <th>Polubione storki</th>
+                    <th>Pulubienia</th>
+                    <th>Obserwacje</th>
                 </tr>
                 <tr>
                     <td>
-                        <span
-                            style="color: {{#if (gt pureInstaCoffeeLikesThisMonth 0)}}green{{else}}red{{/if}};">{{pureInstaCoffeeLikesThisMonth}}</span>
+                        <ul>
+                            {{#each groupedPureInstaCoffeeLikesThisMonth}}
+                            <li>{{this.username}} - {{this.count}}</li>
+                            {{/each}}
+                        </ul>
                     </td>
                     <td>
-                        <span
-                            style="color: {{#if (gt pureInstaCoffeeStoryLikesThisMonth 0)}}green{{else}}red{{/if}};">{{pureInstaCoffeeStoryLikesThisMonth}}</span>
+                        <ul>
+                            {{#each pureInstaCoffeeFollowersListThisMonth}}
+                            <li><a href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
+                            {{/each}}
+                        </ul>
                     </td>
                 </tr>
             </table>
