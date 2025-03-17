@@ -67,7 +67,21 @@ export const CREATE_TABLE_WELCOME_MESSAGES = `
   )
 `;
 
-export const CREATE_ALL_TABLES = `
+export const CREATE_TABLE_KEYWORDS_USERS = `
+  CREATE TABLE IF NOT EXISTS users (
+    username TEXT PRIMARY KEY,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE IF NOT EXISTS user_keywords (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL,
+    keyword TEXT NOT NULL,
+    FOREIGN KEY(username) REFERENCES users(username) ON DELETE CASCADE,
+    UNIQUE(username, keyword)  -- Prevent duplicate keywords per user
+  );
+`;
+
+export const CREATE_ALL_LOCAL_TABLES = `
   ${CREATE_TABLE_FOLLOWED};
   ${CREATE_TABLE_UNFOLLOWED};
   ${CREATE_TABLE_LIKED_PHOTOS};

@@ -94,7 +94,9 @@ export class Runtime {
       ...user,
     };
     this.optionsRepository.setOptions(options);
-    await this.aiService.init();
+    if (!Deno.env.get("SKIP_AI")){
+      await this.aiService.init();
+    }
   }
 
   private async cleanupServices() {

@@ -7,7 +7,6 @@ import {
   FollowedUser,
   LikedPhoto,
   LikedStory,
-  NotificationType,
   UnfollowedUser,
   WelcomeMessage,
 } from "../types.ts";
@@ -27,6 +26,14 @@ describe("Database integration tests", () => {
     fs.removeSync(
       join(Deno.env.get("APP_BASE_PATH") as string, "data", `test`),
     );
+    fs.removeSync(
+      join(Deno.env.get("APP_BASE_PATH") as string, "data", "global.db")
+    )
+  });
+
+  it("Should initialize a new database", async () => {
+    assertEquals(fs.existsSync(join(Deno.env.get("APP_BASE_PATH") as string, "data", "global.db")), true);
+    assertEquals(fs.existsSync(join(Deno.env.get("APP_BASE_PATH") as string, "data", "test")), true);
   });
 
   it("Should save and return welcome message", async () => {
@@ -373,5 +380,12 @@ describe("Database integration tests", () => {
 
     assertEquals(unfollowedUsers.length, 1);
     assertEquals(unfollowedUsers[0], unfollowed);
+  });
+
+  it("Database: saveKeywords and getKeywords", async () => {
+    await dbService.saveKeywords("testUser", ["keyword1", "keyword2"]);
+
+    const keywords = await dbService.getKeywords("testUser");
+    assertEquals(keywords, ["keyword1", "keyword2"]);
   });
 });

@@ -18,13 +18,18 @@ import fs from "fs-extra";
 import { injectable } from "inversify";
 import { assert } from "@std/assert";
 import { Database as DbType, open } from "sqlite";
-import { CREATE_ALL_TABLES } from "../const/dbInitQueries.ts";
+import { CREATE_ALL_LOCAL_TABLES, CREATE_TABLE_KEYWORDS_USERS } from "../const/dbInitQueries.ts";
 
 @injectable()
 export class Database {
   db!: DbType;
   username!: string;
+  globalDb!: DbType;
 
+  /**
+   * Initializes the local database for a new user
+   * Creates the database file and the necessary tables.
+   */
   async initNewDb(username: string) {
     this.username = username;
 
@@ -41,15 +46,63 @@ export class Database {
       driver: sqlite3.Database,
     });
 
-    logger.log("Initializing database");
+    logger.log("Initializing local database");
 
-    await this.db.exec(CREATE_ALL_TABLES);
+    await this.db.exec(CREATE_ALL_LOCAL_TABLES);
 
-    logger.log("Database initialized");
+    logger.log("Local database initialized");
+
+    const globalDbPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "data",
+      "global.db",
+    );
+
+    this.globalDb = await open({
+      filename: globalDbPath,
+      driver: sqlite3.Database,
+    });
+
+    logger.log("Initializing global database");
+
+    await this.globalDb.exec(CREATE_TABLE_KEYWORDS_USERS);
+
+    logger.log("Global database initialized");
   }
 
+  /**
+   * Closes the database connection. Cleanup function.
+   */
   async closeDb() {
     await this.db.close();
+    await this.globalDb.close();
+  }
+
+  async getKeywords(username: string) {
+    return (await this.globalDb.all<{ keyword: string }[]>(
+      "SELECT keyword FROM user_keywords WHERE username = ?",
+      [username],
+    )).map((row) => row.keyword) ?? [];
+  }
+
+  async saveKeywords(username: string, keywords: string[]) {
+    logger.log("Caching keywords for", username);
+
+    if ((await this.getKeywords(username)).length) {
+      logger.log("Keywords already cached for", username);
+      return;
+    }
+
+    const values = keywords.map(() => '(?, ?)').join(", ");
+    const params = keywords.flatMap(keyword => [username, keyword]);
+    await this.globalDb.run(
+      `INSERT OR IGNORE INTO users (username) VALUES (?)`,
+      [username],
+    );
+    await this.globalDb.run(
+      `INSERT OR IGNORE INTO user_keywords (username, keyword) VALUES ${values}`,
+      params,
+    );
   }
 
   async saveWelcomeMessage(message: WelcomeMessage) {
@@ -85,6 +138,10 @@ export class Database {
     );
   }
 
+  /**
+   * Retrieves only those events belonging to the "IC" group (ensured by checking the "followed" table).
+   * Filters by the provided minimum timestamp and optional event types, separating out non-IC events.
+   */
   getOnlyICEvents(
     time = 0,
     options: { event_type: NotificationType[] } = { event_type: [] },

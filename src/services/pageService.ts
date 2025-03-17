@@ -858,7 +858,7 @@ export class PageService {
     }
 
     try {
-      return await this.aiService.shouldFollowUser(join(
+      return await this.aiService.shouldFollowUser(username, join(
         Deno.env.get("SCREENSHOTS_PATH") as string,
         this.username,
         screenshotPath,
