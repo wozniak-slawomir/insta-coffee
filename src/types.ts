@@ -421,7 +421,3 @@ export interface WelcomeMessage {
   username: string;
   time: number;
 }
-
-export interface KeywordsResponse {
-  keywords: string[];
-}

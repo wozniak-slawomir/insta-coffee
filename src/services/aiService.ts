@@ -6,7 +6,6 @@ import { OptionsRepository } from "./optionsRepository.ts";
 import fs from "fs-extra";
 import { logger } from "../utils.ts";
 import { OPENAI_KEYWORDS_ASSISTANT_ID, OPENAI_MATCH_ASSISTANT_ID } from "../const/const.ts";
-import { KeywordsResponse } from "../types.ts";
 import { Database } from "./db.ts";
 
 @injectable()
@@ -16,21 +15,22 @@ export class AIService {
   @inject(TYPES.Database)
   db: Database;
 
-  private openai = new OpenAI({
-    apiKey: Deno.env.get("OPENAI_KEY"),
-  });
+  private openai: OpenAI;
   private keywordsAssistant: OpenAI.Beta.Assistant;
-  private matchAsistant: OpenAI.Beta.Assistant;
+  private matchAssistant: OpenAI.Beta.Assistant;
   private thread: OpenAI.Beta.Thread;
 
   /**
    * Initializes the AI service by retrieving the OpenAI assistants
    */
   async init() {
+    this.openai = new OpenAI({
+      apiKey: Deno.env.get("OPENAI_KEY"),
+    });
     this.keywordsAssistant = await this.openai.beta.assistants.retrieve(
       OPENAI_KEYWORDS_ASSISTANT_ID,
     );
-    this.matchAsistant = await this.openai.beta.assistants.retrieve(
+    this.matchAssistant = await this.openai.beta.assistants.retrieve(
       OPENAI_MATCH_ASSISTANT_ID,
     );
     this.thread = await this.openai.beta.threads.create();
@@ -95,7 +95,7 @@ export class AIService {
         if (message.content[0].type === "text") {
           const { value } = message.content[0].text;
 
-          const responseJson: KeywordsResponse = JSON.parse(value);
+          const responseJson: { keywords: string[] } = JSON.parse(value);
 
           logger.log("AI response:", responseJson);
           return responseJson.keywords;
@@ -142,7 +142,7 @@ export class AIService {
     const run = await this.openai.beta.threads.runs.createAndPoll(
       this.thread.id,
       {
-        assistant_id: this.matchAsistant.id,
+        assistant_id: this.matchAssistant.id,
       },
     );
 

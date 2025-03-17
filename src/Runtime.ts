@@ -1,4 +1,4 @@
-import { inject, injectable } from "inversify";
+import { inject, injectable, optional } from "inversify";
 import { OPTIONS_DEFAULTS } from "./const/const.ts";
 import { App } from "./App.ts";
 import { CookieService } from "./services/cookieService.ts";
@@ -28,6 +28,7 @@ export class Runtime {
   private userService: UserService;
   @inject(TYPES.NotificationService)
   private notificationService: NotificationService;
+  @optional()
   @inject(TYPES.AIService)
   private aiService: AIService;
 
@@ -94,7 +95,9 @@ export class Runtime {
       ...user,
     };
     this.optionsRepository.setOptions(options);
-    await this.aiService.init();
+    if (!Deno.env.get("SKIP_AI")){
+      await this.aiService.init();
+    }
   }
 
   private async cleanupServices() {
