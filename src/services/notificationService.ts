@@ -89,21 +89,11 @@ export class NotificationService {
   }
 
   private async calcNewLikes(days: number) {
-    const likedPosts = await this.db.getOnlyICEvents(getBackXDays(days), {
-      event_type: [NotificationType.post_like],
-    });
-    const likedStories = await this.db.getOnlyICEvents(getBackXDays(days), {
-      event_type: [NotificationType.story_like],
+    const allLikes = await this.db.getOnlyICEvents(getBackXDays(days), {
+      event_type: [NotificationType.post_like, NotificationType.story_like],
     });
 
-    return likedPosts.concat(likedStories);
-  }
-
-  private async calcNewStoryLikes(days: number) {
-    const liked = await this.db.getOnlyICEvents(getBackXDays(days), {
-      event_type: [NotificationType.story_like],
-    });
-    return liked.length;
+    return allLikes;
   }
 
   async sendCriticalSMS(error: Error) {
