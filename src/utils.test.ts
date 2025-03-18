@@ -1,18 +1,22 @@
-import { assertEquals, assertThrows, assertNotEquals } from "jsr:@std/assert";
-import { assertSpyCalls, spy } from "@std/testing/mock";
+import { assertEquals, assertThrows, assertNotEquals, assert } from "jsr:@std/assert";
+import { assertSpyCalls, stub, spy } from "@std/testing/mock";
+import { EnvSchema } from "./types.ts";
+import { join } from "@std/path/join";
+
 import {
+  log,
+  logger,
   escapeXpathStr,
   getBackXDays,
-  logger,
   shuffleArray,
   sleep,
   sleepFixed,
   validateEnv,
   isToday,
   getPrevMidnight,
-  shouldSendMailToday
+  shouldSendMailToday,
 } from "./utils.ts";
-import { EnvSchema } from "./types.ts";
+
 const requiredEnvKeys = Object.entries(EnvSchema)
   .filter(([, value]) => value.required)
   .map(([key]) => key);
@@ -228,3 +232,115 @@ Deno.test("Check if mail was sent on a specific date (mail sent on 20th March 20
   assertEquals(shouldSendMailToday(prevDate.getTime()), true);
   }
 )
+
+// Logger integration tests
+Deno.test("log function should write to file and call console method", async () => {
+  // Create a temporary directory for logs
+  const testLogsPath = await Deno.makeTempDir();
+  
+  // Save original env
+  const originalEnv = Deno.env.get("LOGS_PATH");
+  Deno.env.set("LOGS_PATH", testLogsPath);
+
+  // Mock console method to verify it's called
+  const consoleStub = stub(console, "info");
+
+  // Fixed date for testing
+  const originalDate = Date;
+  const mockDate = new Date("2023-01-01T12:00:00Z");
+  globalThis.Date = class extends Date {
+    constructor() {
+      super();
+      return mockDate;
+    }
+  } as unknown as typeof Date;
+
+  try {
+    // Call the log function
+    log("info", "test message", 123);
+
+    // Check if file was created
+    const expectedFilePath = join(testLogsPath, "2023-1-1.log");
+    const fileExists = await Deno.stat(expectedFilePath).then(() => true).catch(() => false);
+    assertEquals(fileExists, true, "Log file should have been created");
+
+    // Check file contents
+    const fileContents = await Deno.readTextFile(expectedFilePath);
+    assertEquals(
+      fileContents,
+      "2023-01-01T12:00:00.000Z test message 123\n",
+      "Log file should contain the expected message"
+    );
+
+    // Check if console method was called correctly
+    assertSpyCalls(consoleStub, 1);
+    assertEquals(
+      consoleStub.calls[0].args,
+      ["2023-01-01T12:00:00.000Z", "test message", 123]
+    );
+  } finally {
+    // Restore mocks and env
+    consoleStub.restore();
+    globalThis.Date = originalDate;
+    
+    if (originalEnv) {
+      Deno.env.set("LOGS_PATH", originalEnv);
+    } else {
+      Deno.env.delete("LOGS_PATH");
+    }
+    
+    // Clean up temporary directory
+    await Deno.remove(testLogsPath, { recursive: true });
+  }
+});
+
+Deno.test("logger object should write to files with correct methods", async () => {
+  // Create a temporary directory for logs
+  const testLogsPath = await Deno.makeTempDir();
+  
+  // Save original env
+  const originalEnv = Deno.env.get("LOGS_PATH");
+  Deno.env.set("LOGS_PATH", testLogsPath);
+
+  // Fixed date for testing
+  const originalDate = Date;
+  const mockDate = new Date("2023-01-01T12:00:00Z");
+  globalThis.Date = class extends Date {
+    constructor() {
+      super();
+      return mockDate;
+    }
+  } as unknown as typeof Date;
+
+  try {
+    // Test different logger methods
+    logger.info("info message");
+    logger.error("error message", new Error("test error"));
+    logger.warn("warning", { data: 123 });
+    
+    // Check if file was created
+    const expectedFilePath = join(testLogsPath, "2023-1-1.log");
+    const fileExists = await Deno.stat(expectedFilePath).then(() => true).catch(() => false);
+    assertEquals(fileExists, true, "Log file should have been created");
+
+    // Check file contents
+    const fileContents = await Deno.readTextFile(expectedFilePath);
+
+    // Verify file contains all log entries
+    assert(fileContents.includes("2023-01-01T12:00:00.000Z info message"));
+    assert(fileContents.includes("2023-01-01T12:00:00.000Z error message"));
+    assert(fileContents.includes("2023-01-01T12:00:00.000Z warning"));
+  } finally {
+    // Restore env
+    globalThis.Date = originalDate;
+    
+    if (originalEnv) {
+      Deno.env.set("LOGS_PATH", originalEnv);
+    } else {
+      Deno.env.delete("LOGS_PATH");
+    }
+    
+    // Clean up temporary directory
+    await Deno.remove(testLogsPath, { recursive: true });
+  }
+});
