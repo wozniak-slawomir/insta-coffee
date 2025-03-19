@@ -464,6 +464,7 @@ export class PageService {
     const cachedUserData = this.userDataCache[username];
 
     if (this.isAlreadyOnUserPage(username)) {
+      logger.log("Already on user page", username);
       // assume we have data
       return cachedUserData;
     }
@@ -747,8 +748,7 @@ export class PageService {
   };
 
   async shouldFollowUser(
-    username: string,
-    data: UserData,
+    username: string
   ) {
     const {
       followUserMaxFollowers,
@@ -764,6 +764,21 @@ export class PageService {
       blacklist,
     } = this.optionsRepository.getOptions();
 
+    await this.goToUser(username);
+
+    if (skipPrivate && await this.page.$(`::-p-text(${escapeXpathStr("account is private")})`)) {
+      logger.log("User is private, skipping");
+      await this.db.saveUsername(username, true);
+      return false;
+    }
+
+    const graphqlUser = await this.navigateToUserAndGetData(username);
+
+    if (!graphqlUser) {
+      logger.error("Failed to get user data.", username);
+      return false;
+    }
+    
     const {
       edge_followed_by: { count: followedByCount },
       edge_follow: { count: followsCount },
@@ -778,12 +793,13 @@ export class PageService {
       business_category_name: businessCategoryName,
       category_name: categoryName,
       edge_owner_to_timeline_media: { count: postsCount },
-    } = data;
+    } = graphqlUser;
 
     const ratio = followedByCount / (followsCount || 1);
 
     if (isPrivate && skipPrivate) {
       logger.log("User is private, skipping");
+      await this.db.saveUsername(username, true);
       return false;
     }
     if (
@@ -875,14 +891,7 @@ export class PageService {
       return false;
     }
 
-    const graphqlUser = await this.navigateToUserAndGetData(username);
-
-    if (!graphqlUser) {
-      logger.error("Failed to get user data, skipping", username);
-      return false;
-    }
-
-    const shouldFollowUser = await this.shouldFollowUser(username, graphqlUser);
+    const shouldFollowUser = await this.shouldFollowUser(username);
 
     if (!shouldFollowUser) {
       return false;
