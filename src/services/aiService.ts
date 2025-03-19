@@ -5,7 +5,10 @@ import { OptionsRepository } from "./optionsRepository.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { logger } from "../utils.ts";
-import { OPENAI_KEYWORDS_ASSISTANT_ID, OPENAI_MATCH_ASSISTANT_ID } from "../const/const.ts";
+import {
+  OPENAI_KEYWORDS_ASSISTANT_ID,
+  OPENAI_MATCH_ASSISTANT_ID,
+} from "../const/const.ts";
 import { Database } from "./db.ts";
 
 @injectable()
@@ -18,7 +21,8 @@ export class AIService {
   private openai: OpenAI;
   private keywordsAssistant: OpenAI.Beta.Assistant;
   private matchAssistant: OpenAI.Beta.Assistant;
-  private thread: OpenAI.Beta.Thread;
+  private keywordsThread: OpenAI.Beta.Thread;
+  private matchThread: OpenAI.Beta.Thread;
 
   /**
    * Initializes the AI service by retrieving the OpenAI assistants
@@ -33,7 +37,8 @@ export class AIService {
     this.matchAssistant = await this.openai.beta.assistants.retrieve(
       OPENAI_MATCH_ASSISTANT_ID,
     );
-    this.thread = await this.openai.beta.threads.create();
+    this.keywordsThread = await this.openai.beta.threads.create();
+    this.matchThread = await this.openai.beta.threads.create();
   }
 
   /**
@@ -64,7 +69,7 @@ export class AIService {
     logger.log("File exists. Uploading to OpenAI");
 
     await this.openai.beta.threads.messages.create(
-      this.thread.id,
+      this.keywordsThread.id,
       {
         role: "user",
         content: [{
@@ -80,7 +85,7 @@ export class AIService {
     logger.log("Generating keywords...");
 
     const run = await this.openai.beta.threads.runs.createAndPoll(
-      this.thread.id,
+      this.keywordsThread.id,
       {
         assistant_id: this.keywordsAssistant.id,
       },
@@ -122,7 +127,7 @@ export class AIService {
 
     let keywords = await this.db.getKeywords(username);
 
-    if (!keywords) {
+    if (!keywords.length) {
       logger.log("No keywords found in cache. Generating new keywords");
       keywords = await this.generateKeywords(imgUrl);
       await this.db.saveKeywords(username, keywords);
@@ -130,17 +135,19 @@ export class AIService {
       logger.log("Keywords found in cache");
     }
 
-    const content = `${desiredClientDescription} Keywords: ${keywords.join(", ")}`;
+    const content = `${desiredClientDescription} Keywords: ${
+      keywords.join(", ")
+    }`;
 
     await this.openai.beta.threads.messages.create(
-      this.thread.id,
+      this.matchThread.id,
       {
         role: "user",
         content,
       },
     );
     const run = await this.openai.beta.threads.runs.createAndPoll(
-      this.thread.id,
+      this.matchThread.id,
       {
         assistant_id: this.matchAssistant.id,
       },
