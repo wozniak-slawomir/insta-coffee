@@ -19,6 +19,4 @@ jobs:
           deno install --allow-scripts
 
       - name: Run tests
-        env:
-          APP_BASE_PATH: .
         run: deno test -A --no-check --env-file=.env.tests

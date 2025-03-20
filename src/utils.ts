@@ -191,6 +191,11 @@ export const isToday = (date: Date) => {
   return date.toDateString() === new Date().toDateString();
 };
 
+/**
+ * Sets the environment variables for the tests.
+ * This is needed because the tests are run in a different process in GitHub Actions.
+ * No idea why env variables are not loaded properly there.
+ */
 export const setEnvForTests = async () => {
   const temp = await load({
     envPath: "./.env.tests",
