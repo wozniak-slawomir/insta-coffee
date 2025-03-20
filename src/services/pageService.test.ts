@@ -6,6 +6,9 @@ import { INSTAGRAM_URL } from "../const/const.ts";
 import { assert, assertEquals, assertRejects } from "@std/assert";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
+import { setEnvForTests } from "../utils.ts";
+
+await setEnvForTests();
 
 Deno.test(
   "Should not take a screenshot if TAKE_SCREENSHOTS is not set",

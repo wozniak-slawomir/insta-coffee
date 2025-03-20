@@ -13,5 +13,12 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.1.4
+      
+      - name: Install with scripts
+        run: |
+          deno install --allow-scripts
 
-      - run: deno test -A --no-check --env-file=.env.tests
+      - name: Run tests
+        env:
+          APP_BASE_PATH: .
+        run: deno test -A --no-check --env-file=.env.tests

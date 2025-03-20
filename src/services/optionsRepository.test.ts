@@ -1,6 +1,9 @@
 import { assertEquals } from "@std/assert";
 import { OptionsRepository } from "./optionsRepository.ts";
 import * as AppTypes from "../types.ts";
+import { setEnvForTests } from "../utils.ts";
+
+await setEnvForTests();
 
 Deno.test(
   "OptionsRepository getOptions should return the current options",

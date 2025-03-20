@@ -21,6 +21,10 @@ import {
   sleepFixed,
   validateEnv,
 } from "./utils.ts";
+import { EnvSchema } from "./types.ts";
+import { setEnvForTests } from "./utils.ts";
+
+await setEnvForTests();
 
 const requiredEnvKeys = Object.entries(EnvSchema)
   .filter(([, value]) => value.required)

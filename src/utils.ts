@@ -4,6 +4,7 @@ import { EnvSchema } from "./types.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { join } from "@std/path/join";
+import { load } from "@std/dotenv";
 
 // Optional: Custom logger with timestamps
 export const log = (fn: keyof Console, ...args: any[]) => {
@@ -188,4 +189,13 @@ export const shouldSendMailToday = (lastMailSent: number) => {
 
 export const isToday = (date: Date) => {
   return date.toDateString() === new Date().toDateString();
+};
+
+export const setEnvForTests = async () => {
+  const temp = await load({
+    envPath: "./.env.tests",
+  });
+  Object.entries(temp).forEach(([key, value]) => {
+    Deno.env.set(key, value);
+  });
 };
