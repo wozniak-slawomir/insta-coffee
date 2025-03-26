@@ -1,5 +1,6 @@
 services:
   insta-coffee:
+    image: wozniakslawomir/insta-coffee
     build:
       context: ./
       dockerfile: ./Dockerfile
@@ -15,6 +16,7 @@ services:
       - ./data:/app/insta-coffee/data
       - ./config:/app/insta-coffee/config
   mailserver:
+    image: wozniakslawomir/mailserver
     restart: always
     build:
       context: ./mailserver
