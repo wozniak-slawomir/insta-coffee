@@ -77,7 +77,6 @@ export class PageService {
   async takeScreenshot() {
     if (!Deno.env.get("TAKE_SCREENSHOTS")) return;
     try {
-
       fs.ensureDirSync(this.screenshotsPath);
       const fileName = `${new Date().toUTCString()}.jpg`;
       logger.log("Taking screenshot", fileName);
@@ -743,8 +742,8 @@ export class PageService {
           errorCount++;
           logger.error("Failed to unfollow, continuing with next", err);
           if (errorCount >= MAX_ERRORS) {
-              logger.error("Too many errors, stopping");
-              return;
+            logger.error("Too many errors, stopping");
+            return;
           }
         }
       }
@@ -756,7 +755,7 @@ export class PageService {
   };
 
   async shouldFollowUser(
-    username: string
+    username: string,
   ) {
     const {
       followUserMaxFollowers,
@@ -774,7 +773,10 @@ export class PageService {
 
     await this.goToUser(username);
 
-    if (skipPrivate && await this.page.$(`::-p-text(${escapeXpathStr("account is private")})`)) {
+    if (
+      skipPrivate &&
+      await this.page.$(`::-p-text(${escapeXpathStr("account is private")})`)
+    ) {
       logger.log("User is private, skipping");
       await this.db.saveUsername(username, true);
       return false;
@@ -786,7 +788,7 @@ export class PageService {
       logger.error("Failed to get user data.", username);
       return false;
     }
-    
+
     const {
       edge_followed_by: { count: followedByCount },
       edge_follow: { count: followsCount },
@@ -882,10 +884,13 @@ export class PageService {
     }
 
     try {
-      return await this.aiService.shouldFollowUser(username, join(
-        this.screenshotsPath, // Folder path
-        screenshotPath,
-      ));
+      return await this.aiService.shouldFollowUser(
+        username,
+        join(
+          this.screenshotsPath, // Folder path
+          screenshotPath,
+        ),
+      );
     } catch (err) {
       logger.error("AI service failed, returning true", err);
       return true;
