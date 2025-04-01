@@ -906,6 +906,9 @@ export class PageService {
   }) => {
     logger.log("Following users, up to limit", limit);
 
+    const MaxErrors = 5;
+    let errorCount = 0;
+
     for (const username of users) {
       await this.checksService.throttle();
 
@@ -915,6 +918,13 @@ export class PageService {
         logger.error(`Failed to follow user ${username}, continuing`, err);
         await this.takeScreenshot();
         await sleep(20000);
+
+        errorCount++;
+        if (errorCount >= MaxErrors) {
+          logger.error("Too many errors, stopping");
+          break;
+        };
+        return;
       }
     }
   };
