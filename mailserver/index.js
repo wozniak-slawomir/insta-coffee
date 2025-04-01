@@ -29,10 +29,14 @@ const template = Handlebars.compile(templateSource);
 
 const imagesPath = path.join(__dirname, "assets");
 
-const calculateStats = (statsToday, statsArray, pureInstaCoffeeFollowers) => {
+const calculateStats = (
+  statsToday,
+  statsArray,
+  pureInstaCoffeeFollowersCount,
+) => {
   const [stats90days, stats30days, stats7days] = statsArray;
   const [ICfollowers90days, ICfollowers30days, ICfollowers7days] =
-    pureInstaCoffeeFollowers;
+    pureInstaCoffeeFollowersCount;
 
   const calculateDiffAndPercentage = (today, past) => {
     const diff = today.followers - past.followers;
@@ -73,7 +77,7 @@ const sendMail = async ({
   storiesLiked,
   username,
   pureInstaCoffeeFollowersListThisMonth,
-  pureInstaCoffeeFollowers, // Note: it is difference, not absolute values!
+  pureInstaCoffeeFollowersCount, // Note: it is difference, not absolute values!
   pureInstaCoffeeLikesThisMonth,
   totalStats,
 }) => {
@@ -107,7 +111,7 @@ const sendMail = async ({
   const stats = calculateStats(
     totalStats[3],
     totalStats.slice(0, 3),
-    pureInstaCoffeeFollowers,
+    pureInstaCoffeeFollowersCount,
   );
 
   // Render the email template with the provided data
@@ -117,7 +121,7 @@ const sendMail = async ({
     postsLiked,
     groupedStories,
     username,
-    pureInstaCoffeeFollowers,
+    pureInstaCoffeeFollowersCount,
     pureInstaCoffeeFollowersListThisMonth,
     groupedPureInstaCoffeeLikesThisMonth,
     ...stats,
