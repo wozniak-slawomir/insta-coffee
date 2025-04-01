@@ -917,14 +917,13 @@ export class PageService {
       } catch (err) {
         logger.error(`Failed to follow user ${username}, continuing`, err);
         await this.takeScreenshot();
-        await sleep(20000);
-
         errorCount++;
         if (errorCount >= MaxErrors) {
           logger.error("Too many errors, stopping");
           break;
         };
-        return;
+        await sleep(20000);
+
       }
     }
   };
