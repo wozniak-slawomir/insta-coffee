@@ -13,6 +13,7 @@ import {
 import { OptionsRepository } from "./optionsRepository.ts";
 import { Database } from "./db.ts";
 import { INSTAGRAM_URL } from "../const/const.ts";
+import { MAX_ERRORS } from "../const/const.ts";
 import { join } from "@std/path/join";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
@@ -113,6 +114,7 @@ export class UserService {
       likeImagesMax: number;
     },
   ) {
+    let errorCount = 0;
     const enableFollow = maxFollowsPerUser > 0;
     const { maxFollowsPerDay } = this.optionsRepository.getOptions();
 
@@ -183,6 +185,10 @@ export class UserService {
         } catch (err) {
           logger.error(`Failed to process follower ${follower}`, err);
           await this.pageService.takeScreenshot();
+          if (errorCount >= MAX_ERRORS) {
+              logger.error("Too many errors, stopping");
+              return;
+          };
           await sleep(20000);
         }
 
@@ -319,6 +325,7 @@ export class UserService {
     likeImagesMin?: number;
     likeImagesMax?: number;
   }) {
+    let errorCount = 0;
     const { maxFollowsPerDay } = this.optionsRepository.getOptions();
     // If maxFollowsTotal turns out to be lower than the user list size, slice off the user list
     const usersToFollowFollowersOfSliced = shuffleArray(
@@ -359,6 +366,10 @@ export class UserService {
           err,
         );
         await this.pageService.takeScreenshot();
+        if (errorCount >= MAX_ERRORS) {
+          logger.error("Too many errors, stopping");
+          return;
+        }
         await sleep(60 * 1000);
       }
     }
