@@ -388,4 +388,72 @@ describe("Database integration tests", () => {
     const keywords = await dbService.getKeywords("testUser");
     assertEquals(keywords, ["keyword1", "keyword2"]);
   });
+
+  it("Should save a non-private username to the global database", async () => {
+    const username = "testNonPrivateUser";
+    const isAccountPrivate = false;
+    
+    await dbService.saveUsername(username, isAccountPrivate);
+    
+    // Verify the user was saved
+    const result = await dbService.globalDb.get(
+      "SELECT username, is_account_private FROM users WHERE username = ?",
+      [username]
+    );
+    
+    assertEquals(result.username, username);
+    assertEquals(result.is_account_private, 0);
+  });
+
+  it("Should save a private username to the global database", async () => {
+    const username = "testPrivateUser";
+    const isAccountPrivate = true;
+    
+    await dbService.saveUsername(username, isAccountPrivate);
+    
+    // Verify the user was saved
+    const result = await dbService.globalDb.get(
+      "SELECT username, is_account_private FROM users WHERE username = ?",
+      [username]
+    );
+    
+    assertEquals(result.username, username);
+    assertEquals(result.is_account_private, 1);
+  });
+
+  it("Should update an existing username's private status", async () => {
+    const username = "testUpdateUser";
+    
+    // First save as non-private
+    await dbService.saveUsername(username, false);
+    
+    // Then update to private
+    await dbService.saveUsername(username, true);
+    
+    // Verify the user was updated
+    const result = await dbService.globalDb.get(
+      "SELECT username, is_account_private FROM users WHERE username = ?",
+      [username]
+    );
+    
+    assertEquals(result.username, username);
+    assertEquals(result.is_account_private, 1);
+  });
+
+  it("Should create timestamp when saving a username", async () => {
+    const username = "testTimestampUser";
+    const now = new Date().getTime();
+    
+    await dbService.saveUsername(username, false);
+    
+    // Verify the timestamp was created
+    const result = await dbService.globalDb.get(
+      "SELECT created_at FROM users WHERE username = ?",
+      [username]
+    );
+    
+    // Timestamp should be roughly now (within a second)
+    const diff = Math.abs(result.created_at - now);
+    assertEquals(diff < 1000, true);
+  });
 });

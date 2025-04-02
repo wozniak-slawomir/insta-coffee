@@ -85,6 +85,13 @@ export class Database {
     )).map((row) => row.keyword) ?? [];
   }
 
+  async saveUsername(username: string, isAccountPrivate: boolean) {
+    await this.globalDb.run(
+      "INSERT OR REPLACE INTO users (username, is_account_private, created_at) VALUES (?, ?, ?)",
+      [username, isAccountPrivate ? 1 : 0, new Date().getTime()],
+    );
+  }
+
   async saveKeywords(username: string, keywords: string[]) {
     logger.log("Caching keywords for", username);
 
@@ -95,10 +102,7 @@ export class Database {
 
     const values = keywords.map(() => '(?, ?)').join(", ");
     const params = keywords.flatMap(keyword => [username, keyword]);
-    await this.globalDb.run(
-      `INSERT OR IGNORE INTO users (username) VALUES (?)`,
-      [username],
-    );
+    await this.saveUsername(username, false);
     await this.globalDb.run(
       `INSERT OR IGNORE INTO user_keywords (username, keyword) VALUES ${values}`,
       params,
