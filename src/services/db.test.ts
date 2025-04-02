@@ -391,34 +391,34 @@ describe("Database integration tests", () => {
 
   it("Should save a non-private username to the global database", async () => {
     const username = "testNonPrivateUser";
-    const isPrivate = false;
+    const isAccountPrivate = false;
     
-    await dbService.saveUsername(username, isPrivate);
+    await dbService.saveUsername(username, isAccountPrivate);
     
     // Verify the user was saved
     const result = await dbService.globalDb.get(
-      "SELECT username, private FROM users WHERE username = ?",
+      "SELECT username, is_account_private FROM users WHERE username = ?",
       [username]
     );
     
     assertEquals(result.username, username);
-    assertEquals(result.private, 0);
+    assertEquals(result.is_account_private, 0);
   });
 
   it("Should save a private username to the global database", async () => {
     const username = "testPrivateUser";
-    const isPrivate = true;
+    const isAccountPrivate = true;
     
-    await dbService.saveUsername(username, isPrivate);
+    await dbService.saveUsername(username, isAccountPrivate);
     
     // Verify the user was saved
     const result = await dbService.globalDb.get(
-      "SELECT username, private FROM users WHERE username = ?",
+      "SELECT username, is_account_private FROM users WHERE username = ?",
       [username]
     );
     
     assertEquals(result.username, username);
-    assertEquals(result.private, 1);
+    assertEquals(result.is_account_private, 1);
   });
 
   it("Should update an existing username's private status", async () => {
@@ -432,12 +432,12 @@ describe("Database integration tests", () => {
     
     // Verify the user was updated
     const result = await dbService.globalDb.get(
-      "SELECT username, private FROM users WHERE username = ?",
+      "SELECT username, is_account_private FROM users WHERE username = ?",
       [username]
     );
     
     assertEquals(result.username, username);
-    assertEquals(result.private, 1);
+    assertEquals(result.is_account_private, 1);
   });
 
   it("Should create timestamp when saving a username", async () => {

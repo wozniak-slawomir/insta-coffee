@@ -71,7 +71,7 @@ export const CREATE_TABLE_KEYWORDS_USERS = `
   CREATE TABLE IF NOT EXISTS users (
     username TEXT PRIMARY KEY,
     created_at INTEGER,
-    private INTEGER
+    is_account_private INTEGER
   );
   CREATE TABLE IF NOT EXISTS user_keywords (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

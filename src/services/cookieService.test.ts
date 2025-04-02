@@ -18,7 +18,6 @@ Deno.test(
   "Tryloadcookies should load cookies and save them in browser",
   async () => {
     restore();
-    Deno.env.set("APP_BASE_PATH", "/app");
     const cookies = [
       { name: "cookie1", value: "value1" },
       { name: "cookie2", value: "value2" },
@@ -94,7 +93,6 @@ Deno.test(
 
 Deno.test("trySaveCookies should save cookies into filesystem", async () => {
   restore();
-  Deno.env.set("APP_BASE_PATH", "/app");
   const browser = {
     cookies: () => [
       { name: "cookie1", value: "value1" },
@@ -155,7 +153,6 @@ Deno.test(
 
 Deno.test("tryDeleteCookies should delete cookies", async () => {
   restore();
-  Deno.env.set("APP_BASE_PATH", "/app");
   const browser = {} as unknown as Browser;
 
   const cookieService = new CookieService();
@@ -187,7 +184,6 @@ Deno.test(
   "tryDeleteCookies should log an error if no cookies to delete",
   async () => {
     restore();
-    Deno.env.set("APP_BASE_PATH", "/app");
     const browser = {} as unknown as Browser;
 
     const cookieService = new CookieService();

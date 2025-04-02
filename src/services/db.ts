@@ -85,10 +85,10 @@ export class Database {
     )).map((row) => row.keyword) ?? [];
   }
 
-  async saveUsername(username: string, isPrivate: boolean) {
+  async saveUsername(username: string, isAccountPrivate: boolean) {
     await this.globalDb.run(
-      "INSERT OR REPLACE INTO users (username, private, created_at) VALUES (?, ?, ?)",
-      [username, isPrivate ? 1 : 0, new Date().getTime()],
+      "INSERT OR REPLACE INTO users (username, is_account_private, created_at) VALUES (?, ?, ?)",
+      [username, isAccountPrivate ? 1 : 0, new Date().getTime()],
     );
   }
 
