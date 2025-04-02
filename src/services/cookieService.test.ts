@@ -13,9 +13,6 @@ import { Browser } from "puppeteer";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { join } from "@std/path/join";
-import { setEnvForTests } from "../utils.ts";
-
-await setEnvForTests();
 
 Deno.test(
   "Tryloadcookies should load cookies and save them in browser",

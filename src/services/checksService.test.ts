@@ -1,9 +1,6 @@
 import { assertSpyCall, assertSpyCalls, spy } from "@std/testing/mock";
 import { ChecksService } from "./checksService.ts";
 import { logger } from "../utils.ts";
-import { setEnvForTests } from "../utils.ts";
-
-await setEnvForTests();
 
 Deno.test(
   "checkReachedFollowedUserDayLimit logs if daily follow limit reached",

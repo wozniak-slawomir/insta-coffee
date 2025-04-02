@@ -7,7 +7,6 @@ import {
 import { assertSpyCalls, spy, stub } from "@std/testing/mock";
 import { EnvSchema } from "./types.ts";
 import { join } from "@std/path/join";
-
 import {
   escapeXpathStr,
   getBackXDays,
@@ -21,10 +20,6 @@ import {
   sleepFixed,
   validateEnv,
 } from "./utils.ts";
-import { EnvSchema } from "./types.ts";
-import { setEnvForTests } from "./utils.ts";
-
-await setEnvForTests();
 
 const requiredEnvKeys = Object.entries(EnvSchema)
   .filter(([, value]) => value.required)

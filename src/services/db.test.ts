@@ -13,9 +13,6 @@ import {
 import { Database } from "./db.ts";
 import { myContainer } from "../inversify.config.ts";
 import { TYPES } from "../symbols.ts";
-import { setEnvForTests } from "../utils.ts";
-
-await setEnvForTests();
 
 const dbService = myContainer.get<Database>(TYPES.Database);
 
