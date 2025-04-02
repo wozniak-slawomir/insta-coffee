@@ -1,14 +1,26 @@
-import { assertEquals, assertThrows } from "jsr:@std/assert";
-import { assertSpyCalls, spy } from "@std/testing/mock";
+import {
+  assert,
+  assertEquals,
+  assertNotEquals,
+  assertThrows,
+} from "jsr:@std/assert";
+import { assertSpyCalls, spy, stub } from "@std/testing/mock";
+import { EnvSchema } from "./types.ts";
+import { join } from "@std/path/join";
+
 import {
   escapeXpathStr,
+  getBackXDays,
+  getPrevMidnight,
+  isToday,
+  log,
   logger,
+  shouldSendMailToday,
   shuffleArray,
   sleep,
   sleepFixed,
   validateEnv,
 } from "./utils.ts";
-import { EnvSchema } from "./types.ts";
 
 const requiredEnvKeys = Object.entries(EnvSchema)
   .filter(([, value]) => value.required)
@@ -27,7 +39,6 @@ Deno.test("escapeXpathStr should escape single quotes in XPath string", () => {
   const result = escapeXpathStr(input);
   assertEquals(result, expected);
 });
-
 Deno.test("escapeXpathStr should handle strings without single quotes", () => {
   const input = "Hello World";
   const expected = "'Hello World'";
@@ -141,3 +152,217 @@ Deno.test(
     Deno.env.delete("DRY_RUN");
   },
 );
+
+Deno.test("Is today test", () => {
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  assertEquals(isToday(today), true);
+  assertEquals(isToday(yesterday), false);
+});
+Deno.test("Is not today test", () => {
+  const oldDate = new Date("2009, March 11");
+  assertEquals(isToday(oldDate), false);
+});
+
+Deno.test("Check if getPrevMidnight() returns the correct timestamp for today's midnight", () => {
+  const now = new Date();
+  const todayMidnight = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).getTime();
+
+  assertEquals(getPrevMidnight(), todayMidnight);
+});
+
+Deno.test("Check if getPrevMidnight() returns a timestamp different from the midnight of yesterday", () => {
+  const now = new Date();
+  const prevMidnight = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - 1,
+  ).getTime();
+
+  assertNotEquals(getPrevMidnight(), prevMidnight);
+});
+
+Deno.test(
+  "Check if getPrevMidnight() returns a timestamp different from the midnight of March 16, 2020",
+  () => {
+    const oldDate = new Date("2020-03-16T00:00:00").getTime();
+    assertNotEquals(getPrevMidnight(), oldDate);
+  },
+);
+
+Deno.test(
+  "Check if getBackXDays(0) returns the same timestamp as getPrevMidnight()",
+  () => {
+    assertEquals(getBackXDays(0), getPrevMidnight());
+  },
+);
+
+Deno.test(
+  "Check if getBackXDays(1) returns the timestamp for the previous day's midnight",
+  () => {
+    const now = new Date();
+    const prevMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - 1,
+    ).getTime();
+
+    assertEquals(getBackXDays(1), prevMidnight);
+  },
+);
+
+Deno.test(
+  "Check if getBackXDays(0) returns a different timestamp from the previous day's midnight",
+  () => {
+    const now = new Date();
+    const prevMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - 1,
+    ).getTime();
+
+    assertNotEquals(getBackXDays(0), prevMidnight);
+  },
+);
+
+Deno.test("Should send mail today when last mail was sent yesterday", () => {
+  const now = new Date();
+  const prevDate = new Date(now.setDate(now.getDate() - 1));
+  prevDate.setHours(0, 0, 0, 0);
+
+  assertEquals(shouldSendMailToday(prevDate.getTime()), true);
+});
+
+Deno.test("Should not send mail today when last mail was sent today", () => {
+  const now = new Date();
+  const prevDate = new Date(now.setHours(0, 0, 0, 0));
+
+  assertEquals(shouldSendMailToday(prevDate.getTime()), false);
+});
+
+Deno.test("Should send mail today when last mail was sent on March 20, 2020", () => {
+  const prevDate = new Date(2020, 2, 20, 12, 0, 0, 0);
+
+  assertEquals(shouldSendMailToday(prevDate.getTime()), true);
+});
+
+// Logger integration tests
+Deno.test("log function should write to file and call console method", async () => {
+  // Create a temporary directory for logs
+  const testLogsPath = await Deno.makeTempDir();
+
+  // Save original env
+  const originalEnv = Deno.env.get("LOGS_PATH");
+  Deno.env.set("LOGS_PATH", testLogsPath);
+
+  // Mock console method to verify it's called
+  const consoleStub = stub(console, "info");
+
+  // Fixed date for testing
+  const originalDate = Date;
+  const mockDate = new Date("2023-01-01T12:00:00Z");
+  globalThis.Date = class extends Date {
+    constructor() {
+      super();
+      return mockDate;
+    }
+  } as unknown as typeof Date;
+
+  try {
+    // Call the log function
+    log("info", "test message", 123);
+
+    // Check if file was created
+    const expectedFilePath = join(testLogsPath, "2023-1-1.log");
+    const fileExists = await Deno.stat(expectedFilePath).then(() => true).catch(
+      () => false
+    );
+    assertEquals(fileExists, true, "Log file should have been created");
+
+    // Check file contents
+    const fileContents = await Deno.readTextFile(expectedFilePath);
+    assertEquals(
+      fileContents,
+      "2023-01-01T12:00:00.000Z test message 123\n",
+      "Log file should contain the expected message",
+    );
+
+    // Check if console method was called correctly
+    assertSpyCalls(consoleStub, 1);
+    assertEquals(
+      consoleStub.calls[0].args,
+      ["2023-01-01T12:00:00.000Z", "test message", 123],
+    );
+  } finally {
+    // Restore mocks and env
+    consoleStub.restore();
+    globalThis.Date = originalDate;
+
+    if (originalEnv) {
+      Deno.env.set("LOGS_PATH", originalEnv);
+    } else {
+      Deno.env.delete("LOGS_PATH");
+    }
+
+    // Clean up temporary directory
+    await Deno.remove(testLogsPath, { recursive: true });
+  }
+});
+
+Deno.test("logger object should write to files with correct methods", async () => {
+  // Create a temporary directory for logs
+  const testLogsPath = await Deno.makeTempDir();
+
+  // Save original env
+  const originalEnv = Deno.env.get("LOGS_PATH");
+  Deno.env.set("LOGS_PATH", testLogsPath);
+
+  // Fixed date for testing
+  const originalDate = Date;
+  const mockDate = new Date("2023-01-01T12:00:00Z");
+  globalThis.Date = class extends Date {
+    constructor() {
+      super();
+      return mockDate;
+    }
+  } as unknown as typeof Date;
+
+  try {
+    // Test different logger methods
+    logger.info("info message");
+    logger.error("error message", new Error("test error"));
+    logger.warn("warning", { data: 123 });
+
+    // Check if file was created
+    const expectedFilePath = join(testLogsPath, "2023-1-1.log");
+    const fileExists = await Deno.stat(expectedFilePath).then(() => true).catch(
+      () => false
+    );
+    assertEquals(fileExists, true, "Log file should have been created");
+
+    // Check file contents
+    const fileContents = await Deno.readTextFile(expectedFilePath);
+
+    // Verify file contains all log entries
+    assert(fileContents.includes("2023-01-01T12:00:00.000Z info message"));
+    assert(fileContents.includes("2023-01-01T12:00:00.000Z error message"));
+    assert(fileContents.includes("2023-01-01T12:00:00.000Z warning"));
+  } finally {
+    // Restore env
+    globalThis.Date = originalDate;
+
+    if (originalEnv) {
+      Deno.env.set("LOGS_PATH", originalEnv);
+    } else {
+      Deno.env.delete("LOGS_PATH");
+    }
+
+    // Clean up temporary directory
+    await Deno.remove(testLogsPath, { recursive: true });
+  }
+});

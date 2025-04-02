@@ -6,7 +6,7 @@ import fs from "fs-extra";
 import { join } from "@std/path/join";
 
 // Optional: Custom logger with timestamps
-const log = (fn: keyof Console, ...args: any[]) => {
+export const log = (fn: keyof Console, ...args: any[]) => {
   const today = new Date();
   const year = today.getFullYear();
   const month = today.getMonth() + 1;
@@ -75,6 +75,7 @@ export const sleep = (ms: number, deviation = 1) => {
 export const getUserPageUrl = (username: string) =>
   `${INSTAGRAM_URL}/${encodeURIComponent(username)}`;
 
+//TODO: Will test in integration tests
 export const rebrowserCheck = async (page: Page) => {
   await page.goto("https://bot-detector.rebrowser.net/");
   // @ts-ignore will exist
@@ -106,6 +107,7 @@ export const rebrowserCheck = async (page: Page) => {
   logger.info("Rebrowser bot check passed with results:", `${finalRating}/7`);
 };
 
+//TODO: Will test in integration tests
 export const sannySoftCheck = async (page: Page) => {
   await page.goto("https://bot.sannysoft.com/");
   const [firstTable, secondTable] = await page.$$("table");
@@ -127,6 +129,7 @@ export const sannySoftCheck = async (page: Page) => {
   logger.info("Sannysoft bot check passed with results:", `${resultCount}/31`);
 };
 
+//TODO: Will test in integration tests
 export const fingerprintBotCheck = async (page: Page) => {
   await page.goto("https://fingerprint.com/products/bot-detection/");
   const result = await page.waitForSelector(
@@ -139,7 +142,8 @@ export const fingerprintBotCheck = async (page: Page) => {
   logger.info("Fingerprint bot check passed");
 };
 
-const headlessTest = async (page: Page) => {
+//TODO: Will test in integration tests
+export const headlessTest = async (page: Page) => {
   await page.goto("https://arh.antoinevastel.com/bots/areyouheadless");
   await sleep(3000);
 
