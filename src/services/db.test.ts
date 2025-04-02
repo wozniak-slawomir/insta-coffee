@@ -31,7 +31,7 @@ describe("Database integration tests", () => {
     )
   });
 
-  it("Should initialize a new database", async () => {
+  it("Should initialize a new database", () => {
     assertEquals(fs.existsSync(join(Deno.env.get("APP_BASE_PATH") as string, "data", "global.db")), true);
     assertEquals(fs.existsSync(join(Deno.env.get("APP_BASE_PATH") as string, "data", "test")), true);
   });

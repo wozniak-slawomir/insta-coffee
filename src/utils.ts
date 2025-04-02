@@ -4,6 +4,7 @@ import { EnvSchema } from "./types.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { join } from "@std/path/join";
+import { load } from "@std/dotenv";
 
 // Optional: Custom logger with timestamps
 export const log = (fn: keyof Console, ...args: any[]) => {
