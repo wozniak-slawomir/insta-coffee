@@ -40,6 +40,12 @@ export class Runtime {
 
     await this.appFactory().run();
 
+    await this.pageService.goToUser("fernando_pimenta13");
+    await this.pageService.enterPostsFromProfile(3, async () => {
+      await this.pageService.analyzePost();
+      await this.pageService.tryPressLikeButton();
+    });
+
     await this.userService.unfollowNonMutualFollowers(
       options.unfollowNonMutualAmount,
     );
@@ -94,7 +100,7 @@ export class Runtime {
       ...user,
     };
     this.optionsRepository.setOptions(options);
-    if (!Deno.env.get("SKIP_AI")){
+    if (!Deno.env.get("SKIP_AI")) {
       await this.aiService.init();
     }
   }

@@ -174,4 +174,20 @@ export class AIService {
       return false;
     }
   }
+
+  async analyzeText(
+    prompt: string,
+    maxTokens: number,
+  ) {
+    const response = await this.openai.chat.completions.create({
+      model: "gpt-3.5-turbo",
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: maxTokens,
+    });
+    if (response.choices.length > 0) {
+      return response.choices[0].message.content;
+    } else {
+      throw new Error("No response from OpenAI");
+    }
+  }
 }

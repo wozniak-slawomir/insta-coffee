@@ -9,9 +9,9 @@ import {
 import { join } from "@std/path/join";
 import {
   INSTAGRAM_URL,
-  REQUEST_EXCEED_SLEEP_TIME,
-  REQUEST_EXCEED_MESSAGE,
   MAX_ERRORS,
+  REQUEST_EXCEED_MESSAGE,
+  REQUEST_EXCEED_SLEEP_TIME,
 } from "../const/const.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
@@ -66,7 +66,7 @@ export class PageService {
     this.screenshotsPath = join(
       Deno.env.get("APP_BASE_PATH") as string,
       "screenshots",
-      this.username
+      this.username,
     );
 
     return this;
@@ -109,7 +109,7 @@ export class PageService {
     // https://sqa.stackexchange.com/questions/36918/xpath-text-buy-now-is-working-but-not-containstext-buy-now
     // https://github.com/mifi/SimpleInstaBot/issues/106
     const elementHandles = await this.page.$(
-      `header ::-p-xpath(//*[text()=${escapeXpathStr(text)}])`
+      `header ::-p-xpath(//*[text()=${escapeXpathStr(text)}])`,
     );
     return elementHandles ?? undefined;
   }
@@ -170,26 +170,26 @@ export class PageService {
   async tryAcceptCookies(): Promise<void> {
     await this.tryPressButton(
       await this.page.$(`button::-p-text(${escapeXpathStr("Accept")})`),
-      "Accept cookies dialog"
+      "Accept cookies dialog",
     );
     await this.tryPressButton(
       await this.page.$(`::-p-text(${escapeXpathStr("Allow all cookies")})`),
       "Accept cookies dialog 2 button 1",
-      10000
+      10000,
     );
     await this.tryPressButton(
       await this.page.$(
-        `::-p-text(${escapeXpathStr("Allow essential and optional cookies")})`
+        `::-p-text(${escapeXpathStr("Allow essential and optional cookies")})`,
       ),
       "Accept cookies dialog 2 button 2",
-      10000
+      10000,
     );
   }
 
   async tryPressButton(
     elementHandle: ElementHandle | null,
     name: string,
-    sleepMs = 3000
+    sleepMs = 3000,
   ) {
     if (!elementHandle) {
       logger.warn(`Button not found: ${name}`);
@@ -229,8 +229,8 @@ export class PageService {
     follower: string;
     likeRatio?: number;
   }) {
-    const { storyLikePerUser, maxStoryLikePerDay } =
-      this.optionsRepository.getOptions();
+    const { storyLikePerUser, maxStoryLikePerDay } = this.optionsRepository
+      .getOptions();
     let storiesViewed = 0;
     let followerStoriesLikedToday = 0;
 
@@ -246,7 +246,7 @@ export class PageService {
     });
     if (followerStoriesLikedToday >= storyLikePerUser) {
       logger.log(
-        `Already liked ${followerStoriesLikedToday} stories for ${follower} today, stopping liking stories`
+        `Already liked ${followerStoriesLikedToday} stories for ${follower} today, stopping liking stories`,
       );
       return;
     }
@@ -256,13 +256,13 @@ export class PageService {
     while (storiesViewed < 5) {
       if (followerStoriesLikedToday >= storyLikePerUser) {
         logger.log(
-          `Already liked enough stories for the user ${follower}, breaking`
+          `Already liked enough stories for the user ${follower}, breaking`,
         );
         break;
       }
       if (likedStoriesTodayCount >= maxStoryLikePerDay) {
         logger.log(
-          `Already liked ${likedStoriesTodayCount} stories today, stopping liking stories`
+          `Already liked ${likedStoriesTodayCount} stories today, stopping liking stories`,
         );
         break;
       }
@@ -272,7 +272,7 @@ export class PageService {
       if (Math.random() < likeRatio) {
         if (likedStoriesTodayCount >= maxStoryLikePerDay) {
           logger.log(
-            `Already liked ${likedStoriesTodayCount} stories today, stopping liking stories`
+            `Already liked ${likedStoriesTodayCount} stories today, stopping liking stories`,
           );
           break;
         }
@@ -322,22 +322,22 @@ export class PageService {
     if (button) return button;
 
     let elementHandles = await this.page.$(
-      "header button span[aria-label='Following']"
+      "header button span[aria-label='Following']",
     );
     if (elementHandles) return elementHandles;
 
     elementHandles = await this.page.$(
-      "header button span[aria-label='Requested']"
+      "header button span[aria-label='Requested']",
     );
     if (elementHandles) return elementHandles;
 
     elementHandles = await this.page.$(
-      "header button svg[aria-label='Following']"
+      "header button svg[aria-label='Following']",
     );
     if (elementHandles) return elementHandles;
 
     elementHandles = await this.page.$(
-      "header button svg[aria-label='Requested']"
+      "header button svg[aria-label='Requested']",
     );
     if (elementHandles) return elementHandles;
 
@@ -355,7 +355,7 @@ export class PageService {
       logger.log("Like button found");
       await this.tryPressButton(likeButton, "Like button");
       const didButtonChangeState = !!(await likeButton.$(
-        'svg[aria-label="Unlike"]'
+        'svg[aria-label="Unlike"]',
       ));
       logger.warn("Did button change state?", didButtonChangeState);
       await sleep(2000);
@@ -414,7 +414,7 @@ export class PageService {
       logger.log("Pause button found");
       await this.tryPressButton(likeButton, "Pause button", 1000);
       const didButtonChangeState = !!(await likeButton.$(
-        'svg[aria-label="Play"]'
+        'svg[aria-label="Play"]',
       ));
       logger.warn("Did button change state?", didButtonChangeState);
 
@@ -427,15 +427,17 @@ export class PageService {
 
   async findUnfollowConfirmButton() {
     let elementHandles = await this.page.$(
-      `div[role="dialog"] div::-p-text(${escapeXpathStr("Unfollow")})`
+      `div[role="dialog"] div::-p-text(${escapeXpathStr("Unfollow")})`,
     );
     if (elementHandles) return elementHandles;
 
     // https://github.com/mifi/SimpleInstaBot/issues/191
     elementHandles = await this.page.$(
-      `div[role="dialog"] div[role="button"]::-p-text(${escapeXpathStr(
-        "Unfollow"
-      )})`
+      `div[role="dialog"] div[role="button"]::-p-text(${
+        escapeXpathStr(
+          "Unfollow",
+        )
+      })`,
     );
     return elementHandles;
   }
@@ -503,7 +505,7 @@ export class PageService {
         }
       } catch (err) {
         logger.warn(
-          `Unable to get user data from page (${err?.name}) - This is normal`
+          `Unable to get user data from page (${err?.name}) - This is normal`,
         );
         // @ts-ignore
         if (err.message?.includes(REQUEST_EXCEED_MESSAGE)) {
@@ -523,14 +525,16 @@ export class PageService {
         try {
           await this.page.evaluate(async (username2) => {
             const response = await window.fetch(
-              `https://i.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(
-                username2.toLowerCase()
-              )}`,
+              `https://i.instagram.com/api/v1/users/web_profile_info/?username=${
+                encodeURIComponent(
+                  username2.toLowerCase(),
+                )
+              }`,
               {
                 mode: "cors",
                 credentials: "include",
                 headers: { "x-ig-app-id": "936619743392459" },
-              }
+              },
             );
             await response.json(); // else it will not finish the request
           }, username);
@@ -554,13 +558,15 @@ export class PageService {
               return (
                 request.method() === "GET" &&
                 new RegExp(
-                  `https:\\/\\/i\\.instagram\\.com\\/api\\/v1\\/users\\/web_profile_info\\/\\?username=${encodeURIComponent(
-                    username.toLowerCase()
-                  )}`
+                  `https:\\/\\/i\\.instagram\\.com\\/api\\/v1\\/users\\/web_profile_info\\/\\?username=${
+                    encodeURIComponent(
+                      username.toLowerCase(),
+                    )
+                  }`,
                 ).test(request.url())
               );
             },
-            { timeout: 30000 }
+            { timeout: 30000 },
           ),
           this.goToUser(username),
         ]);
@@ -570,7 +576,7 @@ export class PageService {
       } catch (err) {
         logger.warn(
           err,
-          `Unable to get user data from intercepted request - This is normal`
+          `Unable to get user data from intercepted request - This is normal`,
         );
         // @ts-ignore
         if (err?.message?.includes(REQUEST_EXCEED_MESSAGE)) {
@@ -706,7 +712,7 @@ export class PageService {
   safelyUnfollowUserList = async (
     usersToUnfollow: FollowedUser[],
     limit: number,
-    condition: (username: string) => Promise<boolean>
+    condition: (username: string) => Promise<boolean>,
   ) => {
     logger.log("Unfollowing users, up to limit", limit);
 
@@ -741,7 +747,7 @@ export class PageService {
 
           peopleProcessed += 1;
           logger.log(
-            `Have now unfollowed (or tried to unfollow) ${peopleProcessed} users`
+            `Have now unfollowed (or tried to unfollow) ${peopleProcessed} users`,
           );
 
           if (limit && peopleUnfollowed >= limit) {
@@ -836,7 +842,7 @@ export class PageService {
         "followedByCount:",
         followedByCount,
         "followsCount:",
-        followsCount
+        followsCount,
       );
       return false;
     }
@@ -845,7 +851,7 @@ export class PageService {
       (followUserRatioMin != null && ratio < followUserRatioMin)
     ) {
       logger.log(
-        "User has too many followers compared to follows or opposite, skipping"
+        "User has too many followers compared to follows or opposite, skipping",
       );
       return false;
     }
@@ -859,20 +865,20 @@ export class PageService {
     if (
       typeof customShouldFollowUser === "function" &&
       customShouldFollowUser({
-        username,
-        isVerified,
-        isBusinessAccount,
-        isProfessionalAccount,
-        fullName,
-        biography,
-        profilePicUrlHd,
-        externalUrl,
-        businessCategoryName,
-        categoryName,
-      }) === false
+          username,
+          isVerified,
+          isBusinessAccount,
+          isProfessionalAccount,
+          fullName,
+          biography,
+          profilePicUrlHd,
+          externalUrl,
+          businessCategoryName,
+          categoryName,
+        }) === false
     ) {
       logger.log(
-        `Custom follow logic returned false for ${username}, skipping`
+        `Custom follow logic returned false for ${username}, skipping`,
       );
       return false;
     }
@@ -898,8 +904,8 @@ export class PageService {
         username,
         join(
           this.screenshotsPath, // Folder path
-          screenshotPath
-        )
+          screenshotPath,
+        ),
       );
     } catch (err) {
       logger.error("AI service failed, returning true", err);
@@ -967,7 +973,7 @@ export class PageService {
       }
       try {
         await this.page.click(
-          'a[href="/accounts/login/?source=auth_switcher"]'
+          'a[href="/accounts/login/?source=auth_switcher"]',
         );
         await sleep(1000);
       } catch (err) {
@@ -977,7 +983,7 @@ export class PageService {
       // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
       await this.tryPressButton(
         await this.page.$(`button::-p-text(${escapeXpathStr("Log In")})`),
-        "Login form button"
+        "Login form button",
       );
 
       await this.page.type('input[name="username"]', username, {
@@ -992,7 +998,7 @@ export class PageService {
       const didClickLogin = await this.tryClickLogin();
       if (!didClickLogin) {
         logger.warn(
-          "Login button not found. Maybe you can help me click it? And also report an issue on github with a screenshot of what you're seeing :)"
+          "Login button not found. Maybe you can help me click it? And also report an issue on github with a screenshot of what you're seeing :)",
         );
         await this.takeScreenshot();
         await sleep(6000);
@@ -1001,9 +1007,11 @@ export class PageService {
 
       if (
         await this.page.$(
-          `div::-p-text(${escapeXpathStr(
-            "Sorry, your password was incorrect. Please double-check your password."
-          )})`
+          `div::-p-text(${
+            escapeXpathStr(
+              "Sorry, your password was incorrect. Please double-check your password.",
+            )
+          })`,
         )
       ) {
         throw new Error("Incorrect username or password");
@@ -1017,33 +1025,35 @@ export class PageService {
 
       if (isTwoFactorAuth) {
         logger.warn(
-          "Two factor authentication required. Please enter the code manualy..."
+          "Two factor authentication required. Please enter the code manualy...",
         );
         await sleep(120000);
 
         await this.tryPressButton(
           await this.page.$(`button::-p-text(${escapeXpathStr("Confirm")})`),
-          "Confirm button"
+          "Confirm button",
         );
         await sleep(5000);
 
         if (
           await this.page.$(
-            `p::-p-text(${escapeXpathStr(
-              "Please check the security code and try again."
-            )})`
+            `p::-p-text(${
+              escapeXpathStr(
+                "Please check the security code and try again.",
+              )
+            })`,
           )
         ) {
           throw new Error(
-            "Two factor authentication failed, the code was not accepted"
+            "Two factor authentication failed, the code was not accepted",
           );
         } else if (
           await this.page.$(
-            `p::-p-text(${escapeXpathStr("A security code is required.")})`
+            `p::-p-text(${escapeXpathStr("A security code is required.")})`,
           )
         ) {
           throw new Error(
-            "Two factor authentication failed, the code was not entered"
+            "Two factor authentication failed, the code was not entered",
           );
         }
       }
@@ -1062,7 +1072,7 @@ export class PageService {
       while (!(await this.isLoggedIn())) {
         if (!warnedAboutLoginFail) {
           logger.warn(
-            'WARNING: Login has not succeeded. This could be because of an incorrect username/password, or a "suspicious login attempt"-message. You need to manually complete the process, or if really logged in, click the Instagram logo in the top left to go to the Home page.'
+            'WARNING: Login has not succeeded. This could be because of an incorrect username/password, or a "suspicious login attempt"-message. You need to manually complete the process, or if really logged in, click the Instagram logo in the top left to go to the Home page.',
           );
         }
         warnedAboutLoginFail = true;
@@ -1076,18 +1086,18 @@ export class PageService {
     // Mobile version https://github.com/mifi/SimpleInstaBot/issues/7
     await this.tryPressButton(
       await this.page.$(`button::-p-text(${escapeXpathStr("Save Info")})`),
-      "Login info dialog: Save Info"
+      "Login info dialog: Save Info",
     );
     // May sometimes be "Save info" too? https://github.com/mifi/instauto/pull/70
     await this.tryPressButton(
       await this.page.$(`button::-p-text(${escapeXpathStr("Save info")})`),
-      "Login info dialog: Save info"
+      "Login info dialog: Save info",
     );
   }
 
   async tryTurnOffNotifications() {
     const notNowButton = await this.page.waitForSelector(
-      `button::-p-text(${escapeXpathStr("Not Now")})`
+      `button::-p-text(${escapeXpathStr("Not Now")})`,
     );
     await this.tryPressButton(notNowButton, "Not now");
     logger.log("Turned off notifications");
@@ -1098,14 +1108,14 @@ export class PageService {
 
     try {
       const userLink = await this.page.waitForSelector(
-        `a[role="link"][href="/${username}/"]`
+        `a[role="link"][href="/${username}/"]`,
       );
       if (userLink) {
         await this.tryPressButton(userLink, "Client user link");
       }
     } catch (err) {
       logger.error(
-        `User ${username} does not exist, skipping and going to the next one`
+        `User ${username} does not exist, skipping and going to the next one`,
       );
       return false;
     }
@@ -1145,7 +1155,7 @@ export class PageService {
 
       // Wait for the search input to appear and type the username
       const searchInput = await this.page.waitForSelector(
-        'input[aria-label="Search input"]'
+        'input[aria-label="Search input"]',
       );
       if (!searchInput) {
         logger.error("Search input not found. Retrying using url.");
@@ -1171,7 +1181,7 @@ export class PageService {
       logger.log(
         "Could not navigate to",
         `${username}.`,
-        "Retrying using url..."
+        "Retrying using url...",
       );
       await this.gotoUrl(`https://www.instagram.com/${username}/`);
     }
@@ -1179,10 +1189,12 @@ export class PageService {
     const doesUserExist = await this.page.$(`span::-p-text(${username})`);
     if (!doesUserExist) {
       logger.error(
-        `User ${username} does not exist, skipping and going to the next one`
+        `User ${username} does not exist, skipping and going to the next one`,
       );
       return false;
     }
+
+    await sleep(3000);
 
     return this.page.url().includes(`${INSTAGRAM_URL}/${username}`);
   }
@@ -1204,10 +1216,10 @@ export class PageService {
     isLink?: boolean;
   }) {
     const potentialWrapperButtons = await wrapper.$$(
-      isLink ? 'a[role="link"]' : 'div[role="button"]'
+      isLink ? 'a[role="link"]' : 'div[role="button"]',
     );
     const svgButtons = await Promise.all(
-      potentialWrapperButtons.map((el) => el.$(selector))
+      potentialWrapperButtons.map((el) => el.$(selector)),
     );
     const [button] = potentialWrapperButtons.filter((_el, index) => {
       return !!svgButtons[index];
@@ -1245,7 +1257,7 @@ export class PageService {
    */
   async likeHomePagePosts(
     numberOfPostsToLike: number,
-    likeRatio = 0.4
+    likeRatio = 0.4,
   ): Promise<void> {
     await this.goHome();
     await this.page.waitForSelector("article");
@@ -1293,15 +1305,15 @@ export class PageService {
 
           const wrapper =
             (await this.page.waitForSelector("div[role='dialog']")) ??
-            this.page;
+              this.page;
 
           const usernameContainer = await wrapper.$(
-            'div[role="presentation"] a'
+            'div[role="presentation"] a',
           );
 
           const username = await this.page.evaluate(
             (el) => el.innerText,
-            usernameContainer
+            usernameContainer,
           );
 
           if (!username) {
@@ -1361,9 +1373,11 @@ export class PageService {
 
   async areNotificationsOpen() {
     return !!(await this.page.$(
-      `div[aria-level="1"][role="heading"] ::-p-xpath(//*[text()=${escapeXpathStr(
-        "Notifications"
-      )}])`
+      `div[aria-level="1"][role="heading"] ::-p-xpath(//*[text()=${
+        escapeXpathStr(
+          "Notifications",
+        )
+      }])`,
     ));
   }
 
@@ -1384,7 +1398,7 @@ export class PageService {
         gotResponse = true;
         this.page.removeAllListeners("response");
         await this.saveNotificationEvents(
-          notification.new_stories.concat(notification.old_stories)
+          notification.new_stories.concat(notification.old_stories),
         );
       }
     });
@@ -1399,6 +1413,74 @@ export class PageService {
 
     if (!gotResponse) {
       throw new Error("Failed to intercept notifications");
+    }
+  }
+
+  /**
+   * Enters posts from users profile page.
+   * @param numberOfPosts - Number of posts to enter.
+   * @param callback - Callback function to execute after entering each post.
+   * @example
+   * await enterPostsFromProfile(3, () => {
+   *    analyzeProfile();
+   *    tryPressLikeButton();
+   * });
+   */
+  async enterPostsFromProfile(
+    numberOfPosts: number,
+    callback: () => Promise<void>,
+  ) {
+    await this.page.waitForSelector("a[href*='/p/']");
+
+    const posts = await this.page.$$("a[role='link'][href*='/p/']");
+    if (posts.length < numberOfPosts) {
+      logger.log("Not enough posts to enter from profile, exiting");
+      return;
+    }
+    posts.slice(0, numberOfPosts - 1).forEach(
+      async () => {
+        await sleep(2000);
+        await callback();
+        await this.tryPressCloseButton();
+      },
+    );
+    await sleep(3000);
+  }
+
+  /**
+   * Analyzes a users post using OpenAI's API.
+   * Analysis is based on the description.
+   */
+  async analyzePost() {
+    const descriptionContainer = this.page.$("ul li h1");
+
+    if (!descriptionContainer) {
+      throw new Error("Description container not found");
+    }
+
+    const description = await this.page.evaluate(
+      (el) => el.innerText,
+      await descriptionContainer,
+    );
+    if (!description) {
+      logger.log("Description not found, skipping post analysis");
+      return;
+    }
+
+    try {
+      const response = await this.aiService.analyzeText({
+        prompt:
+          `Give me a short summary of the profile based on this description: "${description}"`,
+        maxTokens: 50,
+      });
+
+      if (response && response.summary) {
+        logger.log("Post analysis summary:", response.summary);
+      } else {
+        logger.warn("Failed to get a summary from OpenAI's API");
+      }
+    } catch (err) {
+      logger.error("Error analyzing post with OpenAI's API", err);
     }
   }
 }
