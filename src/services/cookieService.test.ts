@@ -1,215 +1,267 @@
-// Too many problems with stubbing tests, stop for now
-
-import {
-  assertSpyCall,
-  assertSpyCalls,
-  restore,
-  spy,
-  stub,
-} from "@std/testing/mock";
+import { afterEach, beforeEach, describe, it } from "jsr:@std/testing/bdd";
+import { restore } from "@std/testing/mock";
 import { CookieService } from "./cookieService.ts";
-import { logger } from "../utils.ts";
-import { Browser } from "puppeteer";
+import { myContainer } from "../inversify.config.ts";
+import { TYPES } from "../symbols.ts";
+import { PageService } from "./pageService.ts";
+import { join } from "@std/path/join";
+import { Database } from "./db.ts";
+import { sleep } from "../utils.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
-import { join } from "@std/path/join";
+import { assertEquals } from "@std/assert/equals";
 
-Deno.test(
-  "Tryloadcookies should load cookies and save them in browser",
-  async () => {
+describe("CookieService integration tests", () => {
+  let cookieService: CookieService;
+  let pageService: PageService;
+  let db: Database;
+
+  beforeEach(async () => {
+    db = myContainer.get<Database>(TYPES.Database);
+    await db.initNewDb("testUser");
+    pageService = myContainer.get<PageService>(TYPES.PageService);
+    await pageService.initPageService("testUser");
+    cookieService = myContainer.get<CookieService>(TYPES.CookieService);
+    cookieService.initCookieService("testUser");
+    await pageService.gotoUrl("https://chckr.co/");
+  });
+
+  afterEach(async () => {
+    const userDataPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "data",
+      "testUser"
+    );
+    const logsPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "logs",
+      `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}.log`,
+    );
+    await fs.remove(userDataPath);
+
+    await pageService.browser.close();
+    await sleep(1000); // Let browser close. Otherwise it leaks memory
+    await fs.remove(logsPath);
     restore();
+  });
+
+  it("should load cookies and save them in the browser", async () => {
     const cookies = [
-      { name: "cookie1", value: "value1" },
-      { name: "cookie2", value: "value2" },
+      { name: "testCookie1", value: "value1", domain: "example.com" },
+      { name: "testCookie2", value: "value2", domain: "example.com" },
     ];
-    const browser = {
-      setCookie: () => {},
-      cookies: () => cookies,
-    } as unknown as Browser;
 
-    const cookieService = new CookieService();
-    // @ts-ignore tests only
-    cookieService.pageService = { browser };
-    cookieService.username = "username";
-    const setCookieSpy = spy(browser, "setCookie");
-    const errorSpy = spy(logger, "error");
+    const cookiesPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "data",
+      "testUser",
+      "cookies.json",
+    );
+    await fs.outputFile(cookiesPath, JSON.stringify(cookies, null, 2));
 
-    const readFileStub = stub(
-      fs,
-      "readFile",
-      () => JSON.stringify(cookies, null, 2),
+    await cookieService.tryLoadCookies();
+
+    const browserCookies = await myContainer.get<PageService>(TYPES.PageService).browser.cookies();
+    assertEquals(browserCookies.some((c) => c.name === "testCookie1" && c.value === "value1"), true);
+    assertEquals(browserCookies.some((c) => c.name === "testCookie2" && c.value === "value2"), true);
+  });
+
+  it("should log an error if no cookies are found", async () => {
+    const cookiesPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "data",
+      "testUser",
+      "cookies.json",
     );
 
-    await cookieService.tryLoadCookies();
-
-    assertSpyCall(readFileStub, 0, {
-      args: [
-        join(
-          Deno.env.get("APP_BASE_PATH") as string,
-          "data",
-          "username",
-          "/cookies.json",
-        ),
-      ],
-    });
-    assertSpyCall(setCookieSpy, 0, {
-      args: [cookies[0]],
-    });
-    assertSpyCall(setCookieSpy, 1, {
-      args: [cookies[1]],
-    });
-    assertSpyCalls(errorSpy, 0);
-
-    setCookieSpy.restore();
-    errorSpy.restore();
-  },
-);
-
-Deno.test(
-  "Tryloadcookies should log an error if no cookies found",
-  async () => {
-    restore();
-    const browser = {
-      setCookie: () => {},
-    } as unknown as Browser;
-
-    const cookieService = new CookieService();
-    // @ts-ignore tests only
-    cookieService.pageService = { browser };
-    cookieService.username = "username";
-    const errorSpy = spy(logger, "error");
-
-    stub(fs, "readFile", () => {
-      throw new Error("No cookies found");
-    });
+    await fs.remove(cookiesPath);
 
     await cookieService.tryLoadCookies();
 
-    assertSpyCalls(errorSpy, 1);
+    const logsPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "logs",
+      `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}.log`,
+    );
 
-    errorSpy.restore();
-  },
-);
-
-Deno.test("trySaveCookies should save cookies into filesystem", async () => {
-  restore();
-  const browser = {
-    cookies: () => [
-      { name: "cookie1", value: "value1" },
-      { name: "cookie2", value: "value2" },
-    ],
-  } as unknown as Browser;
-
-  const cookieService = new CookieService();
-  // @ts-ignore tests only
-  cookieService.pageService = { browser };
-  cookieService.username = "username";
-  const errorSpy = spy(logger, "error");
-  const stringifiedCookies = JSON.stringify(browser.cookies(), null, 2);
-
-  const fsSaveStub = stub(fs, "outputFile", () => stringifiedCookies);
-
-  await cookieService.trySaveCookies();
-
-  assertSpyCall(fsSaveStub, 0, {
-    args: [
-      join(
-        Deno.env.get("APP_BASE_PATH") as string,
-        "data",
-        "username",
-        "/cookies.json",
-      ),
-      stringifiedCookies,
-    ],
+    const logs = await fs.readFile(logsPath, "utf8");
+    assertEquals(logs.includes("No cookies found"), true);
   });
-  assertSpyCalls(errorSpy, 0);
 
-  errorSpy.restore();
-});
+  it("should save cookies to the filesystem", async () => {
+    const cookiesPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "data",
+      "testUser",
+      "cookies.json",
+    );
 
-Deno.test(
-  "trySaveCookies should log an error if saving cookies fails",
-  async () => {
-    restore();
-    const browser = {
-      cookies: () => {
-        throw new Error("Failed to save cookies");
-      },
-    } as unknown as Browser;
+    const cookies = [
+      { name: "testCookie1", value: "value1", domain: "example.com" },
+      { name: "testCookie2", value: "value2", domain: "example.com" },
+    ];
 
-    const cookieService = new CookieService();
-    // @ts-ignore tests only
-    cookieService.pageService = { browser };
-    cookieService.username = "username";
-    const errorSpy = spy(logger, "error");
+    await pageService.browser.setCookie(...cookies as any);
+
+    await fs.remove(cookiesPath);
 
     await cookieService.trySaveCookies();
 
-    assertSpyCalls(errorSpy, 1);
+    const savedCookies = JSON.parse(await fs.readFile(cookiesPath, "utf8"));
+    assertEquals(Array.isArray(savedCookies), true);
+    assertEquals(savedCookies.length > 0, true);
+    assertEquals(
+      savedCookies.some((c: any) => c.name === "testCookie1" && c.value === "value1"),
+      true,
+    );
+    assertEquals(
+      savedCookies.some((c: any) => c.name === "testCookie2" && c.value === "value2"),
+      true,
+    );
 
-    errorSpy.restore();
-  },
-);
-
-Deno.test("tryDeleteCookies should delete cookies", async () => {
-  restore();
-  const browser = {} as unknown as Browser;
-
-  const cookieService = new CookieService();
-  // @ts-ignore tests only
-  cookieService.pageService = { browser };
-  cookieService.username = "username";
-  const logStub = spy(logger, "log");
-
-  const unlinkStub = stub(fs, "unlink");
-
-  await cookieService.tryDeleteCookies();
-
-  assertSpyCalls(logStub, 1);
-  assertSpyCall(unlinkStub, 0, {
-    args: [
-      join(
-        Deno.env.get("APP_BASE_PATH") as string,
-        "data",
-        "username",
-        "/cookies.json",
-      ),
-    ],
+    await fs.remove(cookiesPath);
   });
 
-  logStub.restore();
-});
+  it("should log an error if saving cookies fails", async () => {
+    // Force pageService.browser to be closed to cause an error when trying to save cookies
+    await pageService.browser.close();
+    
+    await cookieService.trySaveCookies();
 
-Deno.test(
-  "tryDeleteCookies should log an error if no cookies to delete",
-  async () => {
-    restore();
-    const browser = {} as unknown as Browser;
+    const logsPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "logs",
+      `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}.log`,
+    );
 
-    const cookieService = new CookieService();
-    // @ts-ignore tests only
-    cookieService.pageService = { browser };
-    cookieService.username = "username";
-    const errorSpy = spy(logger, "error");
+    const logs = await fs.readFile(logsPath, "utf8");
+    assertEquals(logs.includes("Failed to save cookies"), true);
+  });
 
-    const unlinkStub = stub(fs, "unlink", () => {
-      throw new Error("Error");
-    });
+  it("should delete cookies from the filesystem", async () => {
+    const cookiesPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "data",
+      "testUser",
+      "cookies.json",
+    );
+
+    const cookies = [
+      { name: "testCookie1", value: "value1", domain: "example.com" },
+      { name: "testCookie2", value: "value2", domain: "example.com" },
+    ];
+    await fs.outputFile(cookiesPath, JSON.stringify(cookies, null, 2));
+
+    assertEquals(await fs.pathExists(cookiesPath), true);
 
     await cookieService.tryDeleteCookies();
 
-    assertSpyCalls(errorSpy, 1);
-    assertSpyCall(unlinkStub, 0, {
-      args: [
-        join(
-          Deno.env.get("APP_BASE_PATH") as string,
-          "data",
-          "username",
-          "/cookies.json",
-        ),
-      ],
+    assertEquals(await fs.pathExists(cookiesPath), false);
+  });
+
+  it("should save localStorage to the filesystem", async () => {
+    const storagePath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "data",
+      "testUser",
+      "localStorage.json",
+    );
+
+    // Set up test local storage items
+    await pageService.page.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem("testKey1", "testValue1");
+      localStorage.setItem("testKey2", "testValue2");
     });
 
-    errorSpy.restore();
-  },
-);
+    await fs.remove(storagePath);
+    assertEquals(await fs.pathExists(storagePath), false);
+
+    await cookieService.saveLocalStorage();
+
+    // Verify the file was created
+    assertEquals(await fs.pathExists(storagePath), true);
+
+    // Verify the content of the file
+    const savedStorage = JSON.parse(await fs.readFile(storagePath, "utf8"));
+    assertEquals(savedStorage["testKey1"], "testValue1");
+    assertEquals(savedStorage["testKey2"], "testValue2");
+  });
+
+  it("should log an error if saving localStorage fails", async () => {
+    // Force pageService.page to be null to cause an error
+    const originalPage = pageService.page;
+    pageService.page = null as any;
+    
+    await cookieService.saveLocalStorage();
+
+    const logsPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "logs",
+      `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}.log`,
+    );
+
+    const logs = await fs.readFile(logsPath, "utf8");
+    assertEquals(logs.includes("Failed to save local storage"), true);
+    
+    // Restore original page
+    pageService.page = originalPage;
+  });
+
+  it("should restore localStorage from the filesystem", async () => {
+    const storagePath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "data",
+      "testUser",
+      "localStorage.json",
+    );
+
+    // Create test localStorage file
+    const storageData = {
+      "testKey1": "testValue1",
+      "testKey2": "testValue2"
+    };
+    await fs.outputFile(storagePath, JSON.stringify(storageData, null, 2));
+
+    // Clear any existing localStorage
+    await pageService.page.evaluate(() => {
+      localStorage.clear();
+    });
+
+    await cookieService.restoreLocalStorage();
+
+    // Verify localStorage was restored
+    const result = await pageService.page.evaluate(() => {
+      return {
+        key1: localStorage.getItem("testKey1"),
+        key2: localStorage.getItem("testKey2"),
+      };
+    });
+
+    assertEquals(result.key1, "testValue1");
+    assertEquals(result.key2, "testValue2");
+  });
+
+  it("should log an error if restoring localStorage fails", async () => {
+    const storagePath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "data",
+      "testUser",
+      "localStorage.json",
+    );
+
+    // Remove the localStorage file to cause an error
+    await fs.remove(storagePath);
+
+    await cookieService.restoreLocalStorage();
+
+    const logsPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "logs",
+      `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}.log`,
+    );
+
+    const logs = await fs.readFile(logsPath, "utf8");
+    assertEquals(logs.includes("Failed to restore local storage"), true);
+  });
+});
