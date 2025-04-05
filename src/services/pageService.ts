@@ -71,13 +71,14 @@ export class PageService {
     if (!Deno.env.get("TAKE_SCREENSHOTS")) return;
     try {
       fs.ensureDirSync(
-        join(Deno.env.get("SCREENSHOTS_PATH") as string, this.username),
+        join(Deno.env.get("APP_BASE_PATH") as string, "screenshots", this.username),
       );
       const fileName = `${new Date().toUTCString()}.jpg`;
       logger.log("Taking screenshot", fileName);
       await this.page.screenshot({
         path: join(
-          Deno.env.get("SCREENSHOTS_PATH") as string,
+          Deno.env.get("APP_BASE_PATH") as string,
+          "screenshots",
           this.username,
           fileName,
         ),
@@ -875,7 +876,8 @@ export class PageService {
 
     try {
       return await this.aiService.shouldFollowUser(username, join(
-        Deno.env.get("SCREENSHOTS_PATH") as string,
+        Deno.env.get("APP_BASE_PATH") as string,
+        "screenshots",
         this.username,
         screenshotPath,
       ));

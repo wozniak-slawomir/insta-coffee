@@ -254,10 +254,12 @@ Deno.test("Should send mail today when last mail was sent on March 20, 2020", ()
 Deno.test("log function should write to file and call console method", async () => {
   // Create a temporary directory for logs
   const testLogsPath = await Deno.makeTempDir();
-
-  // Save original env
-  const originalEnv = Deno.env.get("LOGS_PATH");
-  Deno.env.set("LOGS_PATH", testLogsPath);
+  
+  // Save original APP_BASE_PATH value
+  const originalAppBasePath = Deno.env.get("APP_BASE_PATH");
+  
+  // Set APP_BASE_PATH environment variable
+  Deno.env.set("APP_BASE_PATH", testLogsPath);
 
   // Mock console method to verify it's called
   const consoleStub = stub(console, "info");
@@ -276,8 +278,8 @@ Deno.test("log function should write to file and call console method", async () 
     // Call the log function
     log("info", "test message", 123);
 
-    // Check if file was created
-    const expectedFilePath = join(testLogsPath, "2023-1-1.log");
+    // Check if file was created in the logs subdirectory
+    const expectedFilePath = join(testLogsPath, "logs", "2023-1-1.log");
     const fileExists = await Deno.stat(expectedFilePath).then(() => true).catch(
       () => false
     );
@@ -301,11 +303,12 @@ Deno.test("log function should write to file and call console method", async () 
     // Restore mocks and env
     consoleStub.restore();
     globalThis.Date = originalDate;
-
-    if (originalEnv) {
-      Deno.env.set("LOGS_PATH", originalEnv);
+    
+    // Restore original APP_BASE_PATH or delete if it wasn't set
+    if (originalAppBasePath !== undefined) {
+      Deno.env.set("APP_BASE_PATH", originalAppBasePath);
     } else {
-      Deno.env.delete("LOGS_PATH");
+      Deno.env.delete("APP_BASE_PATH");
     }
 
     // Clean up temporary directory
@@ -316,10 +319,12 @@ Deno.test("log function should write to file and call console method", async () 
 Deno.test("logger object should write to files with correct methods", async () => {
   // Create a temporary directory for logs
   const testLogsPath = await Deno.makeTempDir();
-
-  // Save original env
-  const originalEnv = Deno.env.get("LOGS_PATH");
-  Deno.env.set("LOGS_PATH", testLogsPath);
+  
+  // Save original APP_BASE_PATH value
+  const originalAppBasePath = Deno.env.get("APP_BASE_PATH");
+  
+  // Set APP_BASE_PATH environment variable
+  Deno.env.set("APP_BASE_PATH", testLogsPath);
 
   // Fixed date for testing
   const originalDate = Date;
@@ -337,8 +342,8 @@ Deno.test("logger object should write to files with correct methods", async () =
     logger.error("error message", new Error("test error"));
     logger.warn("warning", { data: 123 });
 
-    // Check if file was created
-    const expectedFilePath = join(testLogsPath, "2023-1-1.log");
+    // Check if file was created in the logs subdirectory
+    const expectedFilePath = join(testLogsPath, "logs", "2023-1-1.log");
     const fileExists = await Deno.stat(expectedFilePath).then(() => true).catch(
       () => false
     );
@@ -352,13 +357,14 @@ Deno.test("logger object should write to files with correct methods", async () =
     assert(fileContents.includes("2023-01-01T12:00:00.000Z error message"));
     assert(fileContents.includes("2023-01-01T12:00:00.000Z warning"));
   } finally {
-    // Restore env
+    // Restore original Date
     globalThis.Date = originalDate;
-
-    if (originalEnv) {
-      Deno.env.set("LOGS_PATH", originalEnv);
+    
+    // Restore original APP_BASE_PATH or delete if it wasn't set
+    if (originalAppBasePath !== undefined) {
+      Deno.env.set("APP_BASE_PATH", originalAppBasePath);
     } else {
-      Deno.env.delete("LOGS_PATH");
+      Deno.env.delete("APP_BASE_PATH");
     }
 
     // Clean up temporary directory

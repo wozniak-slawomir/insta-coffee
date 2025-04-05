@@ -4,7 +4,6 @@ import { EnvSchema } from "./types.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { join } from "@std/path/join";
-import { load } from "@std/dotenv";
 
 // Optional: Custom logger with timestamps
 export const log = (fn: keyof Console, ...args: any[]) => {
@@ -14,9 +13,9 @@ export const log = (fn: keyof Console, ...args: any[]) => {
   const day = today.getDate();
   const date = `${year}-${month}-${day}`;
 
-  fs.ensureFileSync(join(Deno.env.get("LOGS_PATH") as string, `${date}.log`));
+  fs.ensureFileSync(join(Deno.env.get("APP_BASE_PATH") as string, "logs", `${date}.log`));
   fs.appendFileSync(
-    join(Deno.env.get("LOGS_PATH") as string, `${date}.log`),
+    join(Deno.env.get("APP_BASE_PATH") as string, "logs", `${date}.log`),
     `${today.toISOString()} ${args?.join(" ") ?? ""}\n`,
   );
   // @ts-ignore TODO
