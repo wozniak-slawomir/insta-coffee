@@ -183,6 +183,7 @@ export class UserService {
             });
           }
         } catch (err) {
+          errorCount++;
           logger.error(`Failed to process follower ${follower}`, err);
           await this.pageService.takeScreenshot();
           if (errorCount >= MAX_ERRORS) {
@@ -360,6 +361,7 @@ export class UserService {
           likeImagesMax,
         });
       } catch (err) {
+        errorCount++;
         logger.error(
           "Failed to process user followers, continuing",
           username,

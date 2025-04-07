@@ -738,11 +738,12 @@ export class PageService {
 
           await this.checksService.throttle();
         } catch (err) {
+          errorCount++;
           logger.error("Failed to unfollow, continuing with next", err);
           if (errorCount >= MAX_ERRORS) {
               logger.error("Too many errors, stopping");
               return;
-          };
+          }
         }
       }
     }
