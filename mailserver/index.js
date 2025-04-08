@@ -7,11 +7,6 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-// Register a custom Handlebars helper to compare two values
-Handlebars.registerHelper("gt", function (a, b) {
-  return a >= b;
-});
-
 const transporter = nodemailer.createTransport({
   host: process.env.MAIL_HOST,
   port: 587,
@@ -19,6 +14,10 @@ const transporter = nodemailer.createTransport({
     user: process.env.MY_EMAIL,
     pass: process.env.MAIL_PASSWORD,
   },
+});
+
+Handlebars.registerHelper("gt", function (a, b) {
+  return a >= b;
 });
 
 // Load and compile the Handlebars template
@@ -30,10 +29,14 @@ const template = Handlebars.compile(templateSource);
 
 const imagesPath = path.join(__dirname, "assets");
 
-const calculateStats = (statsToday, statsArray, pureInstaCoffeeStats) => {
+const calculateStats = (
+  statsToday,
+  statsArray,
+  pureInstaCoffeeFollowersCount,
+) => {
   const [stats90days, stats30days, stats7days] = statsArray;
   const [ICfollowers90days, ICfollowers30days, ICfollowers7days] =
-    pureInstaCoffeeStats;
+    pureInstaCoffeeFollowersCount;
 
   const calculateDiffAndPercentage = (today, past) => {
     const diff = today.followers - past.followers;
@@ -73,14 +76,20 @@ const sendMail = async ({
   postsLiked,
   storiesLiked,
   username,
-  pureInstaCoffeeStats, // Note: it is difference, not absolute values!
+  pureInstaCoffeeFollowersListThisMonth,
+  pureInstaCoffeeFollowersCount, // Note: it is difference, not absolute values!
+  pureInstaCoffeeLikesThisMonth,
   totalStats,
 }) => {
   if (!Array.isArray(totalStats) || totalStats.length < 4) {
     throw new Error("Invalid stats data");
   }
 
-  const groupUsernames = (array) => {
+  if (!Array.isArray(pureInstaCoffeeLikesThisMonth)) {
+    throw new Error("Invalid pureInstaCoffeeLikesThisMonth data");
+  }
+
+  const groupValues = (array) => {
     const grouped = array.reduce((acc, username) => {
       const existingUser = acc.find((user) => user.username === username);
       if (existingUser) {
@@ -94,12 +103,15 @@ const sendMail = async ({
     return grouped;
   };
 
-  const groupedStories = groupUsernames(storiesLiked);
+  const groupedStories = groupValues(storiesLiked);
+  const groupedPureInstaCoffeeLikesThisMonth = groupValues(
+    pureInstaCoffeeLikesThisMonth.map((like) => like.username),
+  );
 
   const stats = calculateStats(
     totalStats[3],
     totalStats.slice(0, 3),
-    pureInstaCoffeeStats,
+    pureInstaCoffeeFollowersCount,
   );
 
   // Render the email template with the provided data
@@ -109,6 +121,9 @@ const sendMail = async ({
     postsLiked,
     groupedStories,
     username,
+    pureInstaCoffeeFollowersCount,
+    pureInstaCoffeeFollowersListThisMonth,
+    groupedPureInstaCoffeeLikesThisMonth,
     ...stats,
   });
 

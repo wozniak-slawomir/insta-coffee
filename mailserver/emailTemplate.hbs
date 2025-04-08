@@ -123,7 +123,8 @@
                     <td>
                         <ul>
                             {{#each groupedStories}}
-                            <li>{{this.count}} story <a href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
+                            <li>{{this.count}} story <a
+                                    href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
                             {{/each}}
 
                             {{#each postsLiked}}
@@ -136,7 +137,8 @@
                 </tr>
             </table>
             <h2 class="trends">Trendy</h2>
-            <div style="text-align:center;">Statystyki InstaCoffee reprezentują obserwujących uzyskanych wyłącznie za pomocą InstaCoffee.</div>
+            <div style="text-align:center;">Statystyki InstaCoffee reprezentują obserwujących uzyskanych wyłącznie za
+                pomocą InstaCoffee.</div>
             <table>
                 <tr>
                     <th>Przyrost obserwujących InstaCoffee 90 dni</th>
@@ -161,7 +163,8 @@
                     </td>
                 </tr>
             </table>
-            <div style="text-align:center;">Uwaga: statystyki poniżej mogą być niepełne, jeżeli aplikacja działa krócej niż 90 dni.</div>
+            <div style="text-align:center;">Uwaga: statystyki poniżej mogą być niepełne, jeżeli aplikacja działa krócej
+                niż 90 dni.</div>
             <table>
                 <tr>
                     <th>Łączny przyrost obserwujących 90 dni</th>
@@ -183,6 +186,29 @@
                         <span
                             style="color: {{#if (gt stats7days.diff 0)}}green{{else}}red{{/if}};">{{stats7days.percentage}}%</span>
                         ({{stats7days.diff}})
+                    </td>
+                </tr>
+            </table>
+            <h2 class="trends">Polubienia i obserwacje uzyskane w ostatnich 30 dniach dzięki InstaCoffee!</h2>
+            <table>
+                <tr>
+                    <th>Nowe polubienia</th> 
+                    <th>Nowi obserwujący</th>  
+                </tr>
+                <tr>
+                    <td>
+                        <ul>
+                            {{#each groupedPureInstaCoffeeLikesThisMonth}}
+                            <li>{{this.username}} - {{this.count}}</li>
+                            {{/each}}
+                        </ul>
+                    </td>
+                    <td>
+                        <ul>
+                            {{#each pureInstaCoffeeFollowersListThisMonth}}
+                            <li><a href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
+                            {{/each}}
+                        </ul>
                     </td>
                 </tr>
             </table>
