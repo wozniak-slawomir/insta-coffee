@@ -8,6 +8,7 @@ import {
 } from "../utils.ts";
 import { join } from "@std/path/join";
 import { INSTAGRAM_URL } from "../const/const.ts";
+import { MAX_ERRORS } from "../const/const.ts";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
 import { inject, injectable } from "inversify";
@@ -697,6 +698,7 @@ export class PageService {
   ) => {
     logger.log("Unfollowing users, up to limit", limit);
 
+    let errorCount = 0;
     let peopleProcessed = 0; // Number of people processed
     let peopleUnfollowed = 0; // Number of people actually unfollowed (button pressed)
 
@@ -737,7 +739,12 @@ export class PageService {
 
           await this.checksService.throttle();
         } catch (err) {
+          errorCount++;
           logger.error("Failed to unfollow, continuing with next", err);
+          if (errorCount >= MAX_ERRORS) {
+              logger.error("Too many errors, stopping");
+              return;
+          }
         }
       }
     }
@@ -904,29 +911,6 @@ export class PageService {
 
     return followed;
   }
-
-  safelyFollowUserList = async ({
-    users,
-    limit,
-  }: {
-    users: string[];
-    skipPrivate?: boolean;
-    limit: number;
-  }) => {
-    logger.log("Following users, up to limit", limit);
-
-    for (const username of users) {
-      await this.checksService.throttle();
-
-      try {
-        await this.followUserRespectingRestrictions(username);
-      } catch (err) {
-        logger.error(`Failed to follow user ${username}, continuing`, err);
-        await this.takeScreenshot();
-        await sleep(20000);
-      }
-    }
-  };
 
   async tryLogin() {
     await this.tryAcceptCookies();
