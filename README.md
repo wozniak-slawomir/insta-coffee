@@ -28,7 +28,7 @@ cd insta-coffee
 deno install --allow-scripts
 ```
 
-4. Make sure to fill .env file with proper values and all paths are correctly set for your operating system. It is specifically about `CHROME_PATH`, `SCREENSHOTS_PATH`, `APP_BASE_PATH` and `LOGS_PATH`. The default browser path on Windows is: *C:\Program Files\Google\Chrome\Application\chrome.exe*, and on Linux */usr/bin/google-chrome-stabl*.
+4. Make sure to fill .env file with proper values and all paths are correctly set for your operating system. It is specifically about `CHROME_PATH`, `APP_BASE_PATH`. The default browser path on Windows is: *C:\Program Files\Google\Chrome\Application\chrome.exe*, and on Linux */usr/bin/google-chrome-stable*.
 5. Run the app:
 
 ```bash
@@ -115,19 +115,9 @@ SENDER_EMAIL=
 This will be visible as the sender of the email.
 
 ```
-SCREENSHOTS_PATH=
-```
-Path to save screenshots.
-
-```
 APP_BASE_PATH=
 ```
 Path to the application.
-
-```
-LOGS_PATH=
-```
-Path to save logs.
 
 ```
 RUN_IMMEDIATELY=

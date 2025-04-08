@@ -93,15 +93,7 @@ export const EnvSchema = {
     type: String,
     required: true,
   },
-  SCREENSHOTS_PATH: {
-    type: String,
-    required: true,
-  },
   APP_BASE_PATH: {
-    type: String,
-    required: true,
-  },
-  LOGS_PATH: {
     type: String,
     required: true,
   },
