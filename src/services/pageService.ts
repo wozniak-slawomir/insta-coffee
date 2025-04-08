@@ -39,6 +39,7 @@ export class PageService {
   @inject(TYPES.AIService)
   aiService: AIService;
 
+  private screenshotsPath: string;
   page: Page;
   browser: PuppetterBrowser;
   username: string;
@@ -57,6 +58,11 @@ export class PageService {
     this.cursor = createCursor(this.page);
     this.username = username;
     this.userDataCache = {};
+    this.screenshotsPath = join(
+      Deno.env.get("APP_BASE_PATH") as string,
+      "screenshots",
+      this.username,
+    );
 
     return this;
   }
@@ -70,16 +76,12 @@ export class PageService {
   async takeScreenshot() {
     if (!Deno.env.get("TAKE_SCREENSHOTS")) return;
     try {
-      const usernamePath = join(
-        Deno.env.get("APP_BASE_PATH") as string,
-        "screenshots",
-        this.username,
-      );
-      fs.ensureDirSync(usernamePath);
+
+      fs.ensureDirSync(this.screenshotsPath);
       const fileName = `${new Date().toUTCString()}.jpg`;
       logger.log("Taking screenshot", fileName);
       await this.page.screenshot({
-        path: join(usernamePath, fileName),
+        path: join(this.screenshotsPath, fileName),
         type: "jpeg",
         quality: 30,
       });
@@ -874,9 +876,7 @@ export class PageService {
 
     try {
       return await this.aiService.shouldFollowUser(username, join(
-        Deno.env.get("APP_BASE_PATH") as string,
-        "screenshots",
-        this.username,
+        this.screenshotsPath, // Folder path
         screenshotPath,
       ));
     } catch (err) {
