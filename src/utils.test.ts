@@ -305,7 +305,7 @@ Deno.test("log function should write to file and call console method", async () 
     globalThis.Date = originalDate;
     
     // Restore original APP_BASE_PATH or delete if it wasn't set
-    if (originalAppBasePath !== undefined) {
+    if (originalAppBasePath) {
       Deno.env.set("APP_BASE_PATH", originalAppBasePath);
     } else {
       Deno.env.delete("APP_BASE_PATH");
@@ -361,7 +361,7 @@ Deno.test("logger object should write to files with correct methods", async () =
     globalThis.Date = originalDate;
     
     // Restore original APP_BASE_PATH or delete if it wasn't set
-    if (originalAppBasePath !== undefined) {
+    if (originalAppBasePath) {
       Deno.env.set("APP_BASE_PATH", originalAppBasePath);
     } else {
       Deno.env.delete("APP_BASE_PATH");

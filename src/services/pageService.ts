@@ -70,18 +70,16 @@ export class PageService {
   async takeScreenshot() {
     if (!Deno.env.get("TAKE_SCREENSHOTS")) return;
     try {
-      fs.ensureDirSync(
-        join(Deno.env.get("APP_BASE_PATH") as string, "screenshots", this.username),
+      const usernamePath = join(
+        Deno.env.get("APP_BASE_PATH") as string,
+        "screenshots",
+        this.username,
       );
+      fs.ensureDirSync(usernamePath);
       const fileName = `${new Date().toUTCString()}.jpg`;
       logger.log("Taking screenshot", fileName);
       await this.page.screenshot({
-        path: join(
-          Deno.env.get("APP_BASE_PATH") as string,
-          "screenshots",
-          this.username,
-          fileName,
-        ),
+        path: join(usernamePath, fileName),
         type: "jpeg",
         quality: 30,
       });
