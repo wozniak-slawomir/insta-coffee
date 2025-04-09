@@ -103,7 +103,7 @@ export class UserService {
   async processUserFollowers(
     username: string,
     {
-      maxFollowsPerUser = 5,
+      maxFollowsPerUser = 20,
       enableLikeImages,
       likeImagesMin,
       likeImagesMax,
@@ -390,14 +390,21 @@ export class UserService {
   async unfollowNonMutualFollowers(limit = 10) {
     logger.log(`Unfollowing non-mutual followers (limit ${limit})...`);
     const { username, excludeUsers } = this.optionsRepository.getOptions();
-    const userData = await this.pageService.navigateToUserAndGetData(username);
-
-    if (!userData) {
-      throw new Error(
-        "Failed to unfollow non-mutual followers. User was not found.",
+  
+    let userData;
+    try {
+      userData = await this.pageService.navigateToUserAndGetData(username);
+      if (!userData) {
+        throw new Error(`User ${username} was not found.`);
+      }
+    } catch (error) {
+      logger.error(
+        `Failed to retrieve user data for ${username}. Skipping unfollow operation.`,
+        error
       );
+      return 0;
     }
-
+  
     const condition = async (conditionUsername: string) => {
       if (excludeUsers.includes(conditionUsername)) return false; // User is excluded by exclude list
       if (
@@ -408,28 +415,33 @@ export class UserService {
         );
         return false;
       }
-
+  
       const followsMe = await this.doesUserFollowMe(
         conditionUsername,
         userData.id,
       );
       logger.info("User follows us?", followsMe);
-
+  
       return followsMe === false;
     };
-
+  
     const followedUsers = await this.db.getPrevFollowedUsers();
     const unfollowedUsers = await this.db.getPrevUnfollowedUsers();
-
+  
     const filteredFollowedUsers = followedUsers.filter(
       (f) => !unfollowedUsers.some((u) => u.username === f.username),
     );
-
-    return this.pageService.safelyUnfollowUserList(
-      filteredFollowedUsers,
-      limit,
-      condition,
-    );
+  
+    try {
+      return await this.pageService.safelyUnfollowUserList(
+        filteredFollowedUsers,
+        limit,
+        condition,
+      );
+    } catch (err) {
+      logger.error("Error during unfollow operation", err);
+      return 0;
+    }
   }
 
   /**

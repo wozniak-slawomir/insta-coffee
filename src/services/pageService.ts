@@ -472,6 +472,7 @@ export class PageService {
 
     const doesUserExist = await this.goToUser(username);
     if (!doesUserExist) {
+      logger.error(`User ${username} does not exist or could not be navigated to.`);
       return undefined;
     }
 
