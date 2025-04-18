@@ -8,6 +8,7 @@ import {
 // Deno sucks at sending email - all sorts of protocol errors. For now, we will create a server in node.js to handle it for us
 
 import { Stats } from "../types.ts";
+import { logger } from "../utils.ts";
 
 export const sendMail = async (body: {
   receiver: string;
@@ -32,13 +33,13 @@ export const sendMail = async (body: {
   let lastError: any = null;
 
   while (retries <= maxRetries) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(
-        () => controller.abort("Timeout 10s"),
-        timeout,
-      );
+    const controller = new AbortController();
+    const timeoutId = setTimeout(
+      () => controller.abort("Timeout 10s"),
+      timeout,
+    );
 
+    try {
       const response = await fetch(url, {
         method: "POST",
         headers: {
@@ -59,10 +60,12 @@ export const sendMail = async (body: {
     } catch (error: any) {
       lastError = error;
 
+      clearTimeout(timeoutId);
+
       if (error?.name === "AbortError") {
-        console.error(`Request timed out after ${timeout}ms`);
+        logger.error(`Request timed out after ${timeout}ms`);
       } else {
-        console.error(
+        logger.error(
           `Email sending failed (attempt ${retries + 1}/${maxRetries + 1}):`,
           error?.message,
         );
@@ -77,6 +80,7 @@ export const sendMail = async (body: {
     }
   }
 
+  logger.error("All attempts failed. Last error:", lastError);
   throw lastError ||
     new Error(`Failed to send email after ${maxRetries + 1} attempts`);
 };
