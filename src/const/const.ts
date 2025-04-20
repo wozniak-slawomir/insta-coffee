@@ -22,11 +22,11 @@ export const OPTIONS_DEFAULTS: Partial<InstaCoffeeOptions> = {
   followUserRatioMin: 0.2,
   followUserRatioMax: 4.0,
   // Don't follow users who have more followers than this:
-  followUserMaxFollowers: 200,
+  followUserMaxFollowers: null,
   // Don't follow users who follow more people than this:
-  followUserMaxFollowing: 200,
+  followUserMaxFollowing: null,
   // Don't follow users who have less followers than this:
-  followUserMinFollowers: null,
+  followUserMinFollowers: 100,
   // Don't follow users who have more people following them than this:
   followUserMinFollowing: null,
   // Don't follow users who have a post count less than this:

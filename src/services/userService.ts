@@ -103,7 +103,7 @@ export class UserService {
   async processUserFollowers(
     username: string,
     {
-      maxFollowsPerUser = 20,
+      maxFollowsPerUser = 5,
       enableLikeImages,
       likeImagesMin,
       likeImagesMax,
@@ -187,9 +187,9 @@ export class UserService {
           logger.error(`Failed to process follower ${follower}`, err);
           await this.pageService.takeScreenshot();
           if (errorCount >= MAX_ERRORS) {
-              logger.error("Too many errors, stopping");
-              return;
-          };
+            logger.error("Too many errors, stopping");
+            return;
+          }
           await sleep(20000);
         }
 
@@ -382,15 +382,11 @@ export class UserService {
    *
    * This function retrieves the current user's followers and unfollows users who do not follow back,
    * excluding users specified in the exclude list and users who have been recently followed.
-   *
-   * @param {number} [limit=10] - The maximum number of non-mutual followers to unfollow. Default is 10.
-   * @returns {Promise<number>} - A promise that resolves when the unfollow operation is complete.
-   * @throws {Error} - Throws an error if the user data cannot be retrieved.
    */
   async unfollowNonMutualFollowers(limit = 10) {
     logger.log(`Unfollowing non-mutual followers (limit ${limit})...`);
     const { username, excludeUsers } = this.optionsRepository.getOptions();
-  
+
     let userData;
     try {
       userData = await this.pageService.navigateToUserAndGetData(username);
@@ -400,11 +396,11 @@ export class UserService {
     } catch (error) {
       logger.error(
         `Failed to retrieve user data for ${username}. Skipping unfollow operation.`,
-        error
+        error,
       );
-      return 0;
+      return;
     }
-  
+
     const condition = async (conditionUsername: string) => {
       if (excludeUsers.includes(conditionUsername)) return false; // User is excluded by exclude list
       if (
@@ -415,33 +411,28 @@ export class UserService {
         );
         return false;
       }
-  
+
       const followsMe = await this.doesUserFollowMe(
         conditionUsername,
         userData.id,
       );
       logger.info("User follows us?", followsMe);
-  
+
       return followsMe === false;
     };
-  
+
     const followedUsers = await this.db.getPrevFollowedUsers();
     const unfollowedUsers = await this.db.getPrevUnfollowedUsers();
-  
+
     const filteredFollowedUsers = followedUsers.filter(
       (f) => !unfollowedUsers.some((u) => u.username === f.username),
     );
-  
-    try {
-      return await this.pageService.safelyUnfollowUserList(
-        filteredFollowedUsers,
-        limit,
-        condition,
-      );
-    } catch (err) {
-      logger.error("Error during unfollow operation", err);
-      return 0;
-    }
+
+    return await this.pageService.safelyUnfollowUserList(
+      filteredFollowedUsers,
+      limit,
+      condition,
+    );
   }
 
   /**
