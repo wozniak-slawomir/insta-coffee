@@ -187,9 +187,9 @@ export class UserService {
           logger.error(`Failed to process follower ${follower}`, err);
           await this.pageService.takeScreenshot();
           if (errorCount >= MAX_ERRORS) {
-              logger.error("Too many errors, stopping");
-              return;
-          };
+            logger.error("Too many errors, stopping");
+            return;
+          }
           await sleep(20000);
         }
 
@@ -382,20 +382,23 @@ export class UserService {
    *
    * This function retrieves the current user's followers and unfollows users who do not follow back,
    * excluding users specified in the exclude list and users who have been recently followed.
-   *
-   * @param {number} [limit=10] - The maximum number of non-mutual followers to unfollow. Default is 10.
-   * @returns {Promise<number>} - A promise that resolves when the unfollow operation is complete.
-   * @throws {Error} - Throws an error if the user data cannot be retrieved.
    */
   async unfollowNonMutualFollowers(limit = 10) {
     logger.log(`Unfollowing non-mutual followers (limit ${limit})...`);
     const { username, excludeUsers } = this.optionsRepository.getOptions();
-    const userData = await this.pageService.navigateToUserAndGetData(username);
 
-    if (!userData) {
-      throw new Error(
-        "Failed to unfollow non-mutual followers. User was not found.",
+    let userData;
+    try {
+      userData = await this.pageService.navigateToUserAndGetData(username);
+      if (!userData) {
+        throw new Error(`User ${username} was not found.`);
+      }
+    } catch (error) {
+      logger.error(
+        `Failed to retrieve user data for ${username}. Skipping unfollow operation.`,
+        error,
       );
+      return;
     }
 
     const condition = async (conditionUsername: string) => {
@@ -425,7 +428,7 @@ export class UserService {
       (f) => !unfollowedUsers.some((u) => u.username === f.username),
     );
 
-    return this.pageService.safelyUnfollowUserList(
+    return await this.pageService.safelyUnfollowUserList(
       filteredFollowedUsers,
       limit,
       condition,

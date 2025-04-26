@@ -1,16 +1,18 @@
 import { InstaCoffeeOptions } from "../types.ts";
 
+export const MINUTE_MS = 60 * 1000;
+export const HOUR_MS = 60 * MINUTE_MS;
+export const DAY_MS = 24 * HOUR_MS;
+export const WEEK_MS = 7 * DAY_MS;
+
 export const OPENAI_KEYWORDS_ASSISTANT_ID = "asst_PYcQtHwEJRTOtaNsyqfR54G2";
 export const OPENAI_MATCH_ASSISTANT_ID = "asst_249pAyhfGvM414HjqrT5CxOR";
 export const INSTAGRAM_URL = "https://www.instagram.com";
 export const APP_NAME = "InstaCoffee";
 export const SMS_API_URL = "https://api2.smsplanet.pl/sms";
 export const FOLLOWERS_BATCH_AMOUNT = 10;
-
-export const MINUTE_MS = 60 * 1000;
-export const HOUR_MS = 60 * MINUTE_MS;
-export const DAY_MS = 24 * HOUR_MS;
-export const WEEK_MS = 7 * DAY_MS;
+export const REQUEST_EXCEED_MESSAGE = "DOCTYPE";
+export const REQUEST_EXCEED_SLEEP_TIME = MINUTE_MS * 20;
 
 export const OPTIONS_DEFAULTS: Partial<InstaCoffeeOptions> = {
   // Global limit that prevents follow or unfollows (total) to exceed this number over a sliding window of one day:
@@ -46,11 +48,9 @@ export const OPTIONS_DEFAULTS: Partial<InstaCoffeeOptions> = {
   excludeUsers: [],
 };
 
-export const MY_EMAIL_SIGNATURE = `Slawomir Wozniak <${
-  Deno.env.get(
-    "MY_EMAIL",
-  )
-}>`;
+export const MY_EMAIL_SIGNATURE = `Slawomir Wozniak <${Deno.env.get(
+  "MY_EMAIL"
+)}>`;
 
 export const USERS_WHO_LIKED_CONTENT_QUERY_HASH =
   "d5d763b1e2acf209d62d22d184488e57";
