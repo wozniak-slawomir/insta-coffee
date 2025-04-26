@@ -1,3 +1,4 @@
+import { SECOND_MS } from "../const/const.ts";
 import {
   FollowedUser,
   LikedPhoto,
@@ -22,12 +23,12 @@ export const sendMail = async (body: {
   pureInstaCoffeeLikesThisMonth: UserEvent[];
   totalStats: Array<Stats>;
 }) => {
-  const url = `${Deno.env.get("MAILSERVER_HOST")}:${
-    Deno.env.get("MAILSERVER_PORT")
-  }`;
+  const url = `${Deno.env.get("MAILSERVER_HOST")}:${Deno.env.get(
+    "MAILSERVER_PORT"
+  )}`;
 
   const maxRetries = 2;
-  const timeout = 10000; // 10 seconds timeout
+  const timeout = SECOND_MS * 10; // 10 seconds timeout
 
   let retries = 0;
   let lastError: any = null;
@@ -36,7 +37,7 @@ export const sendMail = async (body: {
     const controller = new AbortController();
     const timeoutId = setTimeout(
       () => controller.abort("Timeout 10s"),
-      timeout,
+      timeout
     );
 
     try {
@@ -67,7 +68,7 @@ export const sendMail = async (body: {
       } else {
         logger.error(
           `Email sending failed (attempt ${retries + 1}/${maxRetries + 1}):`,
-          error?.message,
+          error?.message
         );
       }
 
@@ -81,6 +82,8 @@ export const sendMail = async (body: {
   }
 
   logger.error("All attempts failed. Last error:", lastError);
-  throw lastError ||
-    new Error(`Failed to send email after ${maxRetries + 1} attempts`);
+  throw (
+    lastError ||
+    new Error(`Failed to send email after ${maxRetries + 1} attempts`)
+  );
 };
