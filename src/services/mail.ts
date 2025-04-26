@@ -28,7 +28,7 @@ export const sendMail = async (body: {
   )}`;
 
   const maxRetries = 2;
-  const timeout = SECOND_MS * 10; // 10 seconds timeout
+  const timeout = SECOND_MS * 10;
 
   let retries = 0;
   let lastError: any = null;
