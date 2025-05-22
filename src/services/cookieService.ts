@@ -23,9 +23,9 @@ export class CookieService {
         Deno.env.get("APP_BASE_PATH") as string,
         "/data",
         this.username,
-        "cookies.json",
+        "cookies.json"
       );
-      const cookies = JSON.parse(fs.readFileSync(cookiesPath));
+      const cookies = fs.readJSONSync(cookiesPath);
       for (const cookie of cookies) {
         if (cookie.name !== "ig_lang") {
           await this.pageService.browser.setCookie(cookie);
@@ -44,7 +44,7 @@ export class CookieService {
         Deno.env.get("APP_BASE_PATH") as string,
         "/data",
         this.username,
-        "cookies.json",
+        "cookies.json"
       );
 
       await fs.outputFile(cookiesPath, JSON.stringify(cookies, null, 2));
@@ -60,7 +60,7 @@ export class CookieService {
         Deno.env.get("APP_BASE_PATH") as string,
         "/data",
         this.username,
-        "cookies.json",
+        "cookies.json"
       );
       await fs.unlink(cookiesPath);
     } catch (err) {
@@ -83,7 +83,7 @@ export class CookieService {
         Deno.env.get("APP_BASE_PATH") as string,
         "/data",
         this.username,
-        "localStorage.json",
+        "localStorage.json"
       );
       fs.outputFileSync(storagePath, JSON.stringify(json, null, 2));
     } catch (err) {
@@ -97,7 +97,7 @@ export class CookieService {
         Deno.env.get("APP_BASE_PATH") as string,
         "/data",
         this.username,
-        "localStorage.json",
+        "localStorage.json"
       );
       const json = JSON.parse(fs.readFileSync(storagePath, "utf8"));
       await this.pageService.page.evaluate((json) => {
