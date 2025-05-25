@@ -35,7 +35,9 @@ describe("CookieService integration tests", () => {
     const logsPath = join(
       Deno.env.get("APP_BASE_PATH") as string,
       "logs",
-      `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}.log`,
+      `${new Date().getFullYear()}-${
+        new Date().getMonth() + 1
+      }-${new Date().getDate()}.log`
     );
     await fs.remove(userDataPath);
 
@@ -55,15 +57,27 @@ describe("CookieService integration tests", () => {
       Deno.env.get("APP_BASE_PATH") as string,
       "data",
       "testUser",
-      "cookies.json",
+      "cookies.json"
     );
     await fs.outputFile(cookiesPath, JSON.stringify(cookies, null, 2));
 
     await cookieService.tryLoadCookies();
 
-    const browserCookies = await myContainer.get<PageService>(TYPES.PageService).browser.cookies();
-    assertEquals(browserCookies.some((c) => c.name === "testCookie1" && c.value === "value1"), true);
-    assertEquals(browserCookies.some((c) => c.name === "testCookie2" && c.value === "value2"), true);
+    const browserCookies = await myContainer
+      .get<PageService>(TYPES.PageService)
+      .browser.cookies();
+    assertEquals(
+      browserCookies.some(
+        (c) => c.name === "testCookie1" && c.value === "value1"
+      ),
+      true
+    );
+    assertEquals(
+      browserCookies.some(
+        (c) => c.name === "testCookie2" && c.value === "value2"
+      ),
+      true
+    );
   });
 
   it("should log an error if no cookies are found", async () => {
@@ -71,7 +85,7 @@ describe("CookieService integration tests", () => {
       Deno.env.get("APP_BASE_PATH") as string,
       "data",
       "testUser",
-      "cookies.json",
+      "cookies.json"
     );
 
     await fs.remove(cookiesPath);
@@ -81,7 +95,9 @@ describe("CookieService integration tests", () => {
     const logsPath = join(
       Deno.env.get("APP_BASE_PATH") as string,
       "logs",
-      `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}.log`,
+      `${new Date().getFullYear()}-${
+        new Date().getMonth() + 1
+      }-${new Date().getDate()}.log`
     );
 
     const logs = await fs.readFile(logsPath, "utf8");
@@ -93,7 +109,7 @@ describe("CookieService integration tests", () => {
       Deno.env.get("APP_BASE_PATH") as string,
       "data",
       "testUser",
-      "cookies.json",
+      "cookies.json"
     );
 
     const cookies = [
@@ -101,7 +117,7 @@ describe("CookieService integration tests", () => {
       { name: "testCookie2", value: "value2", domain: "example.com" },
     ];
 
-    await pageService.browser.setCookie(...cookies as any);
+    await pageService.browser.setCookie(...(cookies as any));
 
     await fs.remove(cookiesPath);
 
@@ -111,12 +127,16 @@ describe("CookieService integration tests", () => {
     assertEquals(Array.isArray(savedCookies), true);
     assertEquals(savedCookies.length > 0, true);
     assertEquals(
-      savedCookies.some((c: any) => c.name === "testCookie1" && c.value === "value1"),
-      true,
+      savedCookies.some(
+        (c: any) => c.name === "testCookie1" && c.value === "value1"
+      ),
+      true
     );
     assertEquals(
-      savedCookies.some((c: any) => c.name === "testCookie2" && c.value === "value2"),
-      true,
+      savedCookies.some(
+        (c: any) => c.name === "testCookie2" && c.value === "value2"
+      ),
+      true
     );
 
     await fs.remove(cookiesPath);
@@ -125,13 +145,15 @@ describe("CookieService integration tests", () => {
   it("should log an error if saving cookies fails", async () => {
     // Force pageService.browser to be closed to cause an error when trying to save cookies
     await pageService.browser.close();
-    
+
     await cookieService.trySaveCookies();
 
     const logsPath = join(
       Deno.env.get("APP_BASE_PATH") as string,
       "logs",
-      `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}.log`,
+      `${new Date().getFullYear()}-${
+        new Date().getMonth() + 1
+      }-${new Date().getDate()}.log`
     );
 
     const logs = await fs.readFile(logsPath, "utf8");
@@ -143,7 +165,7 @@ describe("CookieService integration tests", () => {
       Deno.env.get("APP_BASE_PATH") as string,
       "data",
       "testUser",
-      "cookies.json",
+      "cookies.json"
     );
 
     const cookies = [
@@ -164,7 +186,7 @@ describe("CookieService integration tests", () => {
       Deno.env.get("APP_BASE_PATH") as string,
       "data",
       "testUser",
-      "localStorage.json",
+      "localStorage.json"
     );
 
     // Set up test local storage items
@@ -192,18 +214,20 @@ describe("CookieService integration tests", () => {
     // Force pageService.page to be null to cause an error
     const originalPage = pageService.page;
     pageService.page = null as any;
-    
+
     await cookieService.saveLocalStorage();
 
     const logsPath = join(
       Deno.env.get("APP_BASE_PATH") as string,
       "logs",
-      `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}.log`,
+      `${new Date().getFullYear()}-${
+        new Date().getMonth() + 1
+      }-${new Date().getDate()}.log`
     );
 
     const logs = await fs.readFile(logsPath, "utf8");
     assertEquals(logs.includes("Failed to save local storage"), true);
-    
+
     // Restore original page
     pageService.page = originalPage;
   });
@@ -213,13 +237,13 @@ describe("CookieService integration tests", () => {
       Deno.env.get("APP_BASE_PATH") as string,
       "data",
       "testUser",
-      "localStorage.json",
+      "localStorage.json"
     );
 
     // Create test localStorage file
     const storageData = {
-      "testKey1": "testValue1",
-      "testKey2": "testValue2"
+      testKey1: "testValue1",
+      testKey2: "testValue2",
     };
     await fs.outputFile(storagePath, JSON.stringify(storageData, null, 2));
 
@@ -247,7 +271,7 @@ describe("CookieService integration tests", () => {
       Deno.env.get("APP_BASE_PATH") as string,
       "data",
       "testUser",
-      "localStorage.json",
+      "localStorage.json"
     );
 
     // Remove the localStorage file to cause an error
@@ -258,7 +282,9 @@ describe("CookieService integration tests", () => {
     const logsPath = join(
       Deno.env.get("APP_BASE_PATH") as string,
       "logs",
-      `${new Date().getFullYear()}-${new Date().getMonth() + 1}-${new Date().getDate()}.log`,
+      `${new Date().getFullYear()}-${
+        new Date().getMonth() + 1
+      }-${new Date().getDate()}.log`
     );
 
     const logs = await fs.readFile(logsPath, "utf8");

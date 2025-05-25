@@ -220,9 +220,6 @@ export class PageService {
 
   /**
    * Process stories of a follower, liking a specified number of stories based on a like ratio.
-   * @param params - The parameters for processing stories.
-   * @param params.follower - The username of the follower whose stories are to be processed.
-   * @param params.numberOfStoriesToLike - The number of stories to like.
    * @param params.likeRatio - The ratio of stories to like (default is 0.4).
    */
   async processStories({

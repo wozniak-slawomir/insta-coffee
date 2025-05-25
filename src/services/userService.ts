@@ -47,7 +47,7 @@ export class UserService {
 
     const filePath = join(
       Deno.env.get("APP_BASE_PATH") as string,
-      "config/users.json",
+      "config/users.json"
     );
     const result = await fs.readFile(filePath);
     const users: InstaCoffeeOptions[] = JSON.parse(result.toString());
@@ -73,15 +73,12 @@ export class UserService {
     getFollowers: boolean;
   }) {
     let users: string[] = [];
-    for await (
-      const usersBatch of this.generatorsService
-        .getFollowersOrFollowingGenerator(
-          {
-            userId,
-            getFollowers,
-          },
-        )
-    ) {
+    for await (const usersBatch of this.generatorsService.getFollowersOrFollowingGenerator(
+      {
+        userId,
+        getFollowers,
+      }
+    )) {
       users = [...users, ...usersBatch];
     }
     return users;
@@ -90,10 +87,9 @@ export class UserService {
   async getUsersWhoLikedContent({ contentId }: { contentId: string }) {
     const users: string[] = [];
 
-    for await (
-      const usersBatch of this.generatorsService
-        .getUsersWhoLikedContentGenerator({ contentId })
-    ) {
+    for await (const usersBatch of this.generatorsService.getUsersWhoLikedContentGenerator(
+      { contentId }
+    )) {
       users.push(...usersBatch);
     }
 
@@ -112,7 +108,7 @@ export class UserService {
       enableLikeImages?: boolean;
       likeImagesMin: number;
       likeImagesMax: number;
-    },
+    }
   ) {
     let errorCount = 0;
     const enableFollow = maxFollowsPerUser > 0;
@@ -120,12 +116,12 @@ export class UserService {
 
     if (enableFollow) {
       logger.log(
-        `Following up to ${maxFollowsPerUser} followers of ${username}`,
+        `Following up to ${maxFollowsPerUser} followers of ${username}`
       );
     }
     if (enableLikeImages) {
       logger.log(
-        `Liking images of up to ${likeImagesMax} followers of ${username}`,
+        `Liking images of up to ${likeImagesMax} followers of ${username}`
       );
     }
 
@@ -133,9 +129,7 @@ export class UserService {
 
     let numFollowedForThisUser = 0;
 
-    const userData = await this.pageService.navigateToUserAndGetData(
-      username,
-    );
+    const userData = await this.pageService.navigateToUserAndGetData(username);
 
     if (!userData) {
       logger.error("Failed to process user followers. User was not found.");
@@ -144,8 +138,8 @@ export class UserService {
 
     const { id: userId } = userData;
 
-    const generator = await this.generatorsService
-      .getFollowersOrFollowingGenerator({
+    const generator =
+      await this.generatorsService.getFollowersOrFollowingGenerator({
         userId,
         getFollowers: true,
       });
@@ -162,8 +156,8 @@ export class UserService {
 
           let didActuallyFollow = false;
           if (enableFollow) {
-            didActuallyFollow = await this.pageService
-              .followUserRespectingRestrictions(follower);
+            didActuallyFollow =
+              await this.pageService.followUserRespectingRestrictions(follower);
           }
           if (didActuallyFollow) numFollowedForThisUser += 1;
 
@@ -172,7 +166,6 @@ export class UserService {
           if (enableLikeImages && !didFailToFollow) {
             await this.pageService.processStories({
               follower,
-              numberOfStoriesToLike: 1,
             });
 
             // Note: throws error if user isPrivate
@@ -206,7 +199,7 @@ export class UserService {
     const { username } = this.optionsRepository.getOptions();
 
     const graphqlUser = await this.pageService.navigateToUserAndGetData(
-      username,
+      username
     );
 
     if (!graphqlUser) {
@@ -214,9 +207,7 @@ export class UserService {
       return;
     }
 
-    const {
-      edge_followed_by,
-    } = graphqlUser;
+    const { edge_followed_by } = graphqlUser;
 
     if (edge_followed_by.count) {
       logger.log(`Saving stats: ${edge_followed_by.count} followers`);
@@ -246,11 +237,9 @@ export class UserService {
 
     await this.pageService.gotoUrl(`${INSTAGRAM_URL}/${username}/`);
 
-    const posts = await this.pageService.page.$$(
-      `a[href^="/${username}/p/"]`,
-    );
+    const posts = await this.pageService.page.$$(`a[href^="/${username}/p/"]`);
     const reels = await this.pageService.page.$$(
-      `a[href^="/${username}/reel/"]`,
+      `a[href^="/${username}/reel/"]`
     );
     const allImages = [...posts, ...reels];
 
@@ -262,7 +251,7 @@ export class UserService {
     const imagesShuffled = shuffleArray(allImages);
 
     const numImagesToLike = Math.floor(
-      Math.random() * (likeImagesMax + 1 - likeImagesMin) + likeImagesMin,
+      Math.random() * (likeImagesMax + 1 - likeImagesMin) + likeImagesMin
     );
 
     logger.log(`Liking ${numImagesToLike} image(s)`);
@@ -301,10 +290,8 @@ export class UserService {
       }
 
       await this.pageService.tryPressButton(
-        await this.pageService.page.$(
-          'svg[aria-label="Close"]',
-        ),
-        "close button",
+        await this.pageService.page.$('svg[aria-label="Close"]'),
+        "close button"
       );
     }
 
@@ -330,7 +317,7 @@ export class UserService {
     const { maxFollowsPerDay } = this.optionsRepository.getOptions();
     // If maxFollowsTotal turns out to be lower than the user list size, slice off the user list
     const usersToFollowFollowersOfSliced = shuffleArray(
-      usersToFollowFollowersOf,
+      usersToFollowFollowersOf
     ).slice(0, maxFollowsTotal);
 
     const maxFollowsPerUser =
@@ -365,7 +352,7 @@ export class UserService {
         logger.error(
           "Failed to process user followers, continuing",
           username,
-          err,
+          err
         );
         await this.pageService.takeScreenshot();
         if (errorCount >= MAX_ERRORS) {
@@ -396,7 +383,7 @@ export class UserService {
     } catch (error) {
       logger.error(
         `Failed to retrieve user data for ${username}. Skipping unfollow operation.`,
-        error,
+        error
       );
       return;
     }
@@ -407,14 +394,14 @@ export class UserService {
         await this.checksService.haveRecentlyFollowedUser(conditionUsername)
       ) {
         logger.log(
-          `Have recently followed user ${conditionUsername}, skipping`,
+          `Have recently followed user ${conditionUsername}, skipping`
         );
         return false;
       }
 
       const followsMe = await this.doesUserFollowMe(
         conditionUsername,
-        userData.id,
+        userData.id
       );
       logger.info("User follows us?", followsMe);
 
@@ -425,13 +412,13 @@ export class UserService {
     const unfollowedUsers = await this.db.getPrevUnfollowedUsers();
 
     const filteredFollowedUsers = followedUsers.filter(
-      (f) => !unfollowedUsers.some((u) => u.username === f.username),
+      (f) => !unfollowedUsers.some((u) => u.username === f.username)
     );
 
     return await this.pageService.safelyUnfollowUserList(
       filteredFollowedUsers,
       limit,
-      condition,
+      condition
     );
   }
 
@@ -445,7 +432,7 @@ export class UserService {
     try {
       if (!myUserId) {
         const userData = await this.pageService.navigateToUserAndGetData(
-          myUsername,
+          myUsername
         );
 
         if (!userData) {
@@ -456,7 +443,7 @@ export class UserService {
       }
 
       const userData = await this.pageService.navigateToUserAndGetData(
-        username,
+        username
       );
 
       if (!userData) {
@@ -464,9 +451,9 @@ export class UserService {
       }
 
       const followingButton = await this.pageService.page.$(
-        `::-p-xpath(//a[contains(@href, ${
-          escapeXpathStr("/following/")
-        }) and .//span[contains(text(), ${escapeXpathStr("following")})]])`,
+        `::-p-xpath(//a[contains(@href, ${escapeXpathStr(
+          "/following/"
+        )}) and .//span[contains(text(), ${escapeXpathStr("following")})]])`
       );
       if (!followingButton) throw new Error("Following button not found");
 
@@ -476,7 +463,7 @@ export class UserService {
           return (
             request.method() === "GET" &&
             new RegExp(
-              `instagram.com/api/v1/friendships/${userData.id}/following/`,
+              `instagram.com/api/v1/friendships/${userData.id}/following/`
             ).test(request.url())
           );
         }),
@@ -484,13 +471,13 @@ export class UserService {
       ]);
 
       const { users }: { users: UserFollowingProfile[] } = JSON.parse(
-        await foundResponse.text(),
+        await foundResponse.text()
       );
       if (users.length < 2) throw new Error("Unable to find user follows list");
 
       return users.some(
         (user) =>
-          String(user.pk) === String(myUserId) || user.username === myUsername,
+          String(user.pk) === String(myUserId) || user.username === myUsername
       ); // If they follow us, we will show at the top of the list
     } catch (err) {
       logger.error("Failed to check if user follows us", err);
@@ -511,7 +498,7 @@ export class UserService {
 
       // Wait for the page to load and locate the "Message" button
       const writeButton = await this.pageService.page.waitForSelector(
-        `div::-p-text(${escapeXpathStr("Message")})`,
+        `div::-p-text(${escapeXpathStr("Message")})`
       );
       await this.pageService.tryPressButton(writeButton, "Write button");
       logger.log("Entered the message page for", username);
@@ -521,7 +508,7 @@ export class UserService {
 
       // Wait for the message input to appear
       const messageInput = await this.pageService.page.waitForSelector(
-        'div[role="textbox"]',
+        'div[role="textbox"]'
       );
       if (!messageInput) {
         throw new Error("Message input not found");
@@ -534,7 +521,7 @@ export class UserService {
 
       // Locate and click the send button
       const sendButton = await this.pageService.page.$(
-        `div::-p-text(${escapeXpathStr("Send")})`,
+        `div::-p-text(${escapeXpathStr("Send")})`
       );
       if (!sendButton) {
         throw new Error("Send button not found");
@@ -579,9 +566,11 @@ export class UserService {
     ];
 
     // Only users that we followed should be DMed
-    events = events.filter((event) =>
-      usersFollowed.some((user) => user.username === event.username)
-    ).filter((event) => eventsQualified.includes(Number(event.event_type)));
+    events = events
+      .filter((event) =>
+        usersFollowed.some((user) => user.username === event.username)
+      )
+      .filter((event) => eventsQualified.includes(Number(event.event_type)));
 
     for (const event of events) {
       if (await this.sentWelcomeMessage(event.username)) {
@@ -598,7 +587,7 @@ export class UserService {
         });
       } else {
         logger.error(
-          `Failed to send message to user: ${event.username}, skipping`,
+          `Failed to send message to user: ${event.username}, skipping`
         );
       }
     }
