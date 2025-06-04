@@ -1430,21 +1430,20 @@ export class PageService {
     numberOfPosts: number,
     callback: () => Promise<void>,
   ) {
-    await this.page.waitForSelector("a[href*='/p/']");
+    await this.page.waitForSelector("a[href*='/p/'],a[href*='/reel/']");
 
-    const posts = await this.page.$$("a[role='link'][href*='/p/']");
+    // Select both posts and reels
+    const posts = await this.page.$$(
+      "a[role='link'][href*='/p/'],a[role='link'][href*='/reel/']",
+    );
     if (posts.length < numberOfPosts) {
-      logger.log("Not enough posts to enter from profile, exiting");
-      return;
-    }
-    posts.slice(0, numberOfPosts - 1).forEach(
-      async () => {
+      for (const post of posts.slice(0, numberOfPosts - 1)) {
         await sleep(2000);
         await callback();
         await this.tryPressCloseButton();
-      },
-    );
-    await sleep(3000);
+      }
+      await sleep(3000);
+    }
   }
 
   /**
