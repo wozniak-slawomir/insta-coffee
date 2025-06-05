@@ -18,7 +18,10 @@ import fs from "fs-extra";
 import { injectable } from "inversify";
 import { assert } from "@std/assert";
 import { Database as DbType, open } from "sqlite";
-import { CREATE_ALL_LOCAL_TABLES, CREATE_TABLE_KEYWORDS_USERS } from "../const/dbInitQueries.ts";
+import {
+  CREATE_ALL_LOCAL_TABLES,
+  CREATE_TABLE_KEYWORDS_USERS,
+} from "../const/dbInitQueries.ts";
 
 @injectable()
 export class Database {
@@ -100,8 +103,8 @@ export class Database {
       return;
     }
 
-    const values = keywords.map(() => '(?, ?)').join(", ");
-    const params = keywords.flatMap(keyword => [username, keyword]);
+    const values = keywords.map(() => "(?, ?)").join(", ");
+    const params = keywords.flatMap((keyword) => [username, keyword]);
     await this.saveUsername(username, false);
     await this.globalDb.run(
       `INSERT OR IGNORE INTO user_keywords (username, keyword) VALUES ${values}`,
@@ -407,6 +410,35 @@ export class Database {
       unfollowedUsers.filter(
         (u) => !u.no_action_taken && now - u.time < timeUnit,
       ).length
+    );
+  }
+
+  /**
+   * Saves content analysis results to the database
+   * @param data Analysis data to save
+   */
+  async saveContentAnalysis(data: {
+    username: string;
+    analysis: string;
+    hashtags: string;
+    timestamp: number;
+  }) {
+    logger.log(`Saving content analysis for ${data.username}`);
+
+    await this.db.run(
+      "INSERT INTO content_analysis (username, analysis, hashtags, timestamp) VALUES (?, ?, ?, ?)",
+      [data.username, data.analysis, data.hashtags, data.timestamp],
+    );
+  }
+
+  /**
+   * Gets content analysis results for a user
+   * @param username Username to get analysis for
+   */
+  async getContentAnalysis(username: string) {
+    return await this.db.all(
+      "SELECT * FROM content_analysis WHERE username = ? ORDER BY timestamp DESC",
+      [username],
     );
   }
 }

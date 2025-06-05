@@ -1430,56 +1430,163 @@ export class PageService {
     numberOfPosts: number,
     callback: () => Promise<void>,
   ) {
+    logger.log(
+      `Entering ${numberOfPosts} posts from profile page and analyzing them`,
+    );
+
     await this.page.waitForSelector("a[href*='/p/'],a[href*='/reel/']");
 
     // Select both posts and reels
     const posts = await this.page.$$(
       "a[role='link'][href*='/p/'],a[role='link'][href*='/reel/']",
     );
-    if (posts.length < numberOfPosts) {
-      for (const post of posts.slice(0, numberOfPosts - 1)) {
-        await sleep(2000);
-        await callback();
-        await this.tryPressCloseButton();
+
+    logger.log(`Found ${posts.length} posts on profile page`);
+    if (posts.length === 0) {
+      logger.warn("No posts found on profile page");
+      return;
+    }
+
+    const postsToEnter = posts.length > numberOfPosts
+      ? posts.slice(0, numberOfPosts)
+      : posts;
+
+    // Use for...of loop instead of forEach to properly handle async operations
+    for (let i = 0; i < postsToEnter.length; i++) {
+      const post = postsToEnter[i];
+      logger.log(`Processing post ${i + 1}`);
+
+      await this.tryPressButton(post, `Post ${i + 1}`, 5000);
+      await sleep(2000);
+
+      // Execute the callback and wait for it to complete
+      await callback();
+
+      await this.tryPressCloseButton();
+      await sleep(3000); // Add delay between posts
+    }
+
+    logger.log(`Finished processing ${postsToEnter.length} posts`);
+  }
+
+  /**
+   * Analyzes a users post using AI.
+   * Analysis is based on the caption, hashtags, and user bio.
+   */
+  async analyzePost() {
+    logger.log("Analyzing post content with hashtags");
+
+    try {
+      // Get the post caption
+      const descriptionContainer = await this.page.$("ul li h1");
+      if (!descriptionContainer) {
+        logger.warn("Description container not found");
+        return;
       }
-      await sleep(3000);
+
+      const caption = await this.page.evaluate(
+        (el) => el.textContent,
+        descriptionContainer,
+      );
+
+      if (!caption) {
+        logger.log("Caption not found, skipping post analysis");
+        return;
+      }
+
+      // Extract hashtags from caption
+      const captionHashtags = (caption.match(/#[\w]+/g) || []).map((tag) =>
+        tag.substring(1)
+      );
+      logger.log(`Found ${captionHashtags.length} hashtags in post caption`);
+
+      // Get username from post
+      const usernameContainer = await this.page.$("header a");
+      const username = await this.page.evaluate(
+        (el) => el.textContent,
+        usernameContainer,
+      );
+
+      if (!username) {
+        logger.warn("Username not found, using current URL to determine");
+        const currentUrl = this.page.url();
+        const urlUsername = currentUrl.split("/")[3]; // Extract username from URL
+        if (!urlUsername) {
+          logger.error("Could not determine username");
+          return;
+        }
+      }
+
+      // Send data to AI service for analysis
+      const analysis = await this.aiService.analyzePostContent({
+        username,
+        caption,
+        hashtags: captionHashtags,
+      });
+
+      logger.log("Post analysis complete:", analysis.analysis);
+      return analysis;
+    } catch (err) {
+      logger.error("Error analyzing post with AI:", err);
     }
   }
 
   /**
-   * Analyzes a users post using OpenAI's API.
-   * Analysis is based on the description.
+   * Searches for a hashtag and analyzes posts containing that hashtag
+   * @param hashtag - Hashtag to search for (without the # symbol)
+   * @param postsToAnalyze - Number of posts to analyze
    */
-  async analyzePost() {
-    const descriptionContainer = this.page.$("ul li h1");
+  async analyzeHashtagPosts(hashtag: string, postsToAnalyze = 5) {
+    logger.log(`Analyzing posts with hashtag #${hashtag}`);
 
-    if (!descriptionContainer) {
-      throw new Error("Description container not found");
-    }
+    // Navigate to hashtag search page
+    await this.gotoUrl(`${INSTAGRAM_URL}/explore/tags/${hashtag}/`);
+    await sleep(3000);
 
-    const description = await this.page.evaluate(
-      (el) => el.innerText,
-      await descriptionContainer,
-    );
-    if (!description) {
-      logger.log("Description not found, skipping post analysis");
-      return;
-    }
-
+    // Wait for posts to load
     try {
-      const response = await this.aiService.analyzeText({
-        prompt:
-          `Give me a short summary of the profile based on this description: "${description}"`,
-        maxTokens: 50,
-      });
-
-      if (response && response.summary) {
-        logger.log("Post analysis summary:", response.summary);
-      } else {
-        logger.warn("Failed to get a summary from OpenAI's API");
-      }
+      await this.page.waitForSelector("article a", { timeout: 10000 });
     } catch (err) {
-      logger.error("Error analyzing post with OpenAI's API", err);
+      logger.error(`No posts found for hashtag #${hashtag}`);
+      return [];
     }
+
+    // Get post links
+    const postLinks = await this.page.$$("article a[role='link']");
+
+    if (postLinks.length === 0) {
+      logger.log(`No posts found for hashtag #${hashtag}`);
+      return [];
+    }
+
+    logger.log(`Found ${postLinks.length} posts with hashtag #${hashtag}`);
+
+    const analyses = [];
+
+    // Analyze posts
+    for (let i = 0; i < Math.min(postsToAnalyze, postLinks.length); i++) {
+      try {
+        // Enter the post
+        await this.tryPressButton(postLinks[i], `Post ${i + 1}`, 5000);
+
+        // Analyze the post
+        const analysis = await this.analyzePost();
+
+        if (analysis) {
+          analyses.push(analysis);
+          logger.log(`Successfully analyzed post ${i + 1}`);
+        }
+
+        // Exit the post
+        await this.tryPressCloseButton();
+        await sleep(2000);
+      } catch (err) {
+        logger.error(`Error analyzing post ${i + 1}:`, err);
+        await this.tryPressCloseButton();
+        await sleep(2000);
+      }
+    }
+
+    return analyses;
   }
 }

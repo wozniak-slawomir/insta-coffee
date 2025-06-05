@@ -40,6 +40,7 @@ export class Runtime {
 
     await this.appFactory().run();
 
+    // !DEBUG CODE
     await this.pageService.goToUser("fernando_pimenta13");
     await this.pageService.enterPostsFromProfile(3, async () => {
       await this.pageService.analyzePost();

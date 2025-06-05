@@ -190,4 +190,61 @@ export class AIService {
       throw new Error("No response from OpenAI");
     }
   }
+
+  /**
+   * Analyzes post content including caption and hashtags
+   * @param username - Username of the post author
+   * @param caption - Full caption text of the post
+   * @param hashtags - Array of hashtags found in the post
+   * @param userBio - Optional user biography
+   * @param userHashtags - Optional hashtags from user bio
+   */
+  async analyzePostContent({
+    username,
+    caption,
+    hashtags,
+  }: {
+    username: string;
+    caption: string;
+    hashtags: string[];
+  }) {
+    logger.log(`Analyzing post content for ${username}`);
+
+    const prompt = `Analyze this Instagram post content and provide insights:
+    
+      Username: ${username}
+      Caption: ${caption}
+      Hashtags: ${hashtags.join(", ")}
+
+      Provide a brief analysis of:
+      1. The main topic/theme of the post
+      2. Target audience based on hashtags
+      3. Content style and tone
+      4. Potential marketing opportunities or engagement strategies
+      5. Any notable patterns in hashtag usage`;
+
+    try {
+      const analysis = await this.analyzeText(prompt, 300);
+
+      if (!analysis || analysis.trim() === "") {
+        throw new Error("AI analysis returned empty result");
+      }
+
+      // Store the analysis in database for future reference
+      await this.db.saveContentAnalysis({
+        username,
+        analysis,
+        hashtags: hashtags.join(","),
+        timestamp: new Date().getTime(),
+      });
+
+      return {
+        analysis,
+        hashtags,
+      };
+    } catch (err) {
+      logger.error("Failed to analyze post content", err);
+      throw err;
+    }
+  }
 }
