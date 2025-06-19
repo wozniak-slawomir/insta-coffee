@@ -6,6 +6,12 @@ import Handlebars from "handlebars";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import logger from "./logger.js";
+
+// Register a custom Handlebars helper to compare two values
+Handlebars.registerHelper("gt", function (a, b) {
+  return a >= b;
+});
 
 const transporter = nodemailer.createTransport({
   host: process.env.MAIL_HOST,
@@ -14,10 +20,6 @@ const transporter = nodemailer.createTransport({
     user: process.env.MY_EMAIL,
     pass: process.env.MAIL_PASSWORD,
   },
-});
-
-Handlebars.registerHelper("gt", function (a, b) {
-  return a >= b;
 });
 
 // Load and compile the Handlebars template
@@ -29,12 +31,8 @@ const template = Handlebars.compile(templateSource);
 
 const imagesPath = path.join(__dirname, "assets");
 
-const calculateStats = (
-  statsToday,
-  statsArray,
-  pureInstaCoffeeFollowersCount,
-) => {
-  const [stats90days, stats30days, stats7days] = statsArray;
+const calculateStats = (statsArray, pureInstaCoffeeFollowersCount) => {
+  const [stats90days, stats30days, stats7days, statsToday] = statsArray;
   const [ICfollowers90days, ICfollowers30days, ICfollowers7days] =
     pureInstaCoffeeFollowersCount;
 
@@ -49,21 +47,21 @@ const calculateStats = (
       ...calculateDiffAndPercentage(statsToday, stats90days),
       ICfollowers: ICfollowers90days,
       ICpercentage: ((ICfollowers90days / stats90days.followers) * 100).toFixed(
-        2,
+        2
       ),
     },
     stats30days: {
       ...calculateDiffAndPercentage(statsToday, stats30days),
       ICfollowers: ICfollowers30days,
       ICpercentage: ((ICfollowers30days / stats30days.followers) * 100).toFixed(
-        2,
+        2
       ),
     },
     stats7days: {
       ...calculateDiffAndPercentage(statsToday, stats7days),
       ICfollowers: ICfollowers7days,
       ICpercentage: ((ICfollowers7days / stats7days.followers) * 100).toFixed(
-        2,
+        2
       ),
     },
   };
@@ -76,8 +74,8 @@ const sendMail = async ({
   postsLiked,
   storiesLiked,
   username,
+  pureInstaCoffeeFollowersCount,
   pureInstaCoffeeFollowersListThisMonth,
-  pureInstaCoffeeFollowersCount, // Note: it is difference, not absolute values!
   pureInstaCoffeeLikesThisMonth,
   totalStats,
 }) => {
@@ -85,11 +83,7 @@ const sendMail = async ({
     throw new Error("Invalid stats data");
   }
 
-  if (!Array.isArray(pureInstaCoffeeLikesThisMonth)) {
-    throw new Error("Invalid pureInstaCoffeeLikesThisMonth data");
-  }
-
-  const groupValues = (array) => {
+  const groupUsernames = (array) => {
     const grouped = array.reduce((acc, username) => {
       const existingUser = acc.find((user) => user.username === username);
       if (existingUser) {
@@ -103,50 +97,57 @@ const sendMail = async ({
     return grouped;
   };
 
-  const groupedStories = groupValues(storiesLiked);
-  const groupedPureInstaCoffeeLikesThisMonth = groupValues(
-    pureInstaCoffeeLikesThisMonth.map((like) => like.username),
-  );
+  const groupedStories = groupUsernames(storiesLiked);
 
-  const stats = calculateStats(
-    totalStats[3],
-    totalStats.slice(0, 3),
-    pureInstaCoffeeFollowersCount,
-  );
+  const stats = calculateStats(totalStats, pureInstaCoffeeFollowersCount);
 
-  // Render the email template with the provided data
+  const groupedPureInstaCoffeeLikesThisMonth =
+    pureInstaCoffeeLikesThisMonth.reduce((acc, event) => {
+      const username = event.username;
+      if (!username) return acc;
+      const existing = acc.find((item) => item.username === username);
+      if (existing) {
+        existing.count++;
+      } else {
+        acc.push({ username, count: 1 });
+      }
+      return acc;
+    }, []);
+
   const html = template({
+    username,
     usersFollowed,
     usersUnfollowed,
     postsLiked,
-    groupedStories,
-    username,
-    pureInstaCoffeeFollowersCount,
+    storiesLiked: groupedStories,
+    ...stats,
     pureInstaCoffeeFollowersListThisMonth,
     groupedPureInstaCoffeeLikesThisMonth,
-    ...stats,
   });
 
   return await transporter.sendMail({
     from: process.env.SENDER_EMAIL, // sender address
     to: receiver, // list of receivers
     cc: "contact@slawomir-wozniak.pl",
-    subject:
-      `Dzienne statystyki InstaCoffee ☕ dla użytkownika ${username} 📈📆`, // Subject line
-    attachments: [{
-      filename: "slawomir-wozniak-logo.png",
-      path: path.join(imagesPath, "slawomir-wozniak-logo.png"),
-      cid: "slawomir-wozniak-logo",
-    }, {
-      filename: "nie-jestes-immortal.png",
-      path: path.join(imagesPath, "nie-jestes-immortal.png"),
-      cid: "nie-jestes-immortal",
-    }, {
-      filename: "insta-coffee-logo.png",
-      path: path.join(imagesPath, "insta-coffee-logo.png"),
-      cid: "insta-coffee-logo",
-    }],
-    html, // html body
+    subject: `Dzienne statystyki InstaCoffee ☕ dla użytkownika ${username} 📈📆`, // Subject line
+    attachments: [
+      {
+        filename: "slawomir-wozniak-logo.png",
+        path: path.join(imagesPath, "slawomir-wozniak-logo.png"),
+        cid: "slawomir-wozniak-logo",
+      },
+      {
+        filename: "nie-jestes-immortal.png",
+        path: path.join(imagesPath, "nie-jestes-immortal.png"),
+        cid: "nie-jestes-immortal",
+      },
+      {
+        filename: "insta-coffee-logo.png",
+        path: path.join(imagesPath, "insta-coffee-logo.png"),
+        cid: "insta-coffee-logo",
+      },
+    ],
+    html,
   });
 };
 
@@ -169,7 +170,7 @@ const server = http.createServer((req, res) => {
         res.writeHead(200);
         res.end("Email sent successfully");
       } catch (error) {
-        console.error(error);
+        logger.error("Error sending email:", error);
         res.writeHead(500);
         res.end("Error sending email");
       }
@@ -182,5 +183,5 @@ const server = http.createServer((req, res) => {
 
 const PORT = process.env.MAILSERVER_PORT || 4000;
 server.listen(PORT, "localhost", () => {
-  console.log(`Mail server running at http://localhost:${PORT}/`);
+  logger.info(`Mail server running at http://localhost:${PORT}/`);
 });

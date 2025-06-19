@@ -99,38 +99,24 @@
         <div class="card">
             <img src="cid:insta-coffee-logo" alt="InstaCoffee - Pobudzamy Twój instagram do życia!" class="logo-img">
             <h2>Dzienne podsumowanie dla {{username}}</h2>
+            <h3 class="trends">Polubienia i obserwacje uzyskane w ostatnich 30 dniach dzięki InstaCoffee!</h3>
             <table>
                 <tr>
-                    <th>Zaobserwowani</th>
-                    <th>Odobserwowani</th>
-                    <th>Polubione</th>
+                    <th>Nowe polubienia</th> 
+                    <th>Nowi obserwujący</th>  
                 </tr>
                 <tr>
                     <td>
                         <ul>
-                            {{#each usersFollowed}}
-                            <li><a href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
+                            {{#each groupedPureInstaCoffeeLikesThisMonth}}
+                            <li>{{this.username}} - {{this.count}}</li>
                             {{/each}}
                         </ul>
                     </td>
                     <td>
                         <ul>
-                            {{#each usersUnfollowed}}
+                            {{#each pureInstaCoffeeFollowersListThisMonth}}
                             <li><a href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
-                            {{/each}}
-                        </ul>
-                    </td>
-                    <td>
-                        <ul>
-                            {{#each groupedStories}}
-                            <li>{{this.count}} story <a
-                                    href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
-                            {{/each}}
-
-                            {{#each postsLiked}}
-                            <a href="{{this.href}}">
-                                <li>{{this.username}}</li>
-                            </a>
                             {{/each}}
                         </ul>
                     </td>
@@ -189,24 +175,37 @@
                     </td>
                 </tr>
             </table>
-            <h2 class="trends">Polubienia i obserwacje uzyskane w ostatnich 30 dniach dzięki InstaCoffee!</h2>
+            <h2 style="text-align:center;">Działania InstaCoffee</h2>
             <table>
                 <tr>
-                    <th>Nowe polubienia</th> 
-                    <th>Nowi obserwujący</th>  
+                    <th>Zaobserwowani</th>
+                    <th>Odobserwowani</th>
+                    <th>Polubione</th>
                 </tr>
                 <tr>
                     <td>
                         <ul>
-                            {{#each groupedPureInstaCoffeeLikesThisMonth}}
-                            <li>{{this.username}} - {{this.count}}</li>
+                            {{#each usersFollowed}}
+                            <li><a href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
                             {{/each}}
                         </ul>
                     </td>
                     <td>
                         <ul>
-                            {{#each pureInstaCoffeeFollowersListThisMonth}}
+                            {{#each usersUnfollowed}}
                             <li><a href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
+                            {{/each}}
+                        </ul>
+                    </td>
+                    <td>
+                        <ul>
+                            {{#each storiesLiked}}
+                            <li>{{this.count}} story <a
+                                    href="https://instagram.com/{{this.username}}">{{this.username}}</a></li>
+                            {{/each}}
+
+                            {{#each postsLiked}}
+                            <li><a href="https://instagram.com/p/{{this.post_id}}">{{this.post_id}}</a></li>
                             {{/each}}
                         </ul>
                     </td>
