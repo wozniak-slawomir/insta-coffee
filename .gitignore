@@ -7,3 +7,4 @@ data
 logs
 users.ts
 config/users.json
+.github/copilot-instructions.md

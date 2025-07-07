@@ -18,7 +18,10 @@ import fs from "fs-extra";
 import { injectable } from "inversify";
 import { assert } from "@std/assert";
 import { Database as DbType, open } from "sqlite";
-import { CREATE_ALL_LOCAL_TABLES, CREATE_TABLE_KEYWORDS_USERS } from "../const/dbInitQueries.ts";
+import {
+  CREATE_ALL_LOCAL_TABLES,
+  CREATE_TABLE_KEYWORDS_USERS,
+} from "../const/dbInitQueries.ts";
 
 @injectable()
 export class Database {
@@ -36,7 +39,7 @@ export class Database {
     const dbDir = join(
       Deno.env.get("APP_BASE_PATH") as string,
       "data",
-      this.username,
+      this.username
     );
     const dbPath = join(dbDir, "database.db");
     fs.ensureDirSync(dbDir);
@@ -55,7 +58,7 @@ export class Database {
     const globalDbPath = join(
       Deno.env.get("APP_BASE_PATH") as string,
       "data",
-      "global.db",
+      "global.db"
     );
 
     this.globalDb = await open({
@@ -79,16 +82,20 @@ export class Database {
   }
 
   async getKeywords(username: string) {
-    return (await this.globalDb.all<{ keyword: string }[]>(
-      "SELECT keyword FROM user_keywords WHERE username = ?",
-      [username],
-    )).map((row) => row.keyword) ?? [];
+    return (
+      (
+        await this.globalDb.all<{ keyword: string }[]>(
+          "SELECT keyword FROM user_keywords WHERE username = ?",
+          [username]
+        )
+      ).map((row) => row.keyword) ?? []
+    );
   }
 
   async saveUsername(username: string, isAccountPrivate: boolean) {
     await this.globalDb.run(
       "INSERT OR REPLACE INTO users (username, is_account_private, created_at) VALUES (?, ?, ?)",
-      [username, isAccountPrivate ? 1 : 0, new Date().getTime()],
+      [username, isAccountPrivate ? 1 : 0, new Date().getTime()]
     );
   }
 
@@ -100,26 +107,26 @@ export class Database {
       return;
     }
 
-    const values = keywords.map(() => '(?, ?)').join(", ");
-    const params = keywords.flatMap(keyword => [username, keyword]);
+    const values = keywords.map(() => "(?, ?)").join(", ");
+    const params = keywords.flatMap((keyword) => [username, keyword]);
     await this.saveUsername(username, false);
     await this.globalDb.run(
       `INSERT OR IGNORE INTO user_keywords (username, keyword) VALUES ${values}`,
-      params,
+      params
     );
   }
 
   async saveWelcomeMessage(message: WelcomeMessage) {
     await this.db.run(
       "INSERT INTO welcome_messages (username, time) VALUES (?, ?)",
-      [message.username, message.time],
+      [message.username, message.time]
     );
   }
 
   async getWelcomeMessage(username: string) {
     return await this.db.get<WelcomeMessage>(
       "SELECT time, username FROM welcome_messages WHERE username = ?",
-      [username],
+      [username]
     );
   }
 
@@ -131,14 +138,14 @@ export class Database {
         event.pk,
         (event.args.timestamp * 1000).toFixed(0),
         event.args.profile_name,
-      ],
+      ]
     );
   }
 
   getEvents(time = 0) {
     return this.db.all<UserEvent[]>(
       "SELECT * FROM events WHERE time > ? ORDER BY time DESC",
-      [time],
+      [time]
     );
   }
 
@@ -148,14 +155,14 @@ export class Database {
    */
   getOnlyICEvents(
     time = 0,
-    options: { event_type: NotificationType[] } = { event_type: [] },
+    options: { event_type: NotificationType[] } = { event_type: [] }
   ) {
     const conditions = ["time > ?"];
     const params = [time];
 
     if (options.event_type.length > 0) {
       conditions.push(
-        "event_type IN (?" + ",?".repeat(options.event_type.length - 1) + ")",
+        "event_type IN (?" + ",?".repeat(options.event_type.length - 1) + ")"
       );
       params.push(...options.event_type);
     }
@@ -172,10 +179,10 @@ export class Database {
   }
 
   async saveStats(followers: number) {
-    await this.db.run(
-      "INSERT INTO stats (date, followers) VALUES (?, ?)",
-      [new Date().getTime(), followers],
-    );
+    await this.db.run("INSERT INTO stats (date, followers) VALUES (?, ?)", [
+      new Date().getTime(),
+      followers,
+    ]);
   }
 
   async saveRuntimeStats(duration: number) {
@@ -188,38 +195,34 @@ export class Database {
     const date = new Date().toISOString().split("T")[0];
     await this.db.run(
       "INSERT OR REPLACE INTO runtime_stats (day, duration) VALUES (?, ?)",
-      [date, duration.toFixed(2)],
+      [date, duration.toFixed(2)]
     );
   }
 
   async getLastRuntimeStats() {
     return await this.db.get<RuntimeStats>(
-      "SELECT * FROM runtime_stats ORDER BY day DESC LIMIT 1",
+      "SELECT * FROM runtime_stats ORDER BY day DESC LIMIT 1"
     );
   }
 
   async getOldestStats(upTo: number) {
     return await this.db.get<Stats>(
       "SELECT followers, date FROM stats WHERE date > ? ORDER BY date ASC LIMIT 1",
-      [upTo],
-    ) as Stats;
+      [upTo]
+    );
   }
 
   async getFollowedToday() {
     return await this.db.all<FollowedUser[]>(
       "SELECT * FROM followed WHERE time > ?",
-      [
-        getPrevMidnight(),
-      ],
+      [getPrevMidnight()]
     );
   }
 
   async getFollowedCountToday() {
     const result = await this.db.all<{ "COUNT(*)": number }[]>(
       "SELECT COUNT(*) FROM followed WHERE time > ?",
-      [
-        getPrevMidnight(),
-      ],
+      [getPrevMidnight()]
     );
     return result[0]["COUNT(*)"];
   }
@@ -227,36 +230,28 @@ export class Database {
   async getUnfollowedToday() {
     return await this.db.all<UnfollowedUser[]>(
       "SELECT * FROM unfollowed WHERE time > ?",
-      [
-        getPrevMidnight(),
-      ],
+      [getPrevMidnight()]
     );
   }
 
   async getLikedPhotosToday() {
     return await this.db.all<LikedPhoto[]>(
       "SELECT * FROM liked_photos WHERE time > ?",
-      [
-        getPrevMidnight(),
-      ],
+      [getPrevMidnight()]
     );
   }
 
   async getLikedStoriesToday() {
     return await this.db.all<LikedStory[]>(
       "SELECT * FROM liked_stories WHERE time > ?",
-      [
-        getPrevMidnight(),
-      ],
+      [getPrevMidnight()]
     );
   }
 
   async getLikedCountToday() {
     const result = await this.db.all<{ "COUNT(*)": number }[]>(
       "SELECT COUNT(*) FROM liked_photos WHERE time > ?",
-      [
-        getPrevMidnight(),
-      ],
+      [getPrevMidnight()]
     );
     return result[0]["COUNT(*)"];
   }
@@ -266,14 +261,14 @@ export class Database {
 
     await this.db.run(
       "INSERT OR REPLACE INTO metadata (name, value) VALUES (?, ?)",
-      ["lastMailSent", new Date().getTime()],
+      ["lastMailSent", new Date().getTime()]
     );
   }
 
   async getLastMailSentTime() {
     const result = await this.db.get<{ value: number | string | null }>(
       "SELECT value FROM metadata WHERE name = ?",
-      ["lastMailSent"],
+      ["lastMailSent"]
     );
 
     // @ts-ignore if it's a number it will pass still
@@ -284,17 +279,18 @@ export class Database {
     logger.log(`Saving user agent ${userAgent} to database`);
     assert(userAgent);
 
-    await this.db.run(
-      "INSERT INTO metadata (name, value) VALUES (?, ?)",
-      ["userAgent", userAgent],
-    );
+    await this.db.run("INSERT INTO metadata (name, value) VALUES (?, ?)", [
+      "userAgent",
+      userAgent,
+    ]);
   }
 
   async getSavedUserAgent() {
-    return (await this.db.get<string>(
-      "SELECT value FROM metadata WHERE name = ?",
-      ["userAgent"],
-    )) ?? null;
+    return (
+      (await this.db.get<string>("SELECT value FROM metadata WHERE name = ?", [
+        "userAgent",
+      ])) ?? null
+    );
   }
 
   generateUserAgent(): string {
@@ -308,7 +304,7 @@ export class Database {
 
     await this.db.run(
       "INSERT INTO liked_stories (username, time) VALUES (?, ?)",
-      [story.username, story.time],
+      [story.username, story.time]
     );
   }
 
@@ -317,7 +313,7 @@ export class Database {
 
     await this.db.run(
       "INSERT INTO liked_photos (username, href, time) VALUES (?, ?, ?)",
-      [photo.username, photo.href, photo.time],
+      [photo.username, photo.href, photo.time]
     );
   }
 
@@ -328,7 +324,7 @@ export class Database {
   async getLikedPhotosLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
     return (await this.getPrevLikedPhotos()).filter(
-      (u) => now - u.time < timeUnit,
+      (u) => now - u.time < timeUnit
     );
   }
 
@@ -341,9 +337,7 @@ export class Database {
   }
 
   async getPrevFollowedUsers() {
-    return await this.db.all<FollowedUser[]>(
-      "SELECT username FROM followed",
-    );
+    return await this.db.all<FollowedUser[]>("SELECT username FROM followed");
   }
 
   async getTotalFollowedUsers() {
@@ -353,14 +347,14 @@ export class Database {
   async getFollowedLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
     return (await this.getPrevFollowedUsers()).filter(
-      (u) => now - u.time < timeUnit,
+      (u) => now - u.time < timeUnit
     );
   }
 
   async getPrevFollowedUser(username: string) {
     return await this.db.get<FollowedUser>(
       "SELECT * FROM followed WHERE username = ?",
-      [username],
+      [username]
     );
   }
 
@@ -368,7 +362,7 @@ export class Database {
     logger.log(`Adding followed user ${user.username} to database`);
     await this.db.run(
       "INSERT INTO followed (username, time, failed) VALUES (?, ?, ?)",
-      [user.username, user.time, user.failed],
+      [user.username, user.time, user.failed]
     );
   }
 
@@ -378,7 +372,7 @@ export class Database {
 
   async getTotalUnfollowedUsers() {
     const result = await this.db.all<{ "COUNT(*)": number }[]>(
-      "SELECT COUNT(*) FROM unfollowed",
+      "SELECT COUNT(*) FROM unfollowed"
     );
     return result[0]["COUNT(*)"];
   }
@@ -386,7 +380,7 @@ export class Database {
   async getUnfollowedLastTimeUnit(timeUnit: number) {
     const now = new Date().getTime();
     return (await this.getPrevUnfollowedUsers()).filter(
-      (u) => now - u.time < timeUnit,
+      (u) => now - u.time < timeUnit
     );
   }
 
@@ -394,7 +388,7 @@ export class Database {
     logger.log(`Adding unfollowed user ${user.username} to database`);
     await this.db.run(
       "INSERT INTO unfollowed (username, time, no_action_taken) VALUES (?, ?, ?)",
-      [user.username, user.time, user.no_action_taken],
+      [user.username, user.time, user.no_action_taken]
     );
   }
 
@@ -405,7 +399,7 @@ export class Database {
     return (
       followedUsers.filter((u) => now - u.time < timeUnit).length +
       unfollowedUsers.filter(
-        (u) => !u.no_action_taken && now - u.time < timeUnit,
+        (u) => !u.no_action_taken && now - u.time < timeUnit
       ).length
     );
   }

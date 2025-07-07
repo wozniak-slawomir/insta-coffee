@@ -37,32 +37,42 @@ const calculateStats = (statsArray, pureInstaCoffeeFollowersCount) => {
     pureInstaCoffeeFollowersCount;
 
   const calculateDiffAndPercentage = (today, past) => {
+    if (!today || !past) {
+      return { diff: 0, percentage: "0.00" };
+    }
+
+    // Avoid division by zero
+    if (past.followers === 0) {
+      return { diff: today.followers, percentage: "0.00" };
+    }
+
     const diff = today.followers - past.followers;
     const percentage = ((diff / past.followers) * 100).toFixed(2);
     return { diff, percentage };
+  };
+
+  const safeCalculateICPercentage = (icFollowers, statsData) => {
+    if (!statsData || statsData.followers === 0) {
+      return "0.00";
+    }
+    return ((icFollowers / statsData.followers) * 100).toFixed(2);
   };
 
   return {
     stats90days: {
       ...calculateDiffAndPercentage(statsToday, stats90days),
       ICfollowers: ICfollowers90days,
-      ICpercentage: ((ICfollowers90days / stats90days.followers) * 100).toFixed(
-        2
-      ),
+      ICpercentage: safeCalculateICPercentage(ICfollowers90days, stats90days),
     },
     stats30days: {
       ...calculateDiffAndPercentage(statsToday, stats30days),
       ICfollowers: ICfollowers30days,
-      ICpercentage: ((ICfollowers30days / stats30days.followers) * 100).toFixed(
-        2
-      ),
+      ICpercentage: safeCalculateICPercentage(ICfollowers30days, stats30days),
     },
     stats7days: {
       ...calculateDiffAndPercentage(statsToday, stats7days),
       ICfollowers: ICfollowers7days,
-      ICpercentage: ((ICfollowers7days / stats7days.followers) * 100).toFixed(
-        2
-      ),
+      ICpercentage: safeCalculateICPercentage(ICfollowers7days, stats7days),
     },
   };
 };

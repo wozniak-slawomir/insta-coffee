@@ -21,7 +21,7 @@ export const sendMail = async (body: {
   pureInstaCoffeeFollowersListThisMonth: UserEvent[];
   pureInstaCoffeeFollowersCount: number[];
   pureInstaCoffeeLikesThisMonth: UserEvent[];
-  totalStats: Array<Stats>;
+  totalStats: Array<Stats | undefined>;
 }) => {
   const url = `${Deno.env.get("MAILSERVER_HOST")}:${Deno.env.get(
     "MAILSERVER_PORT"
