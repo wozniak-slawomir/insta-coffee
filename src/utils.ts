@@ -13,10 +13,12 @@ export const log = (fn: keyof Console, ...args: any[]) => {
   const day = today.getDate();
   const date = `${year}-${month}-${day}`;
 
-  fs.ensureFileSync(join(Deno.env.get("APP_BASE_PATH") as string, "logs", `${date}.log`));
+  fs.ensureFileSync(
+    join(Deno.env.get("APP_BASE_PATH") as string, "logs", `${date}.log`)
+  );
   fs.appendFileSync(
     join(Deno.env.get("APP_BASE_PATH") as string, "logs", `${date}.log`),
-    `${today.toISOString()} ${args?.join(" ") ?? ""}\n`,
+    `${today.toISOString()} ${args?.join(" ") ?? ""}\n`
   );
   // @ts-ignore TODO
   return console[fn](today.toISOString(), ...args);
@@ -24,8 +26,8 @@ export const log = (fn: keyof Console, ...args: any[]) => {
 export const logger = Object.fromEntries(
   ["log", "info", "debug", "error", "trace", "warn"].map(
     // @ts-ignore TODO
-    (fn: keyof Console) => [fn, (...args: any[]) => log(fn, ...args)],
-  ),
+    (fn: keyof Console) => [fn, (...args: any[]) => log(fn, ...args)]
+  )
 );
 
 // https://stackoverflow.com/questions/14822153/escape-single-quote-in-xpath-with-nokogiri
@@ -51,7 +53,7 @@ export const validateEnv = (env: Deno.Env) => {
   Object.entries(EnvSchema).forEach(([key, value]) => {
     if (value.required && !env.get(key)) {
       throw new Error(
-        `Missing required ENV key: ${key}. Did you fill the .env file?`,
+        `Missing required ENV key: ${key}. Did you fill the .env file?`
       );
     } else if (!env.get(key)) {
       logger.warn(`Missing optional ENV key: ${key}`);
@@ -92,13 +94,13 @@ export const rebrowserCheck = async (page: Page) => {
   await page.evaluate(() => document.getElementsByClassName("div"));
   const testResults = await page.evaluate(
     (element) => element.value,
-    await page.$("#detections-json"),
+    await page.$("#detections-json")
   );
   const parsedResults = JSON.parse(testResults);
   const finalRating = parsedResults.reduce(
     // @ts-ignore will exist
     (sum, { rating }) => sum - rating,
-    0,
+    0
   );
   if (finalRating < 3) {
     logger.error("Rebrowser bot detected, exiting");
@@ -132,13 +134,15 @@ export const sannySoftCheck = async (page: Page) => {
 //TODO: Will test in integration tests
 export const fingerprintBotCheck = async (page: Page) => {
   await page.goto("https://fingerprint.com/products/bot-detection/");
-  const result = await page.waitForSelector(
-    `::-p-text(${escapeXpathStr("You are not a bot")})`,
-  );
-  if (!result) {
+
+  try {
+    await sleep(5000);
+    await page.$(`::-p-text(${escapeXpathStr("You are not a bot")})`);
+  } catch (error) {
     logger.error("Fingerprint bot detected, exiting");
     throw new Error("Bot detected");
   }
+
   logger.info("Fingerprint bot check passed");
 };
 
@@ -148,7 +152,7 @@ export const headlessTest = async (page: Page) => {
   await sleep(3000);
 
   let result = await page.$(
-    `::-p-text(${escapeXpathStr("You are not Chrome headless")})`,
+    `::-p-text(${escapeXpathStr("You are not Chrome headless")})`
   );
 
   if (result) {
@@ -157,7 +161,7 @@ export const headlessTest = async (page: Page) => {
   }
 
   result = await page.$(
-    `::-p-text(${escapeXpathStr("You are Chrome headless")})`,
+    `::-p-text(${escapeXpathStr("You are Chrome headless")})`
   );
 
   if (result) {
