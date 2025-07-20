@@ -1,4 +1,5 @@
-import { assertSpyCall, assertSpyCalls, spy, stub } from "@std/testing/mock";
+import { assertSpyCall, assertSpyCalls, spy, stub, restore } from "@std/testing/mock";
+import { afterEach, beforeEach, describe, it } from "jsr:@std/testing/bdd";
 import { PageService } from "../services/pageService.ts";
 import { logger } from "../utils.ts";
 import { ElementHandle, Page } from "puppeteer";
@@ -6,8 +7,21 @@ import { INSTAGRAM_URL } from "../const/const.ts";
 import { assert, assertEquals, assertRejects } from "@std/assert";
 // @ts-types="npm:@types/fs-extra"
 import fs from "fs-extra";
+import { myContainer } from "../inversify.config.ts";
+import { TYPES } from "../symbols.ts";
 
-Deno.test(
+describe("PageService tests", () => {
+  let pageService: PageService;
+
+  beforeEach(() => {
+    pageService = myContainer.get<PageService>(TYPES.PageService);
+  });
+
+  afterEach(() => {
+    restore();
+  });
+
+it(
   "Should not take a screenshot if TAKE_SCREENSHOTS is not set",
   async () => {
     Deno.env.delete("TAKE_SCREENSHOTS");
@@ -16,7 +30,6 @@ Deno.test(
       screenshot: () => {},
     } as unknown as Page;
 
-    const pageService = new PageService();
     pageService.page = page;
     pageService.username = "username";
     const logSpy = spy(logger, "log");
@@ -31,14 +44,13 @@ Deno.test(
   },
 );
 
-Deno.test("Should take a screenshot", async () => {
+it("Should take a screenshot", async () => {
   Deno.env.set("TAKE_SCREENSHOTS", "true");
   const page = {
     screenshot: () => {},
   } as unknown as Page;
 
   const ensureDirStub = stub(fs, "ensureDirSync");
-  const pageService = new PageService();
   pageService.page = page;
   pageService.username = "username";
   const logSpy = spy(logger, "log");
@@ -54,7 +66,7 @@ Deno.test("Should take a screenshot", async () => {
   ensureDirStub.restore();
 });
 
-Deno.test(
+it(
   "Take screenshot should log an error if screenshot fails",
   async () => {
     Deno.env.set("TAKE_SCREENSHOTS", "true");
@@ -65,7 +77,6 @@ Deno.test(
     } as unknown as Page;
 
     const ensureDirStub = stub(fs, "ensureDirSync");
-    const pageService = new PageService();
     pageService.page = page;
     pageService.username = "username";
     const errorSpy = spy(logger, "error");
@@ -80,12 +91,11 @@ Deno.test(
   },
 );
 
-Deno.test("goto should navigate to a URL", async () => {
+it("goto should navigate to a URL", async () => {
   const page = {
     goto: () => {},
   } as unknown as Page;
 
-  const pageService = new PageService();
   pageService.page = page;
   pageService.username = "username";
   const goToSpy = spy(page, "goto");
@@ -99,12 +109,11 @@ Deno.test("goto should navigate to a URL", async () => {
   goToSpy.restore();
 });
 
-Deno.test("PageService should navigate to Instagram home", async () => {
+it("PageService should navigate to Instagram home", async () => {
   const page = {
     goto: () => {},
   } as unknown as Page;
 
-  const pageService = new PageService();
   pageService.page = page;
   pageService.username = "username";
   const goToSpy = spy(page, "goto");
@@ -117,7 +126,9 @@ Deno.test("PageService should navigate to Instagram home", async () => {
   goToSpy.restore();
 });
 
-Deno.test("gotoWithRetry should navigate to a URL with retries", async () => {
+/* 
+// This test is for a method that no longer exists - gotoWithRetry
+it("gotoWithRetry should navigate to a URL with retries", async () => {
   const page = {
     goto: () => ({
       status: () => 560,
@@ -125,9 +136,7 @@ Deno.test("gotoWithRetry should navigate to a URL with retries", async () => {
   } as unknown as Page;
   Deno.env.set("DRY_RUN", "true");
 
-  const pageService = new PageService();
   pageService.page = page;
-  pageService.username = "username";
   const goToSpy = spy(page, "goto");
 
   const url = "https://example.com";
@@ -141,8 +150,11 @@ Deno.test("gotoWithRetry should navigate to a URL with retries", async () => {
 
   goToSpy.restore();
 });
+*/
 
-Deno.test(
+/*
+// This test is for a method that no longer exists - gotoWithRetry
+it(
   "gotoWithRetry should succeed if status is not 560 or 429",
   async () => {
     const page = {
@@ -151,9 +163,7 @@ Deno.test(
       }),
     } as unknown as Page;
 
-    const pageService = new PageService();
     pageService.page = page;
-    pageService.username = "username";
     const goToSpy = spy(page, "goto");
 
     const url = "https://example.com";
@@ -165,8 +175,9 @@ Deno.test(
     goToSpy.restore();
   },
 );
+*/
 
-Deno.test("tryPressButton should press the button if it exists", async () => {
+it("tryPressButton should press the button if it exists", async () => {
   const element = {
     click: () => {},
   } as unknown as ElementHandle;
@@ -174,7 +185,6 @@ Deno.test("tryPressButton should press the button if it exists", async () => {
     $: () => element,
   } as unknown as Page;
 
-  const pageService = new PageService();
   pageService.page = page;
   pageService.username = "username";
   const warnSpy = spy(logger, "warn");
@@ -189,14 +199,13 @@ Deno.test("tryPressButton should press the button if it exists", async () => {
   clickSpy.restore();
 });
 
-Deno.test(
+it(
   "tryPressButton should log a warning if the button does not exist",
   async () => {
     const page = {
       $: () => null,
     } as unknown as Page;
 
-    const pageService = new PageService();
     pageService.page = page;
     pageService.username = "username";
     const warnSpy = spy(logger, "warn");
@@ -211,7 +220,7 @@ Deno.test(
   },
 );
 
-Deno.test(
+it(
   "tryPressButton should log a warning if clicking the button fails",
   async () => {
     const element = {
@@ -224,7 +233,6 @@ Deno.test(
     } as unknown as Page;
 
     const ensureDirStub = stub(fs, "ensureDirSync");
-    const pageService = new PageService();
     pageService.page = page;
     pageService.username = "username";
     const warnSpy = spy(logger, "warn");
@@ -243,8 +251,8 @@ Deno.test(
   },
 );
 
-Deno.test(
-  "navigateToUser - should navigate to user page successfully",
+it(
+  "goToUser - should navigate to user page successfully",
   async () => {
     const page = {
       url: () => "https://www.instagram.com/",
@@ -252,17 +260,16 @@ Deno.test(
       $: async (selector: string) =>
         await Promise.resolve(selector.includes("username") ? {} : null),
     } as unknown as Page;
-    const pageService = new PageService();
     pageService.page = page;
     pageService.username = "username";
 
     const gotoStub = stub(
       pageService,
-      "gotoWithRetry",
+      "gotoUrl",
       async () => await Promise.resolve(200),
     );
 
-    const result = await pageService.navigateToUser("username");
+    const result = await pageService.goToUser("username");
     assertEquals(result, true);
     assertSpyCalls(gotoStub, 1);
     assertSpyCall(gotoStub, 0, {
@@ -273,37 +280,36 @@ Deno.test(
   },
 );
 
-Deno.test("navigateToUser - should return false for 404 status", async () => {
+it("goToUser - should return false for 404 status", async () => {
   const page = {
     url: () => "https://www.instagram.com/",
   } as unknown as Page;
-  const pageService = new PageService();
   pageService.page = page;
   pageService.username = "username";
   const gotoStub = stub(
     pageService,
-    "gotoWithRetry",
+    "gotoUrl",
     async () => await Promise.reject(new Error("User page returned 404")),
   );
 
   await assertRejects(
-    async () => await pageService.navigateToUser("username"),
+    async () => await pageService.goToUser("username"),
     Error,
     "User page returned 404",
   );
   gotoStub.restore();
 });
 
-Deno.test(
+/*
+// This test is for a method that no longer exists - navigateToUserWithCheck
+it(
   "navigateToUserWithCheck - should throw error if user not found",
   async () => {
     const page = {
       url: () => "https://www.instagram.com/",
       screenshot: async () => {},
     } as unknown as Page;
-    const pageService = new PageService();
     pageService.page = page;
-    pageService.username = "username";
     stub(
       pageService,
       "gotoWithRetry",
@@ -319,11 +325,11 @@ Deno.test(
     );
   },
 );
+*/
 
-Deno.test(
+it(
   "checkActionBlocked should throw an error if action is blocked",
   async () => {
-    const pageService = new PageService();
     pageService.page = {} as Page;
     pageService.username = "username";
     const isActionBlockedStub = stub(
@@ -342,10 +348,9 @@ Deno.test(
   },
 );
 
-Deno.test(
+it(
   "checkActionBlocked should not throw an error if action is not blocked",
   async () => {
-    const pageService = new PageService();
     pageService.page = {} as Page;
     pageService.username = "username";
     const isActionBlockedStub = stub(
@@ -359,3 +364,5 @@ Deno.test(
     isActionBlockedStub.restore();
   },
 );
+
+});
