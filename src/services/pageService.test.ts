@@ -9,39 +9,15 @@ import { assert, assertEquals, assertRejects } from "@std/assert";
 import fs from "fs-extra";
 import { myContainer } from "../inversify.config.ts";
 import { TYPES } from "../symbols.ts";
-import { Database } from "./db.ts";
-import { join } from "@std/path/join";
-import { sleep } from "../utils.ts";
 
 describe("PageService tests", () => {
   let pageService: PageService;
-  let db: Database;
 
-  beforeEach(async () => {
-    db = myContainer.get<Database>(TYPES.Database);
-    await db.initNewDb("testUser");
+  beforeEach(() => {
     pageService = myContainer.get<PageService>(TYPES.PageService);
-    await pageService.initPageService("testUser");
-    await pageService.gotoUrl("https://chckr.co/");
   });
 
-  afterEach(async () => {
-    const userDataPath = join(
-      Deno.env.get("APP_BASE_PATH") as string,
-      "data",
-      "testUser"
-    );
-    const logsPath = join(
-      Deno.env.get("APP_BASE_PATH") as string,
-      "logs",
-      `${new Date().getFullYear()}-${
-        new Date().getMonth() + 1
-      }-${new Date().getDate()}.log`
-    );
-    await fs.remove(userDataPath);
-    await pageService.browser.close();
-    await sleep(1000);
-    await fs.remove(logsPath);
+  afterEach(() => {
     restore();
   });
 
@@ -55,6 +31,7 @@ it(
     } as unknown as Page;
 
     pageService.page = page;
+    pageService.username = "username";
     const logSpy = spy(logger, "log");
     const pageSpy = spy(page, "screenshot");
 
@@ -75,6 +52,7 @@ it("Should take a screenshot", async () => {
 
   const ensureDirStub = stub(fs, "ensureDirSync");
   pageService.page = page;
+  pageService.username = "username";
   const logSpy = spy(logger, "log");
   const pageSpy = spy(page, "screenshot");
 
@@ -100,6 +78,7 @@ it(
 
     const ensureDirStub = stub(fs, "ensureDirSync");
     pageService.page = page;
+    pageService.username = "username";
     const errorSpy = spy(logger, "error");
 
     await pageService.takeScreenshot();
@@ -118,6 +97,7 @@ it("goto should navigate to a URL", async () => {
   } as unknown as Page;
 
   pageService.page = page;
+  pageService.username = "username";
   const goToSpy = spy(page, "goto");
 
   const url = "https://example.com";
@@ -135,6 +115,7 @@ it("PageService should navigate to Instagram home", async () => {
   } as unknown as Page;
 
   pageService.page = page;
+  pageService.username = "username";
   const goToSpy = spy(page, "goto");
 
   await pageService.goHome();
@@ -145,6 +126,8 @@ it("PageService should navigate to Instagram home", async () => {
   goToSpy.restore();
 });
 
+/* 
+// This test is for a method that no longer exists - gotoWithRetry
 it("gotoWithRetry should navigate to a URL with retries", async () => {
   const page = {
     goto: () => ({
@@ -167,7 +150,10 @@ it("gotoWithRetry should navigate to a URL with retries", async () => {
 
   goToSpy.restore();
 });
+*/
 
+/*
+// This test is for a method that no longer exists - gotoWithRetry
 it(
   "gotoWithRetry should succeed if status is not 560 or 429",
   async () => {
@@ -189,6 +175,7 @@ it(
     goToSpy.restore();
   },
 );
+*/
 
 it("tryPressButton should press the button if it exists", async () => {
   const element = {
@@ -199,6 +186,7 @@ it("tryPressButton should press the button if it exists", async () => {
   } as unknown as Page;
 
   pageService.page = page;
+  pageService.username = "username";
   const warnSpy = spy(logger, "warn");
   const clickSpy = spy(element, "click");
 
@@ -219,6 +207,7 @@ it(
     } as unknown as Page;
 
     pageService.page = page;
+    pageService.username = "username";
     const warnSpy = spy(logger, "warn");
 
     await pageService.tryPressButton(await page.$(""), "Test Button");
@@ -245,6 +234,7 @@ it(
 
     const ensureDirStub = stub(fs, "ensureDirSync");
     pageService.page = page;
+    pageService.username = "username";
     const warnSpy = spy(logger, "warn");
     const clickSpy = spy(element, "click");
 
@@ -262,7 +252,7 @@ it(
 );
 
 it(
-  "navigateToUser - should navigate to user page successfully",
+  "goToUser - should navigate to user page successfully",
   async () => {
     const page = {
       url: () => "https://www.instagram.com/",
@@ -271,14 +261,15 @@ it(
         await Promise.resolve(selector.includes("username") ? {} : null),
     } as unknown as Page;
     pageService.page = page;
+    pageService.username = "username";
 
     const gotoStub = stub(
       pageService,
-      "gotoWithRetry",
+      "gotoUrl",
       async () => await Promise.resolve(200),
     );
 
-    const result = await pageService.navigateToUser("username");
+    const result = await pageService.goToUser("username");
     assertEquals(result, true);
     assertSpyCalls(gotoStub, 1);
     assertSpyCall(gotoStub, 0, {
@@ -289,25 +280,28 @@ it(
   },
 );
 
-it("navigateToUser - should return false for 404 status", async () => {
+it("goToUser - should return false for 404 status", async () => {
   const page = {
     url: () => "https://www.instagram.com/",
   } as unknown as Page;
   pageService.page = page;
+  pageService.username = "username";
   const gotoStub = stub(
     pageService,
-    "gotoWithRetry",
+    "gotoUrl",
     async () => await Promise.reject(new Error("User page returned 404")),
   );
 
   await assertRejects(
-    async () => await pageService.navigateToUser("username"),
+    async () => await pageService.goToUser("username"),
     Error,
     "User page returned 404",
   );
   gotoStub.restore();
 });
 
+/*
+// This test is for a method that no longer exists - navigateToUserWithCheck
 it(
   "navigateToUserWithCheck - should throw error if user not found",
   async () => {
@@ -331,11 +325,13 @@ it(
     );
   },
 );
+*/
 
 it(
   "checkActionBlocked should throw an error if action is blocked",
   async () => {
     pageService.page = {} as Page;
+    pageService.username = "username";
     const isActionBlockedStub = stub(
       pageService,
       "isActionBlocked",
@@ -356,6 +352,7 @@ it(
   "checkActionBlocked should not throw an error if action is not blocked",
   async () => {
     pageService.page = {} as Page;
+    pageService.username = "username";
     const isActionBlockedStub = stub(
       pageService,
       "isActionBlocked",
