@@ -403,4 +403,33 @@ export class Database {
       ).length
     );
   }
+
+  /**
+   * Saves content analysis results to the database
+   * @param data Analysis data to save
+   */
+  async saveContentAnalysis(data: {
+    username: string;
+    analysis: string;
+    hashtags: string;
+    timestamp: number;
+  }) {
+    logger.log(`Saving content analysis for ${data.username}`);
+
+    await this.db.run(
+      "INSERT INTO content_analysis (username, analysis, hashtags, timestamp) VALUES (?, ?, ?, ?)",
+      [data.username, data.analysis, data.hashtags, data.timestamp],
+    );
+  }
+
+  /**
+   * Gets content analysis results for a user
+   * @param username Username to get analysis for
+   */
+  async getContentAnalysis(username: string) {
+    return await this.db.all(
+      "SELECT * FROM content_analysis WHERE username = ? ORDER BY timestamp DESC",
+      [username],
+    );
+  }
 }

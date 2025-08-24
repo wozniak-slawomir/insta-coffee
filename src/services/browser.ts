@@ -5,7 +5,7 @@ export class Browser {
   async init(userAgent: string) {
     this.browser = await puppeteer.launch({
       // set headless: false first if you need to debug and see how it works
-      headless: true,
+      headless: false,
       defaultViewport: { width: 1366, height: 768 },
       executablePath: Deno.env.get("CHROME_PATH"),
       args: [

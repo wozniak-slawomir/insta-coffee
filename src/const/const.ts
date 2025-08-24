@@ -12,6 +12,7 @@ export const INSTAGRAM_URL = "https://www.instagram.com";
 export const APP_NAME = "InstaCoffee";
 export const SMS_API_URL = "https://api2.smsplanet.pl/sms";
 export const FOLLOWERS_BATCH_AMOUNT = 10;
+export const NUMBER_OF_POSTS_TO_ANALYZE_BY_AI = 3;
 export const REQUEST_EXCEED_MESSAGE = "DOCTYPE";
 export const REQUEST_EXCEED_SLEEP_TIME = MINUTE_MS * 20;
 
@@ -49,9 +50,11 @@ export const OPTIONS_DEFAULTS: Partial<InstaCoffeeOptions> = {
   excludeUsers: [],
 };
 
-export const MY_EMAIL_SIGNATURE = `Slawomir Wozniak <${Deno.env.get(
-  "MY_EMAIL"
-)}>`;
+export const MY_EMAIL_SIGNATURE = `Slawomir Wozniak <${
+  Deno.env.get(
+    "MY_EMAIL",
+  )
+}>`;
 
 export const USERS_WHO_LIKED_CONTENT_QUERY_HASH =
   "d5d763b1e2acf209d62d22d184488e57";
